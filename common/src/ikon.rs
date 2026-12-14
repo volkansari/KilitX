@@ -1,5 +1,5 @@
 //! Uygulama simgesi (pencere simgesi olarak kullanılır).
-//! Kaynak: `assets/ikon/ciz.ps1` ile çizilen PNG dosyaları.
+//! Kaynak: `assets/ikon/kilitx-kaynak.png`; boyutlar `assets/ikon/olustur.py` ile üretilir.
 
 /// 256x256 PNG simge
 pub const PNG_256: &[u8] = include_bytes!("../../assets/ikon/lab-kilit-256.png");

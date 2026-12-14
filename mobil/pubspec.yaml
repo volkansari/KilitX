@@ -33,7 +33,7 @@ flutter:
     # Arayüz çevirileri (bkz. lib/i18n.dart, ../araclar/ceviri.py)
     - assets/locales/
 
-# Uygulama simgesi (penguen ve asma kilit). Kaynak: ../assets/ikon/ciz.ps1
+# Uygulama simgesi (KilitX logosu). Kaynak: ../assets/ikon/kilitx-kaynak.png, üretici: ../assets/ikon/olustur.py
 # Android, iOS ve web simgeleri `sh hazirla.sh` içinde `dart run flutter_launcher_icons` ile üretilir.
 flutter_launcher_icons:
   android: true
@@ -46,5 +46,5 @@ flutter_launcher_icons:
     image_path: "assets/ikon/kare-1024.png"
     background_color: "#123460"
     theme_color: "#123460"
-  adaptive_icon_background: "#1A4A8A"
+  adaptive_icon_background: "#06164A"
   adaptive_icon_foreground: "assets/ikon/on-1024.png"

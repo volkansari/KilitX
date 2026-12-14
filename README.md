@@ -571,8 +571,8 @@ installer/ Inno Setup betiği (LabKilit-Setup.exe)
 packaging/ Linux .desktop dosyaları (deb paketleri için)
 mobil/     KilitX Mobil: 5 haneli kod, internetten sınıf kilidi ve yönetim (Flutter: Android, iOS, web)
 bulut/     mobil bulutun Firebase güvenlik kuralları (firebase deploy --only database)
-assets/ikon/ uygulama simgesi (penguen ve asma kilit); ciz.ps1 ile yeniden çizilir:
-           powershell -ExecutionPolicy Bypass -File assets/ikon/ciz.ps1
+assets/ikon/ uygulama simgesi (KilitX logosu); kaynak kilitx-kaynak.png, tüm boyutlar şununla üretilir:
+           python assets/ikon/olustur.py   (pip install pillow)
 istemci/   agent.rs arka plan ajanı, lock_ui.rs kilit ekranı, lesson_timer.rs ders sayacı, popup.rs bildirim,
            transfer_ui.rs dosya gönderme, platform.rs Windows/Linux işlemleri
 ```
