@@ -87,6 +87,8 @@ pub fn dialog<'a>(ctx: &egui::Context, title: &str, open: &'a mut bool, size: [f
         .collapsible(false)
         .resizable(true)
         .default_size(size)
+        // İçerik ne kadar uzarsa uzasın pencere ekrana sığsın: başlık ve kapatma düğmesi görünür kalır.
+        .max_height((ctx.screen_rect().height() - 40.0).max(200.0))
         .pivot(Align2::CENTER_CENTER)
         .default_pos(ctx.screen_rect().center())
 }

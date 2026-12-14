@@ -645,7 +645,10 @@ impl KeysWin {
         }
         let mut delete = None;
         let mut want_qr = None;
-        egui::ScrollArea::vertical().show(ui, |ui| {
+        // Liste kaydırılır; alttaki butonlar, uyarı ve durum satırı için yer bırakılır
+        // (anahtar çok olunca pencere ekrandan taşmasın).
+        let list_h = (ui.available_height() - 120.0).max(120.0);
+        egui::ScrollArea::vertical().max_height(list_h).id_salt("keylist_scroll").show(ui, |ui| {
             egui::Grid::new("keylist").striped(true).num_columns(4).min_col_width(90.0).show(ui, |ui| {
                 for h in ["Öğretmen", "Tür", "Oluşturulma", ""] {
                     ui.label(RichText::new(h).strong());
@@ -694,13 +697,22 @@ impl KeysWin {
                     self.msg = Some(m);
                 }
             }
+            if ui
+                .add_enabled(!keys.is_empty(), egui::Button::new(format!("📊 Excel'e aktar ({})", keys.len())))
+                .on_hover_text("Mobil anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda")
+                .clicked()
+            {
+                if let Some(m) = save_keys_xlsx(sh, &keys) {
+                    self.msg = Some(m);
+                }
+            }
             if all.iter().any(|k| k.3) {
                 ui.checkbox(&mut self.zip_admins, "Yönetici anahtarlarını da ekle");
             }
         });
         ui.colored_label(
             Color32::from_rgb(190, 110, 20),
-            "⚠ QR kodlar anahtarların kendisidir: ZIP dosyasını yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin.",
+            "⚠ QR kodlar ve Excel listesi anahtarların kendisidir: dosyaları yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin.",
         );
         if let Some(id) = delete {
             let mut s = lock(sh);
