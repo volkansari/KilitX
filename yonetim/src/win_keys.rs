@@ -139,6 +139,28 @@ fn save_qr_zip(sh: &SharedRef, keys: &[MobileRow], default_name: &str) -> Option
     })
 }
 
+/// Anahtarları Excel dosyası olarak kaydeder: "Öğretmen Adı Soyadı" ve "Anahtar" sütunları.
+fn save_keys_xlsx(sh: &SharedRef, keys: &[MobileRow]) -> Option<(bool, String)> {
+    if keys.is_empty() {
+        return Some((false, "Dışa aktarılacak mobil anahtar yok.".into()));
+    }
+    let path = rfd::FileDialog::new()
+        .set_title("Anahtar listesini kaydet")
+        .set_file_name(format!("LabKilit-anahtarlar-{}.xlsx", Local::now().format("%Y-%m-%d")))
+        .add_filter("Excel dosyası", &["xlsx"])
+        .save_file()?;
+    let rows: Vec<Vec<String>> = keys.iter().map(|(teacher, secret, _, _)| vec![teacher.clone(), secret.clone()]).collect();
+    let bytes = crate::tablo::xlsx_write("Anahtarlar", &["Öğretmen Adı Soyadı", "Anahtar"], &rows, &[34.0, 44.0]);
+    let n = rows.len();
+    Some(match std::fs::write(&path, bytes) {
+        Ok(()) => {
+            lock(sh).log(format!("📊 {n} mobil anahtar Excel dosyasına aktarıldı"));
+            (true, format!("{n} anahtar Excel'e aktarıldı: {}", path.display()))
+        }
+        Err(e) => (false, format!("Excel dosyası kaydedilemedi: {e}")),
+    })
+}
+
 fn zip_file_name() -> String {
     format!("LabKilit-QR-kodlari-{}.zip", Local::now().format("%Y-%m-%d"))
 }
@@ -368,6 +390,16 @@ impl KeysWin {
                         self.msg = Some(m);
                     }
                 }
+                if ui
+                    .button("📊 Excel'e aktar")
+                    .on_hover_text("Oluşturulan anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda.\nDosya anahtarların kendisini içerir; güvenli saklayın.")
+                    .clicked()
+                {
+                    let keys: Vec<MobileRow> = mobile_keys(sh).into_iter().filter(|k| ids.contains(&k.2)).collect();
+                    if let Some(m) = save_keys_xlsx(sh, &keys) {
+                        self.msg = Some(m);
+                    }
+                }
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let n = self.bulk.iter().filter(|b| b.1).count();
@@ -419,7 +451,7 @@ impl KeysWin {
         (
             true,
             format!(
-                "{} öğretmen için mobil anahtar oluşturuldu. QR kodlarını ZIP olarak indirip öğretmenlere dağıtabilirsiniz.",
+                "{} öğretmen için mobil anahtar oluşturuldu. QR kodlarını ZIP olarak indirebilir ya da listeyi Excel'e aktarabilirsiniz.",
                 names.len()
             ),
         )

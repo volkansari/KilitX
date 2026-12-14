@@ -4,6 +4,8 @@
 //! Ad sütunu başlıktan bulunur ("Ad Soyad", "Adı Soyadı", "Öğretmen", ayrı "Ad" + "Soyad" sütunları);
 //! başlık yoksa ilk dolu sütun alınır. Eski .xls (ikili biçim) okunmaz: Excel'de .xlsx ya da CSV
 //! olarak kaydedilmelidir.
+//!
+//! Toplu oluşturulan anahtarların listesi de buradan .xlsx olarak yazılır ([`xlsx_write`]).
 
 use std::path::Path;
 
@@ -284,9 +286,102 @@ pub fn teacher_names(rows: &[Vec<String>]) -> Vec<String> {
         .collect()
 }
 
+// ---------------------------------------------------------------- .xlsx yazma
+
+/// XML metni: özel karakterler kaçırılır, XML'de geçersiz denetim karakterleri atılır.
+fn xml_text(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\t' | '\n' | '\r' => out.push(c),
+            c if c.is_control() => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// Tek sayfalık, metin hücreli bir .xlsx dosyası. İlk satır kalın başlık olarak yazılır;
+/// `widths` sütun genişlikleridir (karakter).
+pub fn xlsx_write(sheet_name: &str, header: &[&str], rows: &[Vec<String>], widths: &[f32]) -> Vec<u8> {
+    let cell = |col: usize, row: usize, text: &str, style: u8| {
+        let letter = (b'A' + col as u8) as char;
+        format!(r#"<c r="{letter}{row}" t="inlineStr" s="{style}"><is><t xml:space="preserve">{}</t></is></c>"#, xml_text(text))
+    };
+    let mut sheet = String::from(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">"#);
+    sheet.push_str(r#"<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>"#);
+    if !widths.is_empty() {
+        sheet.push_str("<cols>");
+        for (i, w) in widths.iter().enumerate() {
+            sheet.push_str(&format!(r#"<col min="{n}" max="{n}" width="{w}" customWidth="1"/>"#, n = i + 1));
+        }
+        sheet.push_str("</cols>");
+    }
+    sheet.push_str("<sheetData>");
+    sheet.push_str(r#"<row r="1">"#);
+    for (i, h) in header.iter().enumerate() {
+        sheet.push_str(&cell(i, 1, h, 1));
+    }
+    sheet.push_str("</row>");
+    for (r, row) in rows.iter().enumerate() {
+        sheet.push_str(&format!(r#"<row r="{}">"#, r + 2));
+        for (i, v) in row.iter().enumerate().take(26) {
+            sheet.push_str(&cell(i, r + 2, v, 0));
+        }
+        sheet.push_str("</row>");
+    }
+    sheet.push_str("</sheetData></worksheet>");
+    // Sayfa adında Excel'in kabul etmediği karakterler ve 31 karakter sınırı
+    let name: String = sheet_name.chars().filter(|c| !r"[]:*?/\".contains(*c)).take(31).collect();
+    let name = if name.trim().is_empty() { "Sayfa1".to_string() } else { name };
+    let files = [
+        (
+            "[Content_Types].xml",
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>"#.to_string(),
+        ),
+        (
+            "_rels/.rels",
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#.to_string(),
+        ),
+        (
+            "xl/workbook.xml",
+            format!(
+                r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="{}" sheetId="1" r:id="rId1"/></sheets></workbook>"#,
+                xml_text(&name)
+            ),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>"#.to_string(),
+        ),
+        (
+            "xl/styles.xml",
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>"#.to_string(),
+        ),
+        ("xl/worksheets/sheet1.xml", sheet),
+    ];
+    crate::qr_resim::zip(&files.into_iter().map(|(n, d)| (n.to_string(), d.into_bytes())).collect::<Vec<_>>())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Yazılan .xlsx, okuyucuyla geri okunur (Türkçe harfler, özel karakterler).
+    #[test]
+    fn xlsx_round_trip() {
+        let rows = vec![vec!["Ayşe Yılmaz".to_string(), "ABCD EFGH".to_string()], vec!["Ali & <Can>".to_string(), "X\u{1}Y".to_string()]];
+        let b = xlsx_write("Anahtarlar", &["Adı Soyadı", "Anahtar"], &rows, &[30.0, 40.0]);
+        let back = xlsx_rows(&b).unwrap();
+        assert_eq!(back[0], vec!["Adı Soyadı", "Anahtar"]);
+        assert_eq!(back[1], vec!["Ayşe Yılmaz", "ABCD EFGH"]);
+        assert_eq!(back[2], vec!["Ali & <Can>", "XY"]);
+        assert_eq!(teacher_names(&back), vec!["Ayşe Yılmaz", "Ali & <Can>"]);
+    }
 
     #[test]
     fn csv_with_header_and_quotes() {
