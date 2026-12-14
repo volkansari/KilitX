@@ -1,7 +1,7 @@
 name: lab_kilit_mobil
 description: "Lab Kilit Mobil - öğretmen telefonu için 5 haneli kilit açma kodu üretici."
 publish_to: "none"
-version: 1.15.0+22
+version: 1.16.0+23
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
