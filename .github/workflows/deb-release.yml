@@ -28,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -96,7 +96,7 @@ jobs:
           Get-Content $sums
 
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-windows-${{ matrix.arch }}
           path: dist/*
@@ -107,7 +107,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -169,7 +169,7 @@ jobs:
           ls -lh dist
 
       - name: Upload package artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-deb-amd64
           path: dist/*
@@ -180,7 +180,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 32 bit Debian kapsayıcısında yerel derleme (çapraz derleme gerekmez).
       # JavaScript eylemleri 32 bit kapsayıcıda çalışmadığı için docker run kullanılır;
@@ -241,7 +241,7 @@ jobs:
           cat LINUX-I386-SHA256SUMS.txt
 
       - name: Upload package artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-deb-i386
           path: dist/*
@@ -255,7 +255,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build in Debian 12 (bookworm) container
         env:
@@ -352,7 +352,7 @@ jobs:
           cat LINUX-PARDUS23-SHA256SUMS.txt
 
       - name: Upload package artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-pardus23-amd64
           path: dist/*
@@ -363,10 +363,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -386,7 +386,7 @@ jobs:
 
       # Maven Central sık sık "429 Too Many Requests" döndürüyor: Gradle önbelleği + yeniden deneme.
       - name: Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -410,7 +410,7 @@ jobs:
           cd ../dist && sha256sum *.apk > ANDROID-SHA256SUMS.txt
 
       - name: Upload Android artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-mobil-android
           path: dist/*
@@ -421,7 +421,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Flutter
         uses: subosito/flutter-action@v2
@@ -445,7 +445,7 @@ jobs:
           cd ../dist && shasum -a 256 *.ipa > IOS-SHA256SUMS.txt
 
       - name: Upload iOS artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lab-kilit-mobil-ios
           path: dist/*
@@ -464,52 +464,52 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download Windows artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-windows-x64
           path: release/windows
 
       - name: Download Windows x86 artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-windows-x86
           path: release/windows-x86
 
       - name: Download Linux artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-deb-amd64
           path: release/linux
 
       - name: Download Linux i386 artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-deb-i386
           path: release/linux-i386
 
       - name: Download Pardus 23 artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-pardus23-amd64
           path: release/pardus23
 
       - name: Download Android artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-mobil-android
           path: release/android
 
       - name: Download iOS artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-mobil-ios
           path: release/ios
 
       - name: Download web artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: lab-kilit-mobil-web
           path: release/web
