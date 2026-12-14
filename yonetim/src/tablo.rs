@@ -9,23 +9,25 @@
 
 use std::path::Path;
 
+use kilitx_common::tr;
+
 /// Okunacak dosyanın en büyük boyu ve açılmış bir ZIP girdisinin en büyük boyu
 const MAX_FILE: u64 = 20 * 1024 * 1024;
 const MAX_ENTRY: usize = 50 * 1024 * 1024;
 
 /// Dosyayı satırlara (hücre metinleri) çevirir.
 pub fn read_rows(path: &Path) -> Result<Vec<Vec<String>>, String> {
-    let size = std::fs::metadata(path).map_err(|e| format!("Dosya okunamadı: {e}"))?.len();
+    let size = std::fs::metadata(path).map_err(|e| tr!("Dosya okunamadı: {hata}", hata = e))?.len();
     if size > MAX_FILE {
-        return Err("Dosya çok büyük (en fazla 20 MB).".into());
+        return Err(tr!("Dosya çok büyük (en fazla 20 MB).").into());
     }
-    let bytes = std::fs::read(path).map_err(|e| format!("Dosya okunamadı: {e}"))?;
+    let bytes = std::fs::read(path).map_err(|e| tr!("Dosya okunamadı: {hata}", hata = e))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
     if bytes.starts_with(b"PK") {
         return xlsx_rows(&bytes);
     }
     if ext == "xls" || bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0]) {
-        return Err("Eski Excel biçimi (.xls) okunamıyor. Dosyayı Excel'de \"Farklı Kaydet → Excel Çalışma Kitabı (.xlsx)\" ya da CSV olarak kaydedin.".into());
+        return Err(tr!("Eski Excel biçimi (.xls) okunamıyor. Dosyayı Excel'de \"Farklı Kaydet → Excel Çalışma Kitabı (.xlsx)\" ya da CSV olarak kaydedin.").into());
     }
     Ok(csv_rows(&decode_text(&bytes)))
 }
@@ -105,7 +107,7 @@ fn u32_at(b: &[u8], i: usize) -> Option<usize> {
 
 /// ZIP girdileri: (ad, açılmış içerik getirici)
 fn zip_entries(b: &[u8]) -> Result<Vec<(String, usize, usize, usize)>, String> {
-    let bad = || "Dosya bozuk ya da Excel dosyası değil.".to_string();
+    let bad = || tr!("Dosya bozuk ya da Excel dosyası değil.").to_string();
     // Merkezi dizinin sonu (sondaki açıklama en fazla 64 KB)
     let start = b.len().saturating_sub(22 + 65535);
     let eocd = (start..b.len().saturating_sub(21)).rev().find(|&i| b[i..i + 4] == [0x50, 0x4b, 0x05, 0x06]).ok_or_else(bad)?;
@@ -128,7 +130,7 @@ fn zip_entries(b: &[u8]) -> Result<Vec<(String, usize, usize, usize)>, String> {
 }
 
 fn zip_read(b: &[u8], entry: &(String, usize, usize, usize)) -> Result<Vec<u8>, String> {
-    let bad = || format!("Excel dosyasındaki {} okunamadı.", entry.0);
+    let bad = || tr!("Excel dosyasındaki {dosya} okunamadı.", dosya = entry.0);
     let (_, method, csize, local) = *entry;
     if b.get(local..local + 4) != Some(&[0x50, 0x4b, 0x03, 0x04]) {
         return Err(bad());
@@ -208,7 +210,7 @@ fn xlsx_rows(b: &[u8]) -> Result<Vec<Vec<String>>, String> {
         .iter()
         .filter(|e| e.0.starts_with("xl/worksheets/") && e.0.ends_with(".xml"))
         .min_by_key(|e| e.0.trim_start_matches("xl/worksheets/sheet").trim_end_matches(".xml").parse::<u32>().unwrap_or(u32::MAX))
-        .ok_or("Excel dosyasında çalışma sayfası bulunamadı.")?;
+        .ok_or(tr!("Excel dosyasında çalışma sayfası bulunamadı."))?;
     let xml = String::from_utf8_lossy(&zip_read(b, sheet)?).into_owned();
     let mut rows = Vec::new();
     for (_, row) in elements(&xml, "row") {

@@ -82,7 +82,7 @@ fn play_blocking() -> Result<(), String> {
     // SND_SYNC: veri, çalma bitene kadar bu işlevde yaşar.
     let ok = unsafe { PlaySoundA(wav.as_ptr(), 0 as _, SND_MEMORY | SND_SYNC | SND_NODEFAULT) };
     if ok == 0 {
-        Err("PlaySound başarısız (ses aygıtı yok olabilir)".into())
+        Err(crate::tr!("PlaySound başarısız (ses aygıtı yok olabilir)").into())
     } else {
         Ok(())
     }
@@ -94,7 +94,7 @@ fn play_blocking() -> Result<(), String> {
     let path = std::env::temp_dir().join(format!("lab-kilit-zil-{}.wav", std::process::id()));
     std::fs::write(&path, bell_wav()).map_err(|e| e.to_string())?;
     let players: [(&str, &[&str]); 3] = [("paplay", &[]), ("pw-play", &[]), ("aplay", &["-q"])];
-    let mut result = Err("Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)".to_string());
+    let mut result = Err(crate::tr!("Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)").to_string());
     for (cmd, args) in players {
         let status = Command::new(cmd)
             .args(args)
@@ -108,7 +108,7 @@ fn play_blocking() -> Result<(), String> {
                 result = Ok(());
                 break;
             }
-            Ok(s) => result = Err(format!("{cmd} hata kodu: {s}")),
+            Ok(s) => result = Err(crate::tr!("{komut} hata kodu: {kod}", komut = cmd, kod = s)),
             Err(_) => continue, // program yok, sıradakini dene
         }
     }

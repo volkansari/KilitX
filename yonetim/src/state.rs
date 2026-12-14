@@ -8,7 +8,7 @@ use kilitx_common::crypto::random_token;
 use kilitx_common::models::*;
 use kilitx_common::protocol::{ClientInfo, MobileSecret, ToClient, PROTOCOL_V2};
 use kilitx_common::util::{data_dir, load_json, save_json};
-use kilitx_common::SERVER_FILE_PORT;
+use kilitx_common::{tr, SERVER_FILE_PORT};
 use serde::{Deserialize, Serialize};
 
 /// Diskte saklanan yönetim verisi.
@@ -75,14 +75,20 @@ pub struct WakeReport {
 
 impl WakeReport {
     pub fn text(&self) -> String {
-        let mut t = format!("⏰ {} bilgisayara uyandırma paketi gönderildi", self.computers);
-        if self.relays > 0 {
-            t.push_str(&format!(" ({} bilgisayar aracılık etti)", self.relays));
-        }
+        let mut t = if self.relays > 0 {
+            tr!(
+                "⏰ {n} bilgisayara uyandırma paketi gönderildi ({araci} bilgisayar aracılık etti)",
+                n = self.computers,
+                araci = self.relays
+            )
+        } else {
+            tr!("⏰ {n} bilgisayara uyandırma paketi gönderildi", n = self.computers)
+        };
         if !self.missing.is_empty() {
-            t.push_str(&format!(
-                ". MAC adresi bilinmiyor (1.9+ istemciyle en az bir kez bağlanmalı): {}",
-                self.missing.join(", ")
+            t.push_str(". ");
+            t.push_str(&tr!(
+                "MAC adresi bilinmiyor (1.9+ istemciyle en az bir kez bağlanmalı): {liste}",
+                liste = self.missing.join(", ")
             ));
         }
         t
@@ -255,7 +261,7 @@ impl Shared {
 
     pub fn save(&self) {
         if let Err(e) = save_json(&self.path, &self.data) {
-            eprintln!("Kaydedilemedi: {e}");
+            eprintln!("{}", tr!("Kaydedilemedi: {hata}", hata = e));
         }
     }
 
@@ -451,18 +457,18 @@ impl Shared {
         for id in ids {
             let Some(c) = self.clients.get(id) else { continue };
             let why = if !c.online || c.tx.is_none() {
-                Some("çevrimdışı")
+                Some(tr!("çevrimdışı"))
             } else if !kilitx_common::release::at_least(&c.version, kilitx_common::protocol::PROTOCOL_V3) {
-                Some("istemci eski sürüm; önce güncelleyin")
+                Some(tr!("istemci eski sürüm; önce güncelleyin"))
             } else if c.ext.info.service_pub.len() != 32 {
-                Some("KilitX servisi çalışmıyor")
+                Some(tr!("KilitX servisi çalışmıyor"))
             } else if self
                 .data
                 .service_keys
                 .get(id)
                 .is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub))
             {
-                Some("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)")
+                Some(tr!("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)"))
             } else {
                 None
             };
@@ -474,7 +480,7 @@ impl Shared {
             if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::Uninstall { unix: now, sig }).is_ok()) {
                 sent += 1;
                 let host = c.hostname.clone();
-                self.log(format!("🗑 {host}: KilitX kaldırma komutu gönderildi"));
+                self.log(tr!("🗑 {bilgisayar}: KilitX kaldırma komutu gönderildi", bilgisayar = host));
             }
         }
         (sent, skipped)

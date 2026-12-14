@@ -8,6 +8,8 @@
 
 use std::sync::{Arc, OnceLock};
 
+use kilitx_common::tr;
+
 fn tls_config() -> Arc<rustls::ClientConfig> {
     static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
     CONFIG
@@ -39,10 +41,11 @@ pub fn builder() -> ureq::AgentBuilder {
 pub fn transport_error(t: &ureq::Transport) -> String {
     let text = t.to_string();
     if text.contains("UnknownIssuer") || text.contains("certificate") {
-        format!(
-            "{text}\nAğınızdaki HTTPS denetimi (filtre, proxy ya da antivirüs) bilinmeyen bir sertifika kullanıyor. \
+        tr!(
+            "{hata}\nAğınızdaki HTTPS denetimi (filtre, proxy ya da antivirüs) bilinmeyen bir sertifika kullanıyor. \
              Ağ yöneticisinden bu sertifikayı bilgisayara (Windows: Güvenilen Kök Sertifika Yetkilileri) \
-             yüklemesini isteyin ya da bu adresi denetimden muaf tutturun."
+             yüklemesini isteyin ya da bu adresi denetimden muaf tutturun.",
+            hata = text
         )
     } else {
         text
@@ -52,7 +55,7 @@ pub fn transport_error(t: &ureq::Transport) -> String {
 /// Bir ureq hatasını kullanıcıya gösterilecek metne çevirir.
 pub fn describe(e: &ureq::Error) -> String {
     match e {
-        ureq::Error::Status(code, _) => format!("sunucu yanıtı {code}"),
+        ureq::Error::Status(code, _) => tr!("sunucu yanıtı {kod}", kod = code),
         ureq::Error::Transport(t) => transport_error(t),
     }
 }

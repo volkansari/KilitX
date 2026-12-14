@@ -24,7 +24,7 @@ eframe = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Media_Audio"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Globalization"] }
 
 [features]
 gdrive = ["dep:ureq", "dep:rustls", "dep:rustls-native-certs", "dep:webpki-roots"]

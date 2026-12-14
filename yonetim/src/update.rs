@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, RichText};
-use kilitx_common::VERSION;
+use kilitx_common::{tr, VERSION};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -122,12 +122,12 @@ fn fetch_release(url: &str) -> Result<GhRelease, String> {
         .set("Accept", "application/vnd.github+json")
         .call()
         .map_err(|e| match e {
-            ureq::Error::Status(403 | 429, _) => "GitHub istek sınırı aşıldı, daha sonra tekrar deneyin.".to_string(),
-            ureq::Error::Status(404, _) => "Bu sürüm GitHub'da bulunamadı.".to_string(),
-            ureq::Error::Status(code, _) => format!("GitHub yanıtı: {code}"),
-            ureq::Error::Transport(t) => format!("GitHub'a bağlanılamadı: {}", crate::http::transport_error(&t)),
+            ureq::Error::Status(403 | 429, _) => tr!("GitHub istek sınırı aşıldı, daha sonra tekrar deneyin.").to_string(),
+            ureq::Error::Status(404, _) => tr!("Bu sürüm GitHub'da bulunamadı.").to_string(),
+            ureq::Error::Status(code, _) => tr!("GitHub yanıtı: {kod}", kod = code),
+            ureq::Error::Transport(t) => tr!("GitHub'a bağlanılamadı: {hata}", hata = crate::http::transport_error(&t)),
         })?;
-    resp.into_json().map_err(|e| format!("GitHub yanıtı okunamadı: {e}"))
+    resp.into_json().map_err(|e| tr!("GitHub yanıtı okunamadı: {hata}", hata = e))
 }
 
 /// Panelin öğrenci bilgisayarlarına dağıttığı güncelleme dosyalarının klasörü.
@@ -163,18 +163,18 @@ fn download_small(asset: &GhAsset) -> Result<Vec<u8>, String> {
     agent()
         .get(&asset.browser_download_url)
         .call()
-        .map_err(|e| format!("{} indirilemedi: {}", asset.name, crate::http::describe(&e)))?
+        .map_err(|e| tr!("{dosya} indirilemedi: {hata}", dosya = asset.name, hata = crate::http::describe(&e)))?
         .into_reader()
         .take(1 << 20)
         .read_to_end(&mut out)
-        .map_err(|e| format!("{} okunamadı: {e}", asset.name))?;
+        .map_err(|e| tr!("{dosya} okunamadı: {hata}", dosya = asset.name, hata = e))?;
     Ok(out)
 }
 
 /// `version` sürümünün öğrenci bilgisayarı dosyalarını (verilen platformlar için) GitHub'dan
 /// indirir ve imzasıyla doğrular. Dosyalar istemcilere bu panelin dosya portundan verilir.
 pub fn prepare_client_files(version: &str, platforms: &[String], progress: &dyn Fn(String)) -> Result<(), String> {
-    progress(format!("GitHub'da v{version} aranıyor…"));
+    progress(tr!("GitHub'da v{surum} aranıyor…", surum = version));
     let rel = fetch_release(&format!("{TAG_API_URL}{version}"))?;
     let dir = dist_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -199,26 +199,26 @@ pub fn prepare_client_files(version: &str, platforms: &[String], progress: &dyn 
 /// `files.file` dosyasını sürümden `dir` klasörüne indirir (zaten doğruysa indirmez) ve imzalı
 /// SHA-256 listesiyle doğrular; liste ve imzası da yanına yazılır.
 fn fetch_verified(rel: &GhRelease, files: &ClientFiles, dir: &Path, progress: &dyn Fn(String)) -> Result<PathBuf, String> {
-    let find = |name: &str| rel.assets.iter().find(|a| a.name == name).ok_or_else(|| format!("Sürümde {name} dosyası yok."));
+    let find = |name: &str| rel.assets.iter().find(|a| a.name == name).ok_or_else(|| tr!("Sürümde {dosya} dosyası yok.", dosya = name));
     let sums = download_small(find(&files.sums)?)?;
-    let sig = download_small(find(&files.sig())?).map_err(|e| format!("{e} (imzalı sürümler 1.6.0 ile başlar)"))?;
+    let sig = download_small(find(&files.sig())?).map_err(|e| tr!("{hata} (imzalı sürümler 1.6.0 ile başlar)", hata = e))?;
     if !kilitx_common::sign::verify_release(&sums, &sig) {
-        return Err(format!("{} imzası doğrulanamadı.", files.sums));
+        return Err(tr!("{dosya} imzası doğrulanamadı.", dosya = files.sums));
     }
-    let want = sum_for(&String::from_utf8_lossy(&sums), &files.file).ok_or_else(|| format!("{} doğrulama listesinde yok.", files.file))?;
+    let want = sum_for(&String::from_utf8_lossy(&sums), &files.file).ok_or_else(|| tr!("{dosya} doğrulama listesinde yok.", dosya = files.file))?;
     let path = dir.join(&files.file);
     if sha256_file(&path).as_deref() != Some(want.as_str()) {
         let asset = find(&files.file)?;
-        progress(format!("{} indiriliyor ({})…", files.file, kilitx_common::util::human_size(asset.size)));
-        let resp = agent().get(&asset.browser_download_url).call().map_err(|e| format!("{} indirilemedi: {}", files.file, crate::http::describe(&e)))?;
+        progress(tr!("{dosya} indiriliyor ({boyut})…", dosya = files.file, boyut = kilitx_common::util::human_size(asset.size)));
+        let resp = agent().get(&asset.browser_download_url).call().map_err(|e| tr!("{dosya} indirilemedi: {hata}", dosya = files.file, hata = crate::http::describe(&e)))?;
         let part = dir.join(format!("{}.part", files.file));
         let mut w = BufWriter::new(File::create(&part).map_err(|e| e.to_string())?);
-        std::io::copy(&mut resp.into_reader(), &mut w).map_err(|e| format!("{} indirilirken bağlantı kesildi: {e}", files.file))?;
+        std::io::copy(&mut resp.into_reader(), &mut w).map_err(|e| tr!("{dosya} indirilirken bağlantı kesildi: {hata}", dosya = files.file, hata = e))?;
         w.flush().map_err(|e| e.to_string())?;
         drop(w);
         if sha256_file(&part).as_deref() != Some(want.as_str()) {
             let _ = fs::remove_file(&part);
-            return Err(format!("{} doğrulanamadı (SHA-256 uyuşmuyor).", files.file));
+            return Err(tr!("{dosya} doğrulanamadı (SHA-256 uyuşmuyor).", dosya = files.file));
         }
         fs::rename(&part, &path).map_err(|e| e.to_string())?;
     }
@@ -230,7 +230,7 @@ fn fetch_verified(rel: &GhRelease, files: &ClientFiles, dir: &Path, progress: &d
 /// Kurulum paketi için `platform`a uygun tam kurulum programını (bu panelin sürümü) GitHub'dan
 /// indirir ve doğrular. İndirilenler saklanır; aynı dosya bir daha indirilmez.
 pub fn download_setup(platform: &str, progress: &dyn Fn(String)) -> Result<PathBuf, String> {
-    let files = kilitx_common::release::setup_files(VERSION, platform).ok_or("Bu işletim sistemi için kurulum yok.")?;
+    let files = kilitx_common::release::setup_files(VERSION, platform).ok_or(tr!("Bu işletim sistemi için kurulum yok."))?;
     let dir = kilitx_common::util::data_dir().join("kurulum-indirilen");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Başka sürümlerin dosyaları silinir.
@@ -242,7 +242,7 @@ pub fn download_setup(platform: &str, progress: &dyn Fn(String)) -> Result<PathB
             }
         }
     }
-    progress(format!("GitHub'da v{VERSION} aranıyor…"));
+    progress(tr!("GitHub'da v{surum} aranıyor…", surum = VERSION));
     let rel = fetch_release(&format!("{TAG_API_URL}{VERSION}"))?;
     fetch_verified(&rel, &files, &dir, progress)
 }
@@ -267,20 +267,20 @@ fn download_dir(version: &str) -> PathBuf {
 
 /// Dosyaları indirir ve doğrular. `progress(indirilen, toplam)` çağrılır.
 fn download(rel: &Release, progress: &dyn Fn(u64, u64)) -> Result<Vec<PathBuf>, String> {
-    let plan = this_plan(&rel.version).ok_or("Bu işletim sistemi için otomatik güncelleme yok.")?;
+    let plan = this_plan(&rel.version).ok_or(tr!("Bu işletim sistemi için otomatik güncelleme yok."))?;
     let find = |name: &str| {
-        rel.assets.iter().find(|a| a.name == name).ok_or_else(|| format!("Sürümde {name} dosyası yok."))
+        rel.assets.iter().find(|a| a.name == name).ok_or_else(|| tr!("Sürümde {dosya} dosyası yok.", dosya = name))
     };
     let sums_asset = find(&plan.sums)?;
     let mut sums = String::new();
     agent()
         .get(&sums_asset.browser_download_url)
         .call()
-        .map_err(|e| format!("Doğrulama listesi indirilemedi: {}", crate::http::describe(&e)))?
+        .map_err(|e| tr!("Doğrulama listesi indirilemedi: {hata}", hata = crate::http::describe(&e)))?
         .into_reader()
         .take(1 << 20)
         .read_to_string(&mut sums)
-        .map_err(|e| format!("Doğrulama listesi okunamadı: {e}"))?;
+        .map_err(|e| tr!("Doğrulama listesi okunamadı: {hata}", hata = e))?;
     let assets: Vec<&GhAsset> = plan.files.iter().map(|f| find(f)).collect::<Result<_, _>>()?;
     let total: u64 = assets.iter().map(|a| a.size).sum();
     let dir = download_dir(&rel.version);
@@ -288,15 +288,15 @@ fn download(rel: &Release, progress: &dyn Fn(u64, u64)) -> Result<Vec<PathBuf>, 
     let mut done = 0u64;
     let mut out = Vec::new();
     for a in assets {
-        let want = sum_for(&sums, &a.name).ok_or_else(|| format!("{} doğrulama listesinde yok.", a.name))?;
+        let want = sum_for(&sums, &a.name).ok_or_else(|| tr!("{dosya} doğrulama listesinde yok.", dosya = a.name))?;
         let path = dir.join(&a.name);
-        let resp = agent().get(&a.browser_download_url).call().map_err(|e| format!("{} indirilemedi: {}", a.name, crate::http::describe(&e)))?;
+        let resp = agent().get(&a.browser_download_url).call().map_err(|e| tr!("{dosya} indirilemedi: {hata}", dosya = a.name, hata = crate::http::describe(&e)))?;
         let mut reader = resp.into_reader();
         let mut w = BufWriter::new(File::create(&path).map_err(|e| e.to_string())?);
         let mut hasher = Sha256::new();
         let mut buf = vec![0u8; 64 * 1024];
         loop {
-            let n = reader.read(&mut buf).map_err(|e| format!("{} indirilirken bağlantı kesildi: {e}", a.name))?;
+            let n = reader.read(&mut buf).map_err(|e| tr!("{dosya} indirilirken bağlantı kesildi: {hata}", dosya = a.name, hata = e))?;
             if n == 0 {
                 break;
             }
@@ -310,7 +310,7 @@ fn download(rel: &Release, progress: &dyn Fn(u64, u64)) -> Result<Vec<PathBuf>, 
         let got = format!("{:x}", hasher.finalize());
         if got != want {
             let _ = fs::remove_file(&path);
-            return Err(format!("{} doğrulanamadı (SHA-256 uyuşmuyor). Dosya silindi.", a.name));
+            return Err(tr!("{dosya} doğrulanamadı (SHA-256 uyuşmuyor). Dosya silindi.", dosya = a.name));
         }
         out.push(path);
     }
@@ -321,7 +321,7 @@ fn download(rel: &Release, progress: &dyn Fn(u64, u64)) -> Result<Vec<PathBuf>, 
 fn install(files: &[PathBuf]) -> Result<(), String> {
     #[cfg(windows)]
     {
-        let exe = files.first().ok_or("Kurulum dosyası yok.")?;
+        let exe = files.first().ok_or(tr!("Kurulum dosyası yok."))?;
         // Sessiz kurulum: önceki bileşen seçimi ve istemci ayarları korunur; bitince panel
         // normal kullanıcı olarak yeniden açılır. Yönetici onayını kurulum programı kendisi ister.
         // Onaylanırsa kurulum bu paneli kapatır (PrepareToInstall), yani buraya ancak
@@ -339,32 +339,32 @@ fn install(files: &[PathBuf]) -> Result<(), String> {
                 std::process::Command::new("powershell")
                     .args(["-NoProfile", "-Command", &ps])
                     .status()
-                    .map_err(|e| format!("PowerShell çalıştırılamadı: {e}"))?
+                    .map_err(|e| tr!("PowerShell çalıştırılamadı: {hata}", hata = e))?
             }
-            Err(e) => return Err(format!("Kurulum başlatılamadı: {e}")),
+            Err(e) => return Err(tr!("Kurulum başlatılamadı: {hata}", hata = e)),
         };
         if status.success() {
             Ok(())
         } else {
-            Err(format!(
-                "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {}).",
-                status.code().unwrap_or(-1)
+            Err(tr!(
+                "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {kod}).",
+                kod = status.code().unwrap_or(-1)
             ))
         }
     }
     #[cfg(not(windows))]
     {
-        let manual = format!(
-            "Terminalde elle kurabilirsiniz: sudo apt install {}",
-            files.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(" ")
+        let manual = tr!(
+            "Terminalde elle kurabilirsiniz: {komut}",
+            komut = format!("sudo apt install {}", files.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(" "))
         );
         let status = std::process::Command::new("pkexec")
             .args(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--allow-downgrades"])
             .args(files)
             .status()
-            .map_err(|e| format!("pkexec çalıştırılamadı: {e}. {manual}"))?;
+            .map_err(|e| tr!("pkexec çalıştırılamadı: {hata}. {elle}", hata = e, elle = manual))?;
         if !status.success() {
-            return Err(format!("Paketler kurulamadı (yetki verilmemiş olabilir). {manual}"));
+            return Err(tr!("Paketler kurulamadı (yetki verilmemiş olabilir). {elle}", elle = manual));
         }
         // Yeni paneli başlat; bu süreç ardından kapanır.
         let _ = std::process::Command::new("/usr/bin/lab-yonetim").spawn();
@@ -456,7 +456,7 @@ impl UpdateWin {
                         let s = lock(&sh);
                         s.save();
                     }
-                    lock(&sh).log(format!("⬆ KilitX {} kuruluyor, panel yeniden başlatılacak", rel.version));
+                    lock(&sh).log(tr!("⬆ KilitX {surum} kuruluyor, panel yeniden başlatılacak", surum = rel.version));
                     // Kurulum programının dosyaları değiştirebilmesi için panel kapanır.
                     std::thread::sleep(Duration::from_millis(1500));
                     std::process::exit(0);
@@ -472,7 +472,7 @@ impl UpdateWin {
     /// Durum çubuğu için kısa bilgi: yeni sürüm varsa tıklanabilir bağlantı.
     pub fn status_link(&mut self, ui: &mut egui::Ui) {
         if let Status::Available(rel) = self.status() {
-            let link = ui.link(RichText::new(format!("🆕 Yeni sürüm: v{}", rel.version)).strong().color(Color32::from_rgb(20, 120, 50)));
+            let link = ui.link(RichText::new(tr!("🆕 Yeni sürüm: v{surum}", surum = rel.version)).strong().color(Color32::from_rgb(20, 120, 50)));
             if link.clicked() {
                 self.open = true;
             }
@@ -485,24 +485,24 @@ impl UpdateWin {
         }
         let mut open = self.open;
         let status = self.status();
-        dialog(ctx, "Güncelleme", &mut open, [560.0, 440.0]).show(ctx, |ui| {
-            ui.label(format!("Kurulu sürüm: v{VERSION}"));
+        dialog(ctx, tr!("Güncelleme"), &mut open, [560.0, 440.0]).show(ctx, |ui| {
+            ui.label(tr!("Kurulu sürüm: v{surum}", surum = VERSION));
             ui.add_space(6.0);
             match &status {
                 Status::Idle | Status::Checking => {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("GitHub'da yeni sürüm denetleniyor…");
+                        ui.label(tr!("GitHub'da yeni sürüm denetleniyor…"));
                     });
                 }
                 Status::UpToDate => {
-                    ui.colored_label(Color32::from_rgb(30, 130, 60), "✔ KilitX güncel.");
-                    if ui.button("🔄 Yeniden denetle").clicked() {
+                    ui.colored_label(Color32::from_rgb(30, 130, 60), tr!("✔ KilitX güncel."));
+                    if ui.button(tr!("🔄 Yeniden denetle")).clicked() {
                         self.start_check(ctx);
                     }
                 }
                 Status::Available(rel) => {
-                    ui.label(RichText::new(format!("🆕 Yeni sürüm: v{}", rel.version)).size(18.0).strong());
+                    ui.label(RichText::new(tr!("🆕 Yeni sürüm: v{surum}", surum = rel.version)).size(18.0).strong());
                     if !rel.notes.trim().is_empty() {
                         egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
                             ui.label(rel.notes.trim());
@@ -511,27 +511,27 @@ impl UpdateWin {
                     ui.add_space(6.0);
                     let can_install = installed_copy() && this_plan(&rel.version).is_some();
                     ui.horizontal(|ui| {
-                        if can_install && ui.button(RichText::new("⬇ İndir ve Kur").strong()).clicked() {
+                        if can_install && ui.button(RichText::new(tr!("⬇ İndir ve Kur")).strong()).clicked() {
                             self.start_install(ctx, sh, rel.clone());
                         }
-                        if ui.button("🌐 Sürüm sayfasını aç").clicked() {
+                        if ui.button(tr!("🌐 Sürüm sayfasını aç")).clicked() {
                             open_url(&rel.page);
                         }
                     });
                     if can_install {
                         ui.weak(if cfg!(windows) {
-                            "Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince \
-                             yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin."
+                            tr!("Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince \
+                             yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.")
                         } else {
-                            "Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. \
-                             Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin."
+                            tr!("Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. \
+                             Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.")
                         });
                     } else {
-                        ui.weak("Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin.");
+                        ui.weak(tr!("Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin."));
                     }
                 }
                 Status::Downloading { done, total, version } => {
-                    ui.label(format!("v{version} indiriliyor…"));
+                    ui.label(tr!("v{surum} indiriliyor…", surum = version));
                     let frac = if *total > 0 { *done as f32 / *total as f32 } else { 0.0 };
                     ui.add(egui::ProgressBar::new(frac).show_percentage());
                     ui.weak(format!("{} / {}", kilitx_common::util::human_size(*done), kilitx_common::util::human_size(*total)));
@@ -539,16 +539,16 @@ impl UpdateWin {
                 Status::Installing => {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Kuruluyor… Panel birazdan kapanıp yeniden açılacak.");
+                        ui.label(tr!("Kuruluyor… Panel birazdan kapanıp yeniden açılacak."));
                     });
                 }
                 Status::Failed(e) => {
                     ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {e}"));
                     ui.horizontal(|ui| {
-                        if ui.button("🔄 Yeniden dene").clicked() {
+                        if ui.button(tr!("🔄 Yeniden dene")).clicked() {
                             self.start_check(ctx);
                         }
-                        if ui.button("🌐 Sürüm sayfasını aç").clicked() {
+                        if ui.button(tr!("🌐 Sürüm sayfasını aç")).clicked() {
                             open_url(RELEASES_URL);
                         }
                     });
@@ -556,7 +556,7 @@ impl UpdateWin {
             }
             ui.separator();
             let mut auto = !lock(sh).data.skip_update_check;
-            if ui.checkbox(&mut auto, "Panel açılışında güncellemeleri denetle").changed() {
+            if ui.checkbox(&mut auto, tr!("Panel açılışında güncellemeleri denetle")).changed() {
                 let mut s = lock(sh);
                 s.data.skip_update_check = !auto;
                 s.save();

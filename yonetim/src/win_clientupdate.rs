@@ -12,7 +12,7 @@ use std::time::Duration;
 use eframe::egui::{self, Color32, RichText};
 use kilitx_common::protocol::ToClient;
 use kilitx_common::release::{client_files, is_newer, platform_label};
-use kilitx_common::VERSION;
+use kilitx_common::{i18n, tr, tr_noop, VERSION};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::dialog;
@@ -49,18 +49,18 @@ impl Row {
         !self.version.is_empty() && !is_newer(VERSION, &self.version)
     }
 
-    /// Uzaktan güncellenebilir mi; değilse nedeni.
+    /// Uzaktan güncellenebilir mi; değilse nedeni (çevrilmemiş kaynak metin; gösterirken `i18n::t`).
     fn blocker(&self) -> Option<&'static str> {
         if !self.online {
-            Some("Çevrimdışı")
+            Some(tr_noop!("Çevrimdışı"))
         } else if self.up_to_date() {
-            Some("Güncel")
+            Some(tr_noop!("Güncel"))
         } else if !self.v2 {
-            Some("1.6 öncesi sürüm: bir kez elle kurun")
+            Some(tr_noop!("1.6 öncesi sürüm: bir kez elle kurun"))
         } else if !self.service {
-            Some("KilitX servisi çalışmıyor")
+            Some(tr_noop!("KilitX servisi çalışmıyor"))
         } else if client_files(VERSION, &self.platform).is_none() {
-            Some("Bu platform için güncelleme yok")
+            Some(tr_noop!("Bu platform için güncelleme yok"))
         } else {
             None
         }
@@ -98,7 +98,7 @@ impl ClientUpdateWin {
         let prep = self.prep.clone();
         let ctx = ctx.clone();
         let sh = sh.clone();
-        Self::set(&prep, Prep::Running("Hazırlanıyor…".into()));
+        Self::set(&prep, Prep::Running(tr!("Hazırlanıyor…").into()));
         std::thread::spawn(move || {
             let platforms: Vec<String> = targets.iter().map(|(_, p)| p.clone()).collect();
             let progress = |m: String| {
@@ -114,12 +114,12 @@ impl ClientUpdateWin {
                             c.ext.update = Some(crate::state::UpdateState {
                                 done: false,
                                 ok: true,
-                                message: "Komut gönderildi".into(),
+                                message: tr!("Komut gönderildi").into(),
                             });
                         }
                     }
                     let n = s.send_to(&ids, ToClient::Update { version: VERSION.into() });
-                    s.log(format!("⬆ {n} bilgisayara v{VERSION} güncellemesi gönderildi"));
+                    s.log(tr!("⬆ {n} bilgisayara v{surum} güncellemesi gönderildi", n = n, surum = VERSION));
                     Self::set(&prep, Prep::Idle);
                 }
                 Err(e) => Self::set(&prep, Prep::Failed(e)),
@@ -141,32 +141,33 @@ impl ClientUpdateWin {
         }
         let prep = self.prep();
         let mut open = self.open;
-        dialog(ctx, "Öğrenci Bilgisayarlarını Güncelle", &mut open, [760.0, 520.0]).show(ctx, |ui| {
-            ui.label(format!(
-                "Seçilen öğrenci bilgisayarları bu yönetim panelinin sürümüne (v{VERSION}) güncellenir. \
-                 Dosyalar GitHub'dan bir kez indirilir, resmi imzayla doğrulanır ve yerel ağdan dağıtılır."
+        dialog(ctx, tr!("Öğrenci Bilgisayarlarını Güncelle"), &mut open, [760.0, 520.0]).show(ctx, |ui| {
+            ui.label(tr!(
+                "Seçilen öğrenci bilgisayarları bu yönetim panelinin sürümüne (v{surum}) güncellenir. \
+                 Dosyalar GitHub'dan bir kez indirilir, resmi imzayla doğrulanır ve yerel ağdan dağıtılır.",
+                surum = VERSION
             ));
-            ui.weak(
+            ui.weak(tr!(
                 "Uzaktan güncelleme için öğrenci bilgisayarında 1.6.0 veya sonrası (KilitX servisiyle) kurulu olmalıdır. \
-                 Daha eski bilgisayarlara yeni sürümü bir kez elle kurun. Önce paneli güncelleyin: istemciler panelden yeni olamaz.",
-            );
+                 Daha eski bilgisayarlara yeni sürümü bir kez elle kurun. Önce paneli güncelleyin: istemciler panelden yeni olamaz."
+            ));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if ui.button("☑ Güncellenebilenleri seç").clicked() {
+                if ui.button(tr!("☑ Güncellenebilenleri seç")).clicked() {
                     self.selected = rows.iter().filter(|r| r.blocker().is_none()).map(|r| r.id.clone()).collect();
                 }
-                if ui.button("☐ Seçimi temizle").clicked() {
+                if ui.button(tr!("☐ Seçimi temizle")).clicked() {
                     self.selected.clear();
                 }
             });
             ui.separator();
             egui::ScrollArea::vertical().max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
                 egui::Grid::new("istemci-guncelle").striped(true).num_columns(5).spacing([14.0, 6.0]).show(ui, |ui| {
-                    ui.strong("Bilgisayar");
-                    ui.strong("Sürüm");
-                    ui.strong("Platform");
-                    ui.strong("Servis");
-                    ui.strong("Durum");
+                    ui.strong(tr!("Bilgisayar"));
+                    ui.strong(tr!("Sürüm"));
+                    ui.strong(tr!("Platform"));
+                    ui.strong(tr!("Servis"));
+                    ui.strong(tr!("Durum"));
                     ui.end_row();
                     for r in &rows {
                         let blocker = r.blocker();
@@ -182,12 +183,12 @@ impl ClientUpdateWin {
                         ui.label(platform_label(&r.platform));
                         ui.label(if !r.online || !r.v2 { "-" } else if r.service { "✔" } else { "✖" });
                         match (&r.status, blocker) {
-                            (_, Some("Güncel")) => ui.colored_label(Color32::from_rgb(30, 130, 60), "✔ Güncel"),
+                            (_, Some("Güncel")) => ui.colored_label(Color32::from_rgb(30, 130, 60), tr!("✔ Güncel")),
                             (Some(st), _) if !st.done => ui.label(format!("⏳ {}", st.message)),
                             (Some(st), _) if !st.ok => ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {}", st.message)),
                             (Some(st), _) => ui.label(format!("✔ {}", st.message)),
-                            (None, Some(b)) => ui.weak(b),
-                            (None, None) => ui.weak("Güncellenebilir"),
+                            (None, Some(b)) => ui.weak(i18n::t(b)),
+                            (None, None) => ui.weak(tr!("Güncellenebilir")),
                         };
                         ui.end_row();
                     }
@@ -213,7 +214,7 @@ impl ClientUpdateWin {
             }
             let busy = matches!(prep, Prep::Running(_));
             if ui
-                .add_enabled(!busy && !targets.is_empty(), egui::Button::new(RichText::new(format!("⬆ {} bilgisayarı güncelle", targets.len())).strong()))
+                .add_enabled(!busy && !targets.is_empty(), egui::Button::new(RichText::new(tr!("⬆ {n} bilgisayarı güncelle", n = targets.len())).strong()))
                 .clicked()
             {
                 self.start(ctx, sh, targets);

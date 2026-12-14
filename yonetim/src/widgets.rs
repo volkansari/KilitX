@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use eframe::egui::{self, vec2, Align2, Color32, FontId, Response, Sense, Ui};
 
 use crate::state::Shared;
+use kilitx_common::tr;
 
 /// Ekran görüntülerindeki gibi büyük simgeli araç çubuğu düğmesi.
 pub fn tool_button(ui: &mut Ui, icon: &str, label: &str, color: Color32) -> Response {
@@ -111,11 +112,11 @@ pub enum Target {
 
 pub fn target_picker(ui: &mut Ui, id: &str, t: &mut Target, groups: &[String], n_selected: usize) {
     ui.horizontal_wrapped(|ui| {
-        ui.label("Hedef:");
-        ui.radio_value(t, Target::Selected, format!("Seçili bilgisayarlar ({n_selected})"));
-        ui.radio_value(t, Target::AllOnline, "Tüm çevrimiçi bilgisayarlar");
+        ui.label(tr!("Hedef:"));
+        ui.radio_value(t, Target::Selected, tr!("Seçili bilgisayarlar ({n})", n = n_selected));
+        ui.radio_value(t, Target::AllOnline, tr!("Tüm çevrimiçi bilgisayarlar"));
         let is_group = matches!(t, Target::Group(_));
-        if ui.add_enabled(!groups.is_empty(), egui::RadioButton::new(is_group, "Grup:")).clicked() && !is_group {
+        if ui.add_enabled(!groups.is_empty(), egui::RadioButton::new(is_group, tr!("Grup:"))).clicked() && !is_group {
             *t = Target::Group(groups.first().cloned().unwrap_or_default());
         }
         if let Target::Group(g) = t {
@@ -147,7 +148,7 @@ pub fn resolve(s: &Shared, t: &Target, selected: &BTreeSet<String>) -> Vec<Strin
 /// Grup seçimi (duyuru/bildirim hedefleri için).
 pub fn group_checkboxes(ui: &mut Ui, all: &[String], sel: &mut BTreeSet<String>) {
     if all.is_empty() {
-        ui.weak("Henüz grup yok. Ayarlar → Gruplar bölümünden ekleyebilir veya bilgisayarlara grup atayabilirsiniz.");
+        ui.weak(tr!("Henüz grup yok. Ayarlar → Gruplar bölümünden ekleyebilir veya bilgisayarlara grup atayabilirsiniz."));
         return;
     }
     ui.horizontal_wrapped(|ui| {
@@ -166,7 +167,7 @@ pub fn group_checkboxes(ui: &mut Ui, all: &[String], sel: &mut BTreeSet<String>)
 
 pub fn groups_text(groups: &[String]) -> String {
     if groups.is_empty() {
-        "Tüm sınıflar".into()
+        tr!("Tüm sınıflar").into()
     } else {
         groups.join(", ")
     }

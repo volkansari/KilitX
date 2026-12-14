@@ -87,12 +87,12 @@ pub fn seal_with_nonce(key: &[u8; 32], nonce: &[u8; 12], aad: &str, plain: &[u8]
 
 /// Şifreyi çözer; anahtar, nonce, AAD ya da veri uyuşmazsa hata.
 pub fn open(key: &[u8; 32], nonce: &[u8], aad: &str, data: &[u8]) -> Result<Vec<u8>, String> {
-    let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| "geçersiz nonce".to_string())?;
+    let nonce = Nonce::try_assume_unique_for_key(nonce).map_err(|_| crate::tr!("geçersiz nonce").to_string())?;
     let k = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).expect("anahtar uzunluğu"));
     let mut buf = data.to_vec();
     let plain = k
         .open_in_place(nonce, Aad::from(aad.as_bytes()), &mut buf)
-        .map_err(|_| "doğrulanamadı (anahtar yanlış ya da veri değiştirilmiş)".to_string())?;
+        .map_err(|_| crate::tr!("doğrulanamadı (anahtar yanlış ya da veri değiştirilmiş)").to_string())?;
     Ok(plain.to_vec())
 }
 
@@ -117,13 +117,13 @@ impl Kayit {
     }
 
     pub fn open_bytes(&self, key: &[u8; 32], aad: &str) -> Result<Vec<u8>, String> {
-        let n = crate::b64::decode(&self.n).ok_or("bozuk kayıt")?;
-        let v = crate::b64::decode(&self.v).ok_or("bozuk kayıt")?;
+        let n = crate::b64::decode(&self.n).ok_or(crate::tr!("bozuk kayıt"))?;
+        let v = crate::b64::decode(&self.v).ok_or(crate::tr!("bozuk kayıt"))?;
         open(key, &n, aad, &v)
     }
 
     pub fn open<T: serde::de::DeserializeOwned>(&self, key: &[u8; 32], aad: &str) -> Result<T, String> {
-        serde_json::from_slice(&self.open_bytes(key, aad)?).map_err(|e| format!("geçersiz içerik: {e}"))
+        serde_json::from_slice(&self.open_bytes(key, aad)?).map_err(|e| crate::tr!("geçersiz içerik: {hata}", hata = e))
     }
 }
 
@@ -201,11 +201,11 @@ impl ImzaliListe {
 
     /// Okulun sabitlenmiş panelinin imzasıysa listeyi döndürür.
     pub fn verify(&self, panel_pub: &[u8], sid: &str) -> Result<GecerliAnahtarlar, String> {
-        let sig = crate::b64::decode(&self.s).ok_or("bozuk imza")?;
+        let sig = crate::b64::decode(&self.s).ok_or(crate::tr!("bozuk imza"))?;
         if !crate::sign::verify_panel(panel_pub, &keylist_message(sid, &self.v), &sig) {
-            return Err("anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış".into());
+            return Err(crate::tr!("anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış").into());
         }
-        serde_json::from_str(&self.v).map_err(|e| format!("geçersiz anahtar listesi: {e}"))
+        serde_json::from_str(&self.v).map_err(|e| crate::tr!("geçersiz anahtar listesi: {hata}", hata = e))
     }
 }
 
@@ -314,7 +314,7 @@ impl Islem {
     /// Dosya gönderme işleminin boyut, parça ve ad bilgisini kontrol eder.
     pub fn check_file(ad: &str, boyut: u64, yukleme: &str, parca: u32) -> Result<(), String> {
         if ad.trim().is_empty() || ad.len() > 255 {
-            return Err("Geçersiz dosya adı".into());
+            return Err(crate::tr!("Geçersiz dosya adı").into());
         }
         check_parts(boyut, yukleme, parca)
     }
@@ -331,7 +331,7 @@ impl Islem {
     /// İşlemin dosya parçalarını kontrol eder.
     pub fn check_upload(medya: &MediaItem, yukleme: &str, parca: u32) -> Result<(), String> {
         if crate::models::MediaKind::of(&medya.title).is_none() {
-            return Err(format!("{}: desteklenmeyen dosya türü", medya.title));
+            return Err(crate::tr!("{dosya}: desteklenmeyen dosya türü", dosya = medya.title));
         }
         check_parts(medya.size, yukleme, parca)
     }
@@ -344,10 +344,10 @@ pub fn targets_group(gruplar: &[String], group: &str) -> bool {
 
 fn check_parts(size: u64, yukleme: &str, parca: u32) -> Result<(), String> {
     if size == 0 || size > MAX_UPLOAD || u64::from(parca) != size.div_ceil(PART_SIZE) {
-        return Err("Dosya boyutu geçersiz (en fazla 25 MB)".into());
+        return Err(crate::tr!("Dosya boyutu geçersiz (en fazla 25 MB)").into());
     }
     if yukleme.is_empty() || yukleme.len() > 40 || !yukleme.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        return Err("Geçersiz yükleme".into());
+        return Err(crate::tr!("Geçersiz yükleme").into());
     }
     Ok(())
 }
@@ -473,16 +473,17 @@ pub fn download_parts(db: &Rtdb, sid: &str, keys: &[[u8; 32]], size: u64, upload
     check_parts(size, upload, parts)?;
     let mut data = Vec::with_capacity(size as usize);
     for i in 0..parts {
+        // Çevrilmez: istemci (agent/bulut.rs) bu hatayı "bulunamadı" metniyle tanır.
         let rec: Kayit = db.get(&format!("parcalar/{upload}/{i}"))?.ok_or_else(|| format!("parça {i} bulunamadı"))?;
         let a = aad("parca", sid, &format!("{upload}-{i}"));
-        let plain = keys.iter().find_map(|k| rec.open_bytes(k, &a).ok()).ok_or_else(|| format!("parça {i} doğrulanamadı"))?;
+        let plain = keys.iter().find_map(|k| rec.open_bytes(k, &a).ok()).ok_or_else(|| crate::tr!("parça {i} doğrulanamadı", i = i))?;
         data.extend_from_slice(&plain);
         if data.len() as u64 > size {
-            return Err("dosya bozuk geldi".into());
+            return Err(crate::tr!("dosya bozuk geldi").into());
         }
     }
     if data.len() as u64 != size || crate::crypto::sha256_hex(&data) != digest.to_ascii_lowercase() {
-        return Err("dosya bozuk geldi".into());
+        return Err(crate::tr!("dosya bozuk geldi").into());
     }
     Ok(data)
 }
@@ -507,7 +508,7 @@ mod rtdb {
                     .unwrap_or_else(|| body.chars().take(200).collect());
                 format!("Firebase {code}: {msg}")
             }
-            ureq::Error::Transport(t) => format!("İnternet bağlantı hatası: {t}"),
+            ureq::Error::Transport(t) => crate::tr!("İnternet bağlantı hatası: {hata}", hata = t),
         }
     }
 
@@ -576,7 +577,7 @@ mod rtdb {
             let resp = self.agent.get(&self.url(path)).set("Accept", "text/event-stream").call().map_err(err)?;
             let mut event = String::new();
             for line in BufReader::new(resp.into_reader()).lines() {
-                let line = line.map_err(|e| format!("Bağlantı koptu: {e}"))?;
+                let line = line.map_err(|e| crate::tr!("Bağlantı koptu: {hata}", hata = e))?;
                 if let Some(e) = line.strip_prefix("event:") {
                     event = e.trim().to_string();
                 } else if let Some(d) = line.strip_prefix("data:") {
@@ -588,13 +589,13 @@ mod rtdb {
                                 return Ok(());
                             }
                         }
-                        "cancel" => return Err("Firebase erişimi reddetti".into()),
-                        "auth_revoked" => return Err("Firebase oturumu geçersiz".into()),
+                        "cancel" => return Err(crate::tr!("Firebase erişimi reddetti").into()),
+                        "auth_revoked" => return Err(crate::tr!("Firebase oturumu geçersiz").into()),
                         _ => {}
                     }
                 }
             }
-            Err("Bağlantı kapandı".into())
+            Err(crate::tr!("Bağlantı kapandı").into())
         }
     }
 }

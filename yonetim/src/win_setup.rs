@@ -16,7 +16,7 @@ use kilitx_common::kurulum::{
 use kilitx_common::release::{package_label, PACKAGE_PLATFORMS};
 use kilitx_common::protocol::{KeyPackage, KEY_PACKAGE_FILE};
 use kilitx_common::util::{open_path, save_json};
-use kilitx_common::{DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
+use kilitx_common::{tr, DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, section, status_line};
@@ -86,7 +86,7 @@ impl SetupWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, "Kurulum", &mut open, [640.0, 620.0]).show(ctx, |ui| {
+        dialog(ctx, tr!("Kurulum"), &mut open, [640.0, 620.0]).show(ctx, |ui| {
             egui::ScrollArea::vertical().max_height(560.0).show(ui, |ui| {
                 self.package_section(ui);
                 self.silent_section(ui);
@@ -98,15 +98,15 @@ impl SetupWin {
     }
 
     fn package_section(&mut self, ui: &mut egui::Ui) {
-        section(ui, "📦 Öğrenci bilgisayarı kurulum paketi", |ui| {
-            ui.weak(
+        section(ui, tr!("📦 Öğrenci bilgisayarı kurulum paketi"), |ui| {
+            ui.weak(tr!(
                 "Seçtiğiniz klasöre, seçilen işletim sistemine uygun istemci kurulumu, ayar dosyası ve kurulum betiği \
                  içeren bir paket oluşturur. Paketi USB belleğe kopyalayıp her öğrenci bilgisayarında çalıştırın \
-                 (Windows: kur.bat, yönetici olarak; Linux: sudo sh kur.sh).",
-            );
+                 (Windows: kur.bat, yönetici olarak; Linux: sudo sh kur.sh)."
+            ));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label("İşletim sistemi:");
+                ui.label(tr!("İşletim sistemi:"));
                 egui::ComboBox::from_id_salt("setup_platform")
                     .selected_text(package_label(&self.platform))
                     .width(330.0)
@@ -117,12 +117,12 @@ impl SetupWin {
                     });
             });
             ui.add_space(4.0);
-            ui.label("Yönetim bilgisayarının adresi:");
-            ui.radio_value(&mut self.mode, ServerMode::Auto, "Ağda otomatik bulunsun (aynı alt ağ için önerilir)");
-            let ip = kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "bilinmiyor".into());
-            ui.radio_value(&mut self.mode, ServerMode::ThisPc, format!("Bu bilgisayarın adresi ({ip})"));
+            ui.label(tr!("Yönetim bilgisayarının adresi:"));
+            ui.radio_value(&mut self.mode, ServerMode::Auto, tr!("Ağda otomatik bulunsun (aynı alt ağ için önerilir)"));
+            let ip = kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| tr!("bilinmiyor").into());
+            ui.radio_value(&mut self.mode, ServerMode::ThisPc, tr!("Bu bilgisayarın adresi ({ip})", ip = ip));
             ui.horizontal(|ui| {
-                ui.radio_value(&mut self.mode, ServerMode::Custom, "Başka adres:");
+                ui.radio_value(&mut self.mode, ServerMode::Custom, tr!("Başka adres:"));
                 ui.add_enabled(
                     self.mode == ServerMode::Custom,
                     egui::TextEdit::singleline(&mut self.custom_server).hint_text("192.168.1.10").desired_width(180.0),
@@ -130,11 +130,11 @@ impl SetupWin {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label("Grup / sınıf:");
+                ui.label(tr!("Grup / sınıf:"));
                 egui::ComboBox::from_id_salt("setup_group")
-                    .selected_text(if self.group.is_empty() { "(grup yok)" } else { self.group.as_str() })
+                    .selected_text(if self.group.is_empty() { tr!("(grup yok)") } else { self.group.as_str() })
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.group, String::new(), "(grup yok)");
+                        ui.selectable_value(&mut self.group, String::new(), tr!("(grup yok)"));
                         for g in &self.groups {
                             ui.selectable_value(&mut self.group, g.clone(), g);
                         }
@@ -143,62 +143,63 @@ impl SetupWin {
             ui.add_space(4.0);
             if self.local_build() {
                 ui.horizontal(|ui| {
-                    ui.label("İstemci programı:");
+                    ui.label(tr!("İstemci programı:"));
                     match &self.client_exe {
                         Some(p) => ui.monospace(p.display().to_string()),
-                        None => ui.colored_label(egui::Color32::from_rgb(190, 40, 40), "bulunamadı"),
+                        None => ui.colored_label(egui::Color32::from_rgb(190, 40, 40), tr!("bulunamadı")),
                     };
-                    if ui.button("Seç…").clicked() {
-                        if let Some(p) = rfd::FileDialog::new().set_title("lab-istemci programını seçin").pick_file() {
+                    if ui.button(tr!("Seç…")).clicked() {
+                        if let Some(p) = rfd::FileDialog::new().set_title(tr!("lab-istemci programını seçin")).pick_file() {
                             self.client_exe = Some(p);
                         }
                     }
                 });
             } else {
                 let name = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform).map(|f| f.file).unwrap_or_default();
-                ui.weak(format!(
-                    "Kurulum programı ({name}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir)."
+                ui.weak(tr!(
+                    "Kurulum programı ({ad}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir).",
+                    ad = name
                 ));
             }
             ui.horizontal(|ui| {
-                ui.label("Hedef klasör:");
+                ui.label(tr!("Hedef klasör:"));
                 match &self.target {
                     Some(p) => ui.monospace(p.display().to_string()),
-                    None => ui.weak("seçilmedi (ör. USB bellek)"),
+                    None => ui.weak(tr!("seçilmedi (ör. USB bellek)")),
                 };
-                if ui.button("Seç…").clicked() {
-                    if let Some(p) = rfd::FileDialog::new().set_title("Paketin oluşturulacağı klasör").pick_folder() {
+                if ui.button(tr!("Seç…")).clicked() {
+                    if let Some(p) = rfd::FileDialog::new().set_title(tr!("Paketin oluşturulacağı klasör")).pick_folder() {
                         self.target = Some(p);
                     }
                 }
             });
             ui.add_space(4.0);
             let mut include = !self.no_keys;
-            ui.checkbox(&mut include, "Kilit açma anahtarlarını pakete ekle (ağ bağlantısı yokken de açılabilsin)");
+            ui.checkbox(&mut include, tr!("Kilit açma anahtarlarını pakete ekle (ağ bağlantısı yokken de açılabilsin)"));
             self.no_keys = !include;
             if include {
                 ui.colored_label(
                     egui::Color32::from_rgb(190, 110, 20),
-                    "⚠ Paket tüm öğretmenlerin mobil anahtarlarını içerir (anahtarlar.lkp, şifreli: açılınca okunmaz). \
+                    tr!("⚠ Paket tüm öğretmenlerin mobil anahtarlarını içerir (anahtarlar.lkp, şifreli: açılınca okunmaz). \
                      Şifre programın içinde olduğundan kararlı birine karşı tam koruma değildir; paketi öğrencilerin \
-                     erişemeyeceği bir yerde saklayın. Bilgisayar yönetime bağlanınca güncel anahtarlar panelden gelir.",
+                     erişemeyeceği bir yerde saklayın. Bilgisayar yönetime bağlanınca güncel anahtarlar panelden gelir."),
                 );
             } else {
-                ui.weak("Bilgisayar, yönetime ilk bağlanana kadar kilitlenmez (kilidi açacak anahtar yoktur).");
+                ui.weak(tr!("Bilgisayar, yönetime ilk bağlanana kadar kilitlenmez (kilidi açacak anahtar yoktur)."));
             }
             ui.add_space(6.0);
             self.poll_job();
             ui.horizontal(|ui| {
                 let busy = self.job.is_some();
                 let ready = (!self.local_build() || self.client_exe.is_some()) && self.target.is_some() && !busy;
-                if ui.add_enabled(ready, egui::Button::new("📦 Paketi oluştur")).clicked() {
+                if ui.add_enabled(ready, egui::Button::new(tr!("📦 Paketi oluştur"))).clicked() {
                     self.create_package(ui.ctx());
                 }
                 if busy {
                     ui.spinner();
                     ui.label(self.progress.lock().map(|s| s.clone()).unwrap_or_default());
                 } else if let Some(p) = &self.last_package {
-                    if ui.button("📂 Klasörü aç").clicked() {
+                    if ui.button(tr!("📂 Klasörü aç")).clicked() {
                         open_path(p);
                     }
                 }
@@ -216,12 +217,12 @@ impl SetupWin {
         let Some(rx) = &self.job else { return };
         match rx.try_recv() {
             Ok(Ok(dir)) => {
-                self.msg = Some((true, format!("Paket oluşturuldu: {}", dir.display())));
+                self.msg = Some((true, tr!("Paket oluşturuldu: {klasor}", klasor = dir.display())));
                 self.last_package = Some(dir);
                 self.job = None;
             }
             Ok(Err(e)) => {
-                self.msg = Some((false, format!("Paket oluşturulamadı: {e}")));
+                self.msg = Some((false, tr!("Paket oluşturulamadı: {hata}", hata = e)));
                 self.job = None;
             }
             Err(mpsc::TryRecvError::Empty) => {}
@@ -234,7 +235,7 @@ impl SetupWin {
             return;
         };
         if self.mode == ServerMode::Custom && self.custom_server.trim().is_empty() {
-            self.msg = Some((false, "Sunucu adresini yazın veya otomatik bulmayı seçin.".into()));
+            self.msg = Some((false, tr!("Sunucu adresini yazın veya otomatik bulmayı seçin.").into()));
             return;
         }
         let k = KurulumAyarlari { server: self.server(), group: self.group.clone() };
@@ -258,17 +259,17 @@ impl SetupWin {
             let Some(exe) = self.client_exe.clone() else { return };
             match build_package(&dir, &exe, &k, &keys) {
                 Ok(dir) => {
-                    self.msg = Some((true, format!("Paket oluşturuldu: {}", dir.display())));
+                    self.msg = Some((true, tr!("Paket oluşturuldu: {klasor}", klasor = dir.display())));
                     self.last_package = Some(dir);
                 }
-                Err(e) => self.msg = Some((false, format!("Paket oluşturulamadı: {e}"))),
+                Err(e) => self.msg = Some((false, tr!("Paket oluşturulamadı: {hata}", hata = e))),
             }
             return;
         }
         // Başka işletim sistemi: resmi kurulum programı arka planda indirilip doğrulanır.
         let platform = self.platform.clone();
         let progress = self.progress.clone();
-        *progress.lock().unwrap_or_else(|e| e.into_inner()) = "Hazırlanıyor…".into();
+        *progress.lock().unwrap_or_else(|e| e.into_inner()) = tr!("Hazırlanıyor…").into();
         let (tx, rx) = mpsc::channel();
         self.job = Some(rx);
         self.msg = None;
@@ -279,7 +280,7 @@ impl SetupWin {
                 ctx.request_repaint();
             };
             let res = crate::update::download_setup(&platform, &report).and_then(|setup| {
-                report("Paket yazılıyor…".into());
+                report(tr!("Paket yazılıyor…").into());
                 build_installer_package(&dir, &platform, &setup, &k, &keys).map_err(|e| e.to_string())
             });
             let _ = tx.send(res);
@@ -288,13 +289,13 @@ impl SetupWin {
     }
 
     fn silent_section(&mut self, ui: &mut egui::Ui) {
-        section(ui, "⚡ Kurulum programıyla sessiz kurulum", |ui| {
-            ui.weak(
+        section(ui, tr!("⚡ Kurulum programıyla sessiz kurulum"), |ui| {
+            ui.weak(tr!(
                 "Kurulum programıyla çok sayıda bilgisayara soru sormadan kurulum yapılabilir \
                  (ör. ağ paylaşımından veya bir dağıtım aracıyla). Yukarıdaki adres ve grup seçimine göre komutlar. \
                  Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve \
-                 kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):",
-            );
+                 kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):"
+            ));
             let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
                 .unwrap_or_else(|| "LabKilit-Setup.exe".into());
@@ -328,28 +329,31 @@ impl SetupWin {
             };
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut cmd.as_str()).code_editor().desired_width(470.0));
-                if ui.button("📋 Kopyala").clicked() {
+                if ui.button(tr!("📋 Kopyala")).clicked() {
                     ui.ctx().copy_text(cmd.clone());
-                    self.msg = Some((true, "Komut panoya kopyalandı.".into()));
+                    self.msg = Some((true, tr!("Komut panoya kopyalandı.").into()));
                 }
             });
         });
     }
 
     fn this_pc_section(&mut self, ui: &mut egui::Ui) {
-        section(ui, "🛡 Bu bilgisayar (yönetim)", |ui| {
-            ui.label(format!(
-                "Gelen bağlantılar için güvenlik duvarında TCP {SERVER_FILE_PORT}, {SERVER_PORT} ve UDP {DISCOVERY_PORT} portlarına izin verilmelidir."
+        section(ui, tr!("🛡 Bu bilgisayar (yönetim)"), |ui| {
+            ui.label(tr!(
+                "Gelen bağlantılar için güvenlik duvarında TCP {dosya_port}, {port} ve UDP {kesif_port} portlarına izin verilmelidir.",
+                dosya_port = SERVER_FILE_PORT,
+                port = SERVER_PORT,
+                kesif_port = DISCOVERY_PORT
             ));
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                if ui.button("Güvenlik duvarı kurallarını ekle").clicked() {
+                if ui.button(tr!("Güvenlik duvarı kurallarını ekle")).clicked() {
                     self.msg = Some(match add_server_firewall_rules() {
-                        Ok(()) => (true, "Yönetici onayı istendi; onaylandıysa kurallar eklendi.".into()),
+                        Ok(()) => (true, tr!("Yönetici onayı istendi; onaylandıysa kurallar eklendi.").into()),
                         Err(e) => (false, e),
                     });
                 }
             });
-            ui.label(RichText::new("Windows'ta yönetici onayı (UAC) penceresi açılır. LabKilit-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.").weak());
+            ui.label(RichText::new(tr!("Windows'ta yönetici onayı (UAC) penceresi açılır. LabKilit-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.")).weak());
         });
     }
 }
@@ -394,19 +398,7 @@ pub fn build_package(dir: &Path, client_exe: &Path, k: &KurulumAyarlari, keys: &
         fs::write(dir.join("kur.sh"), linux_install_script())?;
         fs::write(dir.join("kaldir.sh"), linux_uninstall_script())?;
     }
-    let server = if k.server.is_empty() { "ağda otomatik bulunur".to_string() } else { k.server.clone() };
-    let group = if k.group.is_empty() { "-".to_string() } else { k.group.clone() };
-    let how = if windows {
-        "Her öğrenci bilgisayarında kur.bat dosyasına sağ tıklayıp \"Yönetici olarak çalıştır\" seçin.\r\n\
-         Kaldırmak için kaldir.bat dosyasını aynı şekilde çalıştırın."
-    } else {
-        "Her öğrenci bilgisayarında: sudo sh kur.sh\nKaldırmak için: sudo sh kaldir.sh"
-    };
-    let nl = if windows { "\r\n" } else { "\n" };
-    let readme = format!(
-        "KilitX - Öğrenci bilgisayarı kurulum paketi{nl}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}"
-    );
-    fs::write(dir.join("BENIOKU.txt"), readme)?;
+    fs::write(dir.join("BENIOKU.txt"), readme_text(windows, None, k))?;
     Ok(dir.to_path_buf())
 }
 
@@ -414,7 +406,7 @@ pub fn build_package(dir: &Path, client_exe: &Path, k: &KurulumAyarlari, keys: &
 /// şifreli anahtar dosyası ve onu sessiz kurulumla çalıştıran betikler `dir` klasörüne yazılır.
 pub fn build_installer_package(dir: &Path, platform: &str, setup: &Path, k: &KurulumAyarlari, keys: &KeyPackage) -> io::Result<PathBuf> {
     fs::create_dir_all(dir)?;
-    let name = setup.file_name().and_then(|n| n.to_str()).ok_or_else(|| io::Error::other("kurulum dosyasının adı okunamadı"))?;
+    let name = setup.file_name().and_then(|n| n.to_str()).ok_or_else(|| io::Error::other(tr!("kurulum dosyasının adı okunamadı")))?;
     fs::copy(setup, dir.join(name))?;
     save_json(&dir.join(KURULUM_FILE), k)?;
     fs::write(dir.join(KEY_PACKAGE_FILE), keys.seal().map_err(io::Error::other)?)?;
@@ -426,21 +418,32 @@ pub fn build_installer_package(dir: &Path, platform: &str, setup: &Path, k: &Kur
         fs::write(dir.join("kur.sh"), linux_setup_install_script(name, k, KEY_PACKAGE_FILE))?;
         fs::write(dir.join("kaldir.sh"), linux_setup_uninstall_script(name))?;
     }
-    let server = if k.server.is_empty() { "ağda otomatik bulunur".to_string() } else { k.server.clone() };
-    let group = if k.group.is_empty() { "-".to_string() } else { k.group.clone() };
-    let how = if windows {
-        "Her öğrenci bilgisayarında kur.bat dosyasına sağ tıklayıp \"Yönetici olarak çalıştır\" seçin.\r\n\
-         Kaldırmak için kaldir.bat dosyasını aynı şekilde çalıştırın."
-    } else {
-        "Her öğrenci bilgisayarında: sudo sh kur.sh\nKaldırmak için: sudo sh kaldir.sh"
-    };
-    let nl = if windows { "\r\n" } else { "\n" };
-    let readme = format!(
-        "KilitX - Öğrenci bilgisayarı kurulum paketi{nl}{nl}İşletim sistemi: {}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}",
-        package_label(platform)
-    );
-    fs::write(dir.join("BENIOKU.txt"), readme)?;
+    fs::write(dir.join("BENIOKU.txt"), readme_text(windows, Some(package_label(platform)), k))?;
     Ok(dir.to_path_buf())
+}
+
+/// Paketteki BENIOKU.txt metni (panelin dilinde; satır sonları hedef işletim sistemine göre).
+fn readme_text(windows: bool, os: Option<&str>, k: &KurulumAyarlari) -> String {
+    let server = if k.server.is_empty() { tr!("ağda otomatik bulunur").to_string() } else { k.server.clone() };
+    let group = if k.group.is_empty() { "-".to_string() } else { k.group.clone() };
+    let mut lines = vec![tr!("KilitX - Öğrenci bilgisayarı kurulum paketi").to_string(), String::new()];
+    if let Some(os) = os {
+        lines.push(tr!("İşletim sistemi: {os}", os = os));
+    }
+    lines.push(tr!("Sunucu: {sunucu}", sunucu = server));
+    lines.push(tr!("Grup: {grup}", grup = group));
+    lines.push(String::new());
+    if windows {
+        lines.push(tr!("Her öğrenci bilgisayarında kur.bat dosyasına sağ tıklayıp \"Yönetici olarak çalıştır\" seçin.").into());
+        lines.push(tr!("Kaldırmak için kaldir.bat dosyasını aynı şekilde çalıştırın.").into());
+    } else {
+        lines.push(tr!("Her öğrenci bilgisayarında: sudo sh kur.sh").into());
+        lines.push(tr!("Kaldırmak için: sudo sh kaldir.sh").into());
+    }
+    let nl = if windows { "\r\n" } else { "\n" };
+    let mut text = lines.join(nl);
+    text.push_str(nl);
+    text
 }
 
 /// Yönetim bilgisayarı için güvenlik duvarı kurallarını yönetici onayıyla ekler.
@@ -462,12 +465,15 @@ fn add_server_firewall_rules() -> Result<(), String> {
             .args(["-NoProfile", "-Command", &ps])
             .spawn()
             .map(|_| ())
-            .map_err(|e| format!("PowerShell çalıştırılamadı: {e}"))
+            .map_err(|e| tr!("PowerShell çalıştırılamadı: {hata}", hata = e))
     }
     #[cfg(not(windows))]
     {
-        Err(format!(
-            "Linux'ta elle ekleyin: sudo ufw allow {SERVER_FILE_PORT}/tcp; sudo ufw allow {SERVER_PORT}/tcp; sudo ufw allow {DISCOVERY_PORT}/udp"
+        Err(tr!(
+            "Linux'ta elle ekleyin: sudo ufw allow {dosya_port}/tcp; sudo ufw allow {port}/tcp; sudo ufw allow {kesif_port}/udp",
+            dosya_port = SERVER_FILE_PORT,
+            port = SERVER_PORT,
+            kesif_port = DISCOVERY_PORT
         ))
     }
 }

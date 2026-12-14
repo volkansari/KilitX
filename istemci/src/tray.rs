@@ -69,8 +69,8 @@ unsafe fn show_menu(hwnd: HWND) {
     if menu.is_null() {
         return;
     }
-    let status = wide("ℹ KilitX durumu");
-    let send = wide("📁 Öğretmene dosya gönder");
+    let status = wide(kilitx_common::tr!("ℹ KilitX durumu"));
+    let send = wide(kilitx_common::tr!("📁 Öğretmene dosya gönder"));
     AppendMenuW(menu, MF_STRING, ID_STATUS, status.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
     AppendMenuW(menu, MF_STRING, ID_SEND, send.as_ptr());

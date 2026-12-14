@@ -10,6 +10,7 @@ use std::time::Duration;
 
 use eframe::egui::{self, pos2, vec2, Color32, RichText, Sense};
 use kilitx_common::models::Lesson;
+use kilitx_common::tr;
 use kilitx_common::util::{countdown, fmt_remaining, now_secs};
 
 const SIZE: [f32; 2] = [250.0, 64.0];
@@ -37,7 +38,7 @@ pub fn run() {
     }
 
     let vb = egui::ViewportBuilder::default()
-        .with_title("KilitX - Ders Sayacı")
+        .with_title(tr!("KilitX - Ders Sayacı"))
         .with_icon(crate::app_icon())
         .with_inner_size(SIZE)
         .with_resizable(false)
@@ -79,7 +80,7 @@ impl eframe::App for TimerApp {
             }
             Some(c) if c.in_lesson => (Color32::from_rgb(18, 52, 96), c.title.clone(), c.label.clone(), fmt_remaining(c.remaining)),
             Some(c) => (Color32::from_rgb(30, 120, 70), c.title.clone(), c.label.clone(), fmt_remaining(c.remaining)),
-            None => (Color32::from_rgb(60, 60, 60), "KilitX".into(), "Ders yok".into(), "--:--".into()),
+            None => (Color32::from_rgb(60, 60, 60), "KilitX".into(), tr!("Ders yok").into(), "--:--".into()),
         };
 
         egui::CentralPanel::default()

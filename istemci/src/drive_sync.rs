@@ -77,7 +77,7 @@ pub fn sync(server: Option<&str>, secret: &str, folders: &[DriveFolderSync], dir
                 continue;
             }
             if let Err(e) = fs::create_dir_all(&dir) {
-                res.errors.push(format!("{dir_name}: klasör oluşturulamadı: {e}"));
+                res.errors.push(kilitx_common::tr!("{klasor}: klasör oluşturulamadı: {hata}", klasor = dir_name, hata = e));
                 continue;
             }
             let got = match src {
@@ -114,7 +114,7 @@ pub fn sync(server: Option<&str>, secret: &str, folders: &[DriveFolderSync], dir
     }
 
     if let Err(e) = save_json(&state_path(), &state) {
-        res.errors.push(format!("Eşitleme durumu kaydedilemedi: {e}"));
+        res.errors.push(kilitx_common::tr!("Eşitleme durumu kaydedilemedi: {hata}", hata = e));
     }
     res
 }
@@ -169,7 +169,7 @@ fn plan<'a>(
 /// Servisin paylaşılan klasöründen kopyalar (önce geçici dosyaya).
 fn copy_file(from: &Path, to: &Path) -> Result<(), String> {
     let part = to.with_file_name(format!("{}.part", to.file_name().unwrap_or_default().to_string_lossy()));
-    fs::copy(from, &part).map_err(|e| format!("kopyalanamadı: {e}"))?;
+    fs::copy(from, &part).map_err(|e| kilitx_common::tr!("kopyalanamadı: {hata}", hata = e))?;
     fs::rename(&part, to).map_err(|e| e.to_string())
 }
 

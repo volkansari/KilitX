@@ -3,6 +3,7 @@
 use std::io::{self, Read, Write};
 
 use eframe::egui::{self, vec2, Align, Color32, Layout, RichText};
+use kilitx_common::tr;
 use kilitx_common::util::{incoming_dir, open_path};
 
 use crate::ipc::PopupData;
@@ -61,7 +62,7 @@ impl eframe::App for PopupApp {
         egui::TopBottomPanel::bottom("buttons").frame(egui::Frame::default().fill(ctx.style().visuals.panel_fill).inner_margin(12.0)).show(ctx, |ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if self.data.require_approval {
-                    let b = egui::Button::new(RichText::new("✔ Okudum, onaylıyorum").size(16.0).color(Color32::WHITE))
+                    let b = egui::Button::new(RichText::new(tr!("✔ Okudum, onaylıyorum")).size(16.0).color(Color32::WHITE))
                         .fill(Color32::from_rgb(30, 140, 60))
                         .min_size(vec2(220.0, 36.0));
                     if ui.add(b).clicked() {
@@ -71,11 +72,11 @@ impl eframe::App for PopupApp {
                         self.closing = true;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                     }
-                } else if ui.add(egui::Button::new(RichText::new("Tamam").size(16.0)).min_size(vec2(110.0, 34.0))).clicked() {
+                } else if ui.add(egui::Button::new(RichText::new(tr!("Tamam")).size(16.0)).min_size(vec2(110.0, 34.0))).clicked() {
                     self.closing = true;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                 }
-                if self.data.kind == "file" && ui.add(egui::Button::new(RichText::new("📁 Klasörü Aç").size(16.0)).min_size(vec2(140.0, 34.0))).clicked() {
+                if self.data.kind == "file" && ui.add(egui::Button::new(RichText::new(tr!("📁 Klasörü Aç")).size(16.0)).min_size(vec2(140.0, 34.0))).clicked() {
                     open_path(&incoming_dir());
                     self.closing = true;
                         ctx.send_viewport_cmd(egui::ViewportCommand::Close);

@@ -6,10 +6,31 @@ use serde::{de::DeserializeOwned, Serialize};
 
 use crate::models::Lesson;
 
+/// Ay adları (görüntülerken `crate::i18n::t` ile çevrilir).
 pub const AYLAR: [&str; 12] = [
-    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+    crate::tr_noop!("Ocak"),
+    crate::tr_noop!("Şubat"),
+    crate::tr_noop!("Mart"),
+    crate::tr_noop!("Nisan"),
+    crate::tr_noop!("Mayıs"),
+    crate::tr_noop!("Haziran"),
+    crate::tr_noop!("Temmuz"),
+    crate::tr_noop!("Ağustos"),
+    crate::tr_noop!("Eylül"),
+    crate::tr_noop!("Ekim"),
+    crate::tr_noop!("Kasım"),
+    crate::tr_noop!("Aralık"),
 ];
-pub const GUNLER: [&str; 7] = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"];
+/// Gün adları, pazartesiden başlayarak (görüntülerken `crate::i18n::t` ile çevrilir).
+pub const GUNLER: [&str; 7] = [
+    crate::tr_noop!("Pazartesi"),
+    crate::tr_noop!("Salı"),
+    crate::tr_noop!("Çarşamba"),
+    crate::tr_noop!("Perşembe"),
+    crate::tr_noop!("Cuma"),
+    crate::tr_noop!("Cumartesi"),
+    crate::tr_noop!("Pazar"),
+];
 
 /// Veri klasörü. `LABKILIT_DATA` ortam değişkeniyle değiştirilebilir
 /// (ör. Windows'ta yalnızca yöneticinin yazabildiği C:\ProgramData\LabKilit).
@@ -74,12 +95,13 @@ pub fn now_min() -> u32 {
 }
 
 pub fn tr_date(d: NaiveDate) -> String {
-    format!(
-        "{} {} {} {}",
-        d.day(),
-        AYLAR[d.month0() as usize],
-        d.year(),
-        GUNLER[d.weekday().num_days_from_monday() as usize]
+    // Tarih sırası dile göre değişebilir; çevirmen yer tutucuların sırasını değiştirebilir.
+    crate::tr!(
+        "{gun} {ay} {yil} {hafta_gunu}",
+        gun = d.day(),
+        ay = crate::i18n::t(AYLAR[d.month0() as usize]),
+        yil = d.year(),
+        hafta_gunu = crate::i18n::t(GUNLER[d.weekday().num_days_from_monday() as usize])
     )
 }
 
@@ -99,12 +121,14 @@ pub enum LessonStatus {
 impl LessonStatus {
     pub fn text(&self) -> String {
         match self {
-            LessonStatus::Lesson { no, start, end } => format!("{no}. Ders  ({} - {})", hm(*start), hm(*end)),
-            LessonStatus::Break { next_no, next_start } => {
-                format!("Teneffüs — {next_no}. ders {} saatinde başlayacak", hm(*next_start))
+            LessonStatus::Lesson { no, start, end } => {
+                crate::tr!("{no}. Ders  ({baslangic} - {bitis})", no = no, baslangic = hm(*start), bitis = hm(*end))
             }
-            LessonStatus::BeforeSchool { first_start } => format!("İlk ders {} saatinde başlayacak", hm(*first_start)),
-            LessonStatus::AfterSchool => "Dersler sona erdi".into(),
+            LessonStatus::Break { next_no, next_start } => {
+                crate::tr!("Teneffüs — {no}. ders {saat} saatinde başlayacak", no = next_no, saat = hm(*next_start))
+            }
+            LessonStatus::BeforeSchool { first_start } => crate::tr!("İlk ders {saat} saatinde başlayacak", saat = hm(*first_start)),
+            LessonStatus::AfterSchool => crate::tr!("Dersler sona erdi").into(),
             LessonStatus::NoSchedule => String::new(),
         }
     }
@@ -158,14 +182,14 @@ impl Countdown {
 pub fn countdown(lessons: &[Lesson], now_secs: u32) -> Option<Countdown> {
     match lesson_status(lessons, now_secs / 60) {
         LessonStatus::Lesson { no, end, .. } => Some(Countdown {
-            title: format!("{no}. Ders"),
-            label: "Dersin bitimine".into(),
+            title: crate::tr!("{no}. Ders", no = no),
+            label: crate::tr!("Dersin bitimine").into(),
             remaining: (end * 60).saturating_sub(now_secs),
             in_lesson: true,
         }),
         LessonStatus::Break { next_no, next_start } => Some(Countdown {
-            title: "Teneffüs".into(),
-            label: format!("{next_no}. derse"),
+            title: crate::tr!("Teneffüs").into(),
+            label: crate::tr!("{no}. derse", no = next_no),
             remaining: (next_start * 60).saturating_sub(now_secs),
             in_lesson: false,
         }),

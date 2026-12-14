@@ -25,6 +25,7 @@ use kilitx_common::bulut::{
 };
 use kilitx_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
 use kilitx_common::totp::unix_now;
+use kilitx_common::tr;
 use kilitx_common::VERSION;
 use serde_json::Value;
 
@@ -110,7 +111,7 @@ enum Opened {
 }
 
 fn open(sid: &str, kind: &str, id: &str, v: &Value) -> Opened {
-    let Ok(rec) = serde_json::from_value::<Kayit>(v.clone()) else { return Opened::Rejected("bozuk kayıt".into()) };
+    let Ok(rec) = serde_json::from_value::<Kayit>(v.clone()) else { return Opened::Rejected(tr!("bozuk kayıt").into()) };
     let req = SvcReq::CloudOpen { sid: sid.into(), kind: kind.into(), id: id.into(), rec };
     match servis::call(&req) {
         Ok(SvcResp::CloudOpened { teacher, admin, plain, .. }) => Opened::Ok { teacher, admin, plain },
@@ -145,7 +146,7 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
             }
             Opened::Rejected(e) => {
                 seen.insert(id.clone());
-                lock(me).log(format!("📱 Telefon komutu reddedildi: {e}"));
+                lock(me).log(tr!("📱 Telefon komutu reddedildi: {hata}", hata = e));
             }
             Opened::NoService => {}
         }
@@ -177,7 +178,10 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
                 };
                 if !admin && !k.islem.teacher_allowed() {
                     if !applied {
-                        lock(me).log(format!("📱 {teacher}: yönetici olmayan anahtarın değişikliği reddedildi (öğretmen yalnızca tek bir sınıfa dosya gönderir)"));
+                        lock(me).log(tr!(
+                            "📱 {ogretmen}: yönetici olmayan anahtarın değişikliği reddedildi (öğretmen yalnızca tek bir sınıfa dosya gönderir)",
+                            ogretmen = teacher
+                        ));
                     }
                     continue;
                 }
@@ -200,7 +204,7 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
     if !added.is_empty() {
         let mut a = lock(me);
         for (id, teacher, islem) in added {
-            a.log(format!("📱 {teacher} (telefon): {}", describe(&islem)));
+            a.log(tr!("📱 {ogretmen} (telefon): {islem}", ogretmen = teacher, islem = describe(&islem)));
             a.cloud_ops.insert(id, islem);
         }
         if let Some(b) = a.cfg.bundle.clone() {
@@ -216,59 +220,62 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
 
 fn describe(islem: &Islem) -> String {
     match islem {
-        Islem::Okul { .. } => "okul bilgileri güncellendi".into(),
-        Islem::DersSaatleri { .. } => "ders saatleri güncellendi".into(),
-        Islem::Ayarlar { .. } => "ayarlar güncellendi".into(),
-        Islem::Gruplar { .. } => "gruplar güncellendi".into(),
-        Islem::DuyuruEkle { duyuru } => format!("duyuru: {}", duyuru.title),
-        Islem::DuyuruSil { .. } => "duyuru silindi".into(),
-        Islem::BildirimEkle { bildirim } => format!("bildirim: {}", bildirim.title),
-        Islem::BildirimSil { .. } => "bildirim silindi".into(),
-        Islem::MedyaEkle { medya, .. } => format!("kilit ekranı medyası: {}", medya.title),
-        Islem::MedyaDuzenle { .. } | Islem::MedyaSira { .. } => "kilit ekranı medyası düzenlendi".into(),
-        Islem::MedyaSil { .. } => "kilit ekranı medyası silindi".into(),
-        Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } => "anahtar değişikliği (panel açılınca uygulanır)".into(),
-        Islem::DosyaGonder { ad, .. } => format!("dosya: {ad}"),
+        Islem::Okul { .. } => tr!("okul bilgileri güncellendi").into(),
+        Islem::DersSaatleri { .. } => tr!("ders saatleri güncellendi").into(),
+        Islem::Ayarlar { .. } => tr!("ayarlar güncellendi").into(),
+        Islem::Gruplar { .. } => tr!("gruplar güncellendi").into(),
+        Islem::DuyuruEkle { duyuru } => tr!("duyuru: {baslik}", baslik = duyuru.title),
+        Islem::DuyuruSil { .. } => tr!("duyuru silindi").into(),
+        Islem::BildirimEkle { bildirim } => tr!("bildirim: {baslik}", baslik = bildirim.title),
+        Islem::BildirimSil { .. } => tr!("bildirim silindi").into(),
+        Islem::MedyaEkle { medya, .. } => tr!("kilit ekranı medyası: {baslik}", baslik = medya.title),
+        Islem::MedyaDuzenle { .. } | Islem::MedyaSira { .. } => tr!("kilit ekranı medyası düzenlendi").into(),
+        Islem::MedyaSil { .. } => tr!("kilit ekranı medyası silindi").into(),
+        Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } => tr!("anahtar değişikliği (panel açılınca uygulanır)").into(),
+        Islem::DosyaGonder { ad, .. } => tr!("dosya: {ad}", ad = ad),
     }
 }
 
 fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
     let mut a = lock(me);
     if !admin && !komut.teacher_allowed() {
-        a.log(format!("📱 {teacher}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar)"));
+        a.log(tr!(
+            "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar)",
+            ogretmen = teacher
+        ));
         return;
     }
     if !komut.targets(&a.cfg.group) {
         return;
     }
-    let who = format!("{teacher} (telefon)");
+    let who = tr!("{ogretmen} (telefon)", ogretmen = teacher);
     match komut {
         Komut::Kilitle { .. } => {
             if !a.locked {
                 if a.can_unlock_later() {
                     a.set_locked(me, true, None);
-                    a.log(format!("🔒 {who} kilitledi"));
+                    a.log(tr!("🔒 {kim} kilitledi", kim = who));
                 } else {
-                    a.log(format!("{who} kilitlemek istedi, ancak kilit açma anahtarı olmadığı için kilitlenmedi"));
+                    a.log(tr!("{kim} kilitlemek istedi, ancak kilit açma anahtarı olmadığı için kilitlenmedi", kim = who));
                 }
             }
         }
         Komut::KilidiAc { .. } => {
             if a.locked {
                 a.set_locked(me, false, Some(who.clone()));
-                a.log(format!("🔓 Kilit açıldı: {who}"));
+                a.log(tr!("🔓 Kilit açıldı: {kim}", kim = who));
             }
         }
         Komut::Mesaj { baslik, metin, .. } => {
-            a.log(format!("💬 {who} mesaj gönderdi"));
+            a.log(tr!("💬 {kim} mesaj gönderdi", kim = who));
             show_message(me, a, baslik, metin);
         }
         Komut::Zil { .. } => {
-            a.log(format!("🔔 Zil çalındı ({who})"));
+            a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
             kilitx_common::bell::play();
         }
         Komut::Guc { islem, .. } => {
-            a.log(format!("{} komutu alındı ({who})", islem.label()));
+            a.log(tr!("{komut} komutu alındı ({kim})", komut = islem.label(), kim = who));
             crate::platform::power(islem);
         }
         Komut::Uyandir { macs } => wake(&a, &macs),
@@ -304,10 +311,10 @@ pub fn start_media(me: &AgentRef) {
                 let mut a = lock(&me);
                 match res {
                     Ok(()) => {
-                        a.log(format!("🖼 Kilit ekranı medyası buluttan indirildi: {}", item.title));
+                        a.log(tr!("🖼 Kilit ekranı medyası buluttan indirildi: {baslik}", baslik = item.title));
                         a.push_lock_state();
                     }
-                    Err(e) => a.log(format!("🖼 Buluttan medya indirilemedi ({}): {e}", item.title)),
+                    Err(e) => a.log(tr!("🖼 Buluttan medya indirilemedi ({baslik}): {hata}", baslik = item.title, hata = e)),
                 }
             }
             if !MEDIA_AGAIN.load(Ordering::SeqCst) {
@@ -428,20 +435,25 @@ fn receive_file(me: &AgentRef, job: FileJob) {
         Ok(path) => {
             done(&mut a);
             let from = match &tahta {
-                Some(t) if !t.is_empty() => format!("{} ({t} tahtasından)", job.teacher),
+                Some(t) if !t.is_empty() => tr!("{ogretmen} ({tahta} tahtasından)", ogretmen = job.teacher, tahta = t),
                 _ => job.teacher.clone(),
             };
-            a.log(format!("📱 {from} dosya gönderdi: {name}"));
-            let body = format!("{from} bu bilgisayara dosya gönderdi:\n\n• {name}\n\nKlasör: {}", path.parent().unwrap_or(&dir).display());
-            show_message(me, a, "Öğretmenden yeni dosya".into(), body);
+            a.log(tr!("📱 {kim} dosya gönderdi: {dosya}", kim = from, dosya = name));
+            let body = tr!(
+                "{kim} bu bilgisayara dosya gönderdi:\n\n• {dosya}\n\nKlasör: {klasor}",
+                kim = from,
+                dosya = name,
+                klasor = path.parent().unwrap_or(&dir).display()
+            );
+            show_message(me, a, tr!("Öğretmenden yeni dosya").into(), body);
         }
         // Parçalar silinmişse (7 günden eski) dosya Drive eşitlemesiyle gelir; yeniden denenmez.
         Err(e) if e.contains("bulunamadı") => {
             done(&mut a);
-            a.log(format!("📱 {name}: buluttaki dosya artık yok ({e})"));
+            a.log(tr!("📱 {dosya}: buluttaki dosya artık yok ({hata})", dosya = name, hata = e));
         }
         // Ağ hatası vb.: kayıt işaretlenmez, sonraki açılışta yeniden denenir.
-        Err(e) => a.log(format!("📱 Telefondan gelen dosya indirilemedi ({name}): {e}")),
+        Err(e) => a.log(tr!("📱 Telefondan gelen dosya indirilemedi ({dosya}): {hata}", dosya = name, hata = e)),
     }
 }
 

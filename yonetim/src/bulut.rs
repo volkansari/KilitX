@@ -16,7 +16,7 @@ use chrono::{DateTime, Local};
 use kilitx_common::b64;
 use kilitx_common::bulut::*;
 use kilitx_common::models::*;
-use kilitx_common::totp;
+use kilitx_common::{totp, tr};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -209,7 +209,7 @@ impl Publisher {
         panel_id: &kilitx_common::sign::Identity,
     ) -> Result<(), String> {
         let sid = &cfg.school_id;
-        let akey = decode_key(&cfg.admin_key).ok_or("yönetici anahtarı bozuk")?;
+        let akey = decode_key(&cfg.admin_key).ok_or(tr!("yönetici anahtarı bozuk"))?;
 
         // 1. Her mobil anahtara ortak anahtarlar
         let current: BTreeMap<u64, bool> = keys.iter().map(|(id, (_, _, a))| (*id, *a)).collect();
@@ -394,7 +394,7 @@ fn process_log(sh: &SharedRef, db: &Rtdb, sid: &str, tree: &Value) {
         let rec: Option<Kayit> = serde_json::from_value(entries[id].clone()).ok();
         let msg = match rec {
             Some(rec) => apply_record(sh, db, sid, id, &rec),
-            None => "geçersiz kayıt atlandı".into(),
+            None => tr!("geçersiz kayıt atlandı").into(),
         };
         let mut s = lock(sh);
         s.data.bulut.son = id.clone();
@@ -410,7 +410,7 @@ fn process_log(sh: &SharedRef, db: &Rtdb, sid: &str, tree: &Value) {
 
 /// Bir işlem kaydını doğrular ve uygular; günlüğe yazılacak metni döndürür.
 fn apply_record(sh: &SharedRef, db: &Rtdb, sid: &str, id: &str, rec: &Kayit) -> String {
-    let Ok(key_id) = rec.k.parse::<u64>() else { return "anahtar numarası olmayan işlem atlandı".into() };
+    let Ok(key_id) = rec.k.parse::<u64>() else { return tr!("anahtar numarası olmayan işlem atlandı").into() };
     let found = {
         let s = lock(sh);
         s.data.keys.iter().find(|k| k.id == key_id).and_then(|k| match &k.kind {
@@ -418,17 +418,17 @@ fn apply_record(sh: &SharedRef, db: &Rtdb, sid: &str, id: &str, rec: &Kayit) -> 
             _ => None,
         })
     };
-    let Some((who, secret, admin)) = found else { return format!("bilinmeyen anahtardan (#{key_id}) işlem atlandı") };
+    let Some((who, secret, admin)) = found else { return tr!("bilinmeyen anahtardan (#{no}) işlem atlandı", no = key_id) };
     let kayit: IslemKaydi = match rec.open(&key_from_secret(&secret), &aad("islem", sid, id)) {
         Ok(k) => k,
-        Err(e) => return format!("{who}: işlem doğrulanamadı ({e})"),
+        Err(e) => return tr!("{ogretmen}: işlem doğrulanamadı ({hata})", ogretmen = who, hata = e),
     };
     if !admin && !kayit.islem.teacher_allowed() {
-        return format!("{who}: yönetici olmayan anahtarın işlemi reddedildi");
+        return tr!("{ogretmen}: yönetici olmayan anahtarın işlemi reddedildi", ogretmen = who);
     }
     match apply_islem(sh, db, sid, key_id, kayit.islem) {
-        Ok(what) => format!("{who} (telefon): {what}"),
-        Err(e) => format!("{who} (telefon): uygulanamadı — {e}"),
+        Ok(what) => tr!("{ogretmen} (telefon): {islem}", ogretmen = who, islem = what),
+        Err(e) => tr!("{ogretmen} (telefon): uygulanamadı — {hata}", ogretmen = who, hata = e),
     }
 }
 
@@ -443,30 +443,30 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
     if let Islem::MedyaSil { no } = islem {
         let title = lock(sh).data.media.iter().find(|m| m.id == no).map(|m| m.title.clone());
         crate::media::remove(sh, no);
-        return Ok(format!("medya silindi: {}", title.unwrap_or_default()));
+        return Ok(tr!("medya silindi: {dosya}", dosya = title.unwrap_or_default()));
     }
     let mut s = lock(sh);
     let what = match islem {
         Islem::Okul { okul } => {
             s.data.school = okul;
-            "okul bilgileri güncellendi".to_string()
+            tr!("okul bilgileri güncellendi").to_string()
         }
         Islem::DersSaatleri { mut dersler } => {
             if dersler.iter().any(|l| l.start_min >= l.end_min || l.end_min >= 24 * 60) {
-                return Err("ders saatleri geçersiz".into());
+                return Err(tr!("ders saatleri geçersiz").into());
             }
             dersler.sort_by_key(|l| l.start_min);
             s.data.lessons = dersler;
             s.data.lessons_initialized = true;
-            "ders saatleri güncellendi".into()
+            tr!("ders saatleri güncellendi").into()
         }
         Islem::Ayarlar { ayarlar } => {
             s.data.settings = ayarlar;
-            "ayarlar güncellendi".into()
+            tr!("ayarlar güncellendi").into()
         }
         Islem::Gruplar { gruplar } => {
             s.data.groups = clean_groups(&gruplar);
-            "gruplar güncellendi".into()
+            tr!("gruplar güncellendi").into()
         }
         Islem::DuyuruEkle { mut duyuru } => {
             duyuru.groups = clean_groups(&duyuru.groups);
@@ -483,26 +483,26 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
                 Some(a) => *a = duyuru,
                 None => s.data.announcements.push(duyuru),
             }
-            format!("duyuru eklendi: {t}")
+            tr!("duyuru eklendi: {baslik}", baslik = t)
         }
         Islem::DuyuruSil { no } => {
             s.data.announcements.retain(|a| a.id != no);
-            "duyuru silindi".into()
+            tr!("duyuru silindi").into()
         }
         Islem::BildirimEkle { mut bildirim } => {
             bildirim.groups = clean_groups(&bildirim.groups);
             s.data.notifications.retain(|n| n.id != bildirim.id);
             let t = bildirim.title.clone();
             s.data.notifications.push(bildirim);
-            format!("bildirim eklendi: {t}")
+            tr!("bildirim eklendi: {baslik}", baslik = t)
         }
         Islem::BildirimSil { no } => {
             s.data.notifications.retain(|n| n.id != no);
             s.data.acks.remove(&no);
-            "bildirim silindi".into()
+            tr!("bildirim silindi").into()
         }
         Islem::MedyaDuzenle { no, etkin, sure, gruplar } => {
-            let Some(m) = s.data.media.iter_mut().find(|m| m.id == no) else { return Err("medya bulunamadı".into()) };
+            let Some(m) = s.data.media.iter_mut().find(|m| m.id == no) else { return Err(tr!("medya bulunamadı").into()) };
             if let Some(e) = etkin {
                 m.enabled = e;
             }
@@ -512,20 +512,20 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
             if let Some(g) = gruplar {
                 m.groups = clean_groups(&g);
             }
-            format!("medya güncellendi: {}", m.title)
+            tr!("medya güncellendi: {dosya}", dosya = m.title)
         }
         Islem::MedyaSira { sira } => {
             s.data.media.sort_by_key(|m| sira.iter().position(|id| *id == m.id).unwrap_or(usize::MAX));
-            "medya sırası değişti".into()
+            tr!("medya sırası değişti").into()
         }
         Islem::AnahtarEkle { no, ogretmen, anahtar, yonetici } => {
             // Telefondan yalnızca öğretmen anahtarı eklenebilir; yönetici anahtarını panel oluşturur.
             if yonetici {
-                return Err("yönetici anahtarı telefondan eklenemez (yalnızca yönetim panelinden)".into());
+                return Err(tr!("yönetici anahtarı telefondan eklenemez (yalnızca yönetim panelinden)").into());
             }
             let secret = totp::normalize_secret(&anahtar);
             if secret.len() != 16 || s.data.keys.iter().any(|k| k.id == no) {
-                return Err("anahtar geçersiz ya da zaten var".into());
+                return Err(tr!("anahtar geçersiz ya da zaten var").into());
             }
             s.data.keys.push(KeyEntry {
                 id: no,
@@ -534,18 +534,18 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
                 created: Local::now().naive_local(),
                 admin: false,
             });
-            format!("öğretmen anahtarı eklendi: {}", ogretmen.trim())
+            tr!("öğretmen anahtarı eklendi: {ogretmen}", ogretmen = ogretmen.trim())
         }
         Islem::AnahtarSil { no } => {
             if no == sender {
-                return Err("kendi anahtarını silemez".into());
+                return Err(tr!("kendi anahtarını silemez").into());
             }
             // Telefondan yalnızca öğretmen anahtarları silinebilir.
             if s.data.keys.iter().any(|k| k.id == no && k.admin) {
-                return Err("yönetici anahtarı telefondan silinemez (yalnızca yönetim panelinden)".into());
+                return Err(tr!("yönetici anahtarı telefondan silinemez (yalnızca yönetim panelinden)").into());
             }
             s.data.keys.retain(|k| k.id != no);
-            "anahtar silindi".into()
+            tr!("anahtar silindi").into()
         }
         Islem::MedyaEkle { .. } | Islem::MedyaSil { .. } | Islem::DosyaGonder { .. } => unreachable!(),
     };
@@ -588,15 +588,28 @@ fn file_folders<'a>(folders: &'a [crate::drive::DriveFolder], gruplar: &[String]
 fn send_file(sh: &SharedRef, db: &Rtdb, sid: &str, f: &SentFile<'_>) -> Result<String, String> {
     Islem::check_file(f.ad, f.boyut, f.yukleme, f.parca)?;
     let name = Islem::file_name(f.ad);
-    let target = if f.gruplar.is_empty() { "tüm sınıflar".to_string() } else { f.gruplar.join(", ") };
-    let from = f.tahta.filter(|t| !t.is_empty()).map(|t| format!(" ({t} tahtasından)")).unwrap_or_default();
+    let target = if f.gruplar.is_empty() { tr!("tüm sınıflar").to_string() } else { f.gruplar.join(", ") };
+    let sent = match f.tahta.filter(|t| !t.is_empty()) {
+        Some(t) => tr!("dosya gönderildi ({tahta} tahtasından)", tahta = t),
+        None => tr!("dosya gönderildi").to_string(),
+    };
     let cfg = lock(sh).data.drive.clone();
     if !(cfg.enabled && cfg.connected()) {
-        return Ok(format!("dosya gönderildi{from}: {name} → {target} (Google Drive bağlı değil; bilgisayarlar buluttan indirir)"));
+        return Ok(tr!(
+            "{gonderildi}: {dosya} → {hedef} (Google Drive bağlı değil; bilgisayarlar buluttan indirir)",
+            gonderildi = sent,
+            dosya = name,
+            hedef = target
+        ));
     }
     let (folders, missing) = file_folders(&cfg.folders, f.gruplar);
     if folders.is_empty() {
-        return Ok(format!("dosya gönderildi{from}: {name} → {target} (Drive'da bu sınıfların klasörü yok)"));
+        return Ok(tr!(
+            "{gonderildi}: {dosya} → {hedef} (Drive'da bu sınıfların klasörü yok)",
+            gonderildi = sent,
+            dosya = name,
+            hedef = target
+        ));
     }
     let keys: Vec<[u8; 32]> = {
         let s = lock(sh);
@@ -606,13 +619,14 @@ fn send_file(sh: &SharedRef, db: &Rtdb, sid: &str, f: &SentFile<'_>) -> Result<S
     let mut api = crate::drive::DriveApi::new(&cfg);
     let mut put = Vec::new();
     for folder in folders {
-        api.put_file(&folder.id, &name, &data).map_err(|e| format!("{} klasörüne konamadı: {e}", folder.name))?;
+        api.put_file(&folder.id, &name, &data).map_err(|e| tr!("{klasor} klasörüne konamadı: {hata}", klasor = folder.name, hata = e))?;
         put.push(folder.name.clone());
     }
     lock(sh).drive_status.sync_now = true;
-    let mut msg = format!("dosya gönderildi{from}: {name} → Drive: {}", put.join(", "));
+    let mut msg = tr!("{gonderildi}: {dosya} → Drive: {klasorler}", gonderildi = sent, dosya = name, klasorler = put.join(", "));
     if !missing.is_empty() {
-        msg.push_str(&format!(" (Drive klasörü olmayan sınıflar: {})", missing.join(", ")));
+        msg.push(' ');
+        msg.push_str(&tr!("(Drive klasörü olmayan sınıflar: {siniflar})", siniflar = missing.join(", ")));
     }
     Ok(msg)
 }
@@ -621,7 +635,7 @@ fn send_file(sh: &SharedRef, db: &Rtdb, sid: &str, f: &SentFile<'_>) -> Result<S
 fn add_media(sh: &SharedRef, db: &Rtdb, sid: &str, medya: &MediaItem, upload: &str, parts: u32, digest: &str) -> Result<String, String> {
     let item = Islem::media_item(medya);
     if lock(sh).data.media.iter().any(|m| m.id == item.id) {
-        return Ok(format!("medya zaten var: {}", item.title));
+        return Ok(tr!("medya zaten var: {dosya}", dosya = item.title));
     }
     let keys: Vec<[u8; 32]> = {
         let s = lock(sh);
@@ -632,14 +646,14 @@ fn add_media(sh: &SharedRef, db: &Rtdb, sid: &str, medya: &MediaItem, upload: &s
     let tmp = dir.join(format!("{}.yaziliyor", item.file));
     std::fs::write(&tmp, &data).and_then(|_| std::fs::rename(&tmp, dir.join(&item.file))).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
-        format!("kaydedilemedi: {e}")
+        tr!("kaydedilemedi: {hata}", hata = e)
     })?;
     let title = item.title.clone();
     let mut s = lock(sh);
     s.data.media.retain(|m| m.id != item.id);
     s.data.media.push(item);
     s.save();
-    Ok(format!("kilit ekranı medyası eklendi: {title}"))
+    Ok(tr!("kilit ekranı medyası eklendi: {dosya}", dosya = title))
 }
 
 #[cfg(test)]

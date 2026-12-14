@@ -17,6 +17,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'bulut.dart';
 import 'bulut_sifre.dart';
 import 'giris.dart';
+import 'i18n.dart';
 import 'main.dart' show MobileKey;
 import 'tahta.dart' show DosyaGonderPage;
 import 'totp.dart';
@@ -37,15 +38,15 @@ void toast(BuildContext context, String text) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 }
 
-Future<bool> confirm(BuildContext context, String title, String body, {String ok = 'Tamam'}) async {
+Future<bool> confirm(BuildContext context, String title, String body, {String? ok}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(body),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok)),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Vazgeç'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(ok ?? tr('Tamam'))),
       ],
     ),
   );
@@ -69,12 +70,10 @@ Future<bool> run(BuildContext context, Future<void> Function() f, {String? done}
     if (context.mounted) leaveRevoked(context, e);
     return false;
   } catch (e) {
-    if (context.mounted) toast(context, 'Hata: $e');
+    if (context.mounted) toast(context, tr('Hata: {hata}', {'hata': e}));
     return false;
   }
 }
-
-const _savedNote = 'Kaydedildi. Açık bilgisayarlar hemen uygular; yönetim paneli açılınca kendi verisine alır.';
 
 // ---------------------------------------------------------------- Ana sayfa
 
@@ -148,7 +147,7 @@ class _OkulPageState extends State<OkulPage> {
         _statePending = pending.isNotEmpty;
       });
     } catch (e) {
-      if (mounted) toast(context, 'Yönetim durumu okunamadı: $e');
+      if (mounted) toast(context, tr('Yönetim durumu okunamadı: {hata}', {'hata': e}));
     }
   }
 
@@ -169,7 +168,7 @@ class _OkulPageState extends State<OkulPage> {
                     const SizedBox(height: 16),
                     Text(_error!, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
-                    FilledButton(onPressed: _connect, child: const Text('Tekrar dene')),
+                    FilledButton(onPressed: _connect, child: Text(tr('Tekrar dene'))),
                   ]),
           ),
         ),
@@ -184,14 +183,14 @@ class _OkulPageState extends State<OkulPage> {
       child: Scaffold(
         appBar: AppBar(
           title: title,
-          actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: 'Yenile')],
-          bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
-            Tab(icon: Icon(Icons.meeting_room_outlined), text: 'Sınıflar'),
-            Tab(icon: Icon(Icons.campaign_outlined), text: 'Duyurular'),
-            Tab(icon: Icon(Icons.notifications_outlined), text: 'Bildirimler'),
-            Tab(icon: Icon(Icons.perm_media_outlined), text: 'Medya'),
-            Tab(icon: Icon(Icons.settings_outlined), text: 'Ayarlar'),
-            Tab(icon: Icon(Icons.key_outlined), text: 'Anahtarlar'),
+          actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: tr('Yenile'))],
+          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
+            Tab(icon: const Icon(Icons.meeting_room_outlined), text: tr('Sınıflar')),
+            Tab(icon: const Icon(Icons.campaign_outlined), text: tr('Duyurular')),
+            Tab(icon: const Icon(Icons.notifications_outlined), text: tr('Bildirimler')),
+            Tab(icon: const Icon(Icons.perm_media_outlined), text: tr('Medya')),
+            Tab(icon: const Icon(Icons.settings_outlined), text: tr('Ayarlar')),
+            Tab(icon: const Icon(Icons.key_outlined), text: tr('Anahtarlar')),
           ]),
         ),
         body: TabBarView(children: [
@@ -223,8 +222,9 @@ class AdminCtx {
   }
 
   /// Değişikliği gönderir ve görünümü yeniler.
-  Future<bool> change(BuildContext context, Map<String, dynamic> islem, {String done = _savedNote}) async {
-    final ok = await run(context, () => okul.change(islem), done: done);
+  Future<bool> change(BuildContext context, Map<String, dynamic> islem, {String? done}) async {
+    final ok = await run(context, () => okul.change(islem),
+        done: done ?? tr('Kaydedildi. Açık bilgisayarlar hemen uygular; yönetim paneli açılınca kendi verisine alır.'));
     if (ok) await reload();
     return ok;
   }
@@ -236,13 +236,13 @@ class NoStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Card(
-      margin: EdgeInsets.all(16),
+    return Card(
+      margin: const EdgeInsets.all(16),
       child: Padding(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Text(
-          'Yönetim panelinin durumu henüz buluta yazılmamış. Yönetim panelini bir kez açın '
-          '(Ayarlar → Mobil bölümünde köprü açık olmalı). Sonrasında panel kapalıyken de buradan yönetebilirsiniz.',
+          tr('Yönetim panelinin durumu henüz buluta yazılmamış. Yönetim panelini bir kez açın '
+              '(Ayarlar → Mobil bölümünde köprü açık olmalı). Sonrasında panel kapalıyken de buradan yönetebilirsiniz.'),
         ),
       ),
     );
@@ -259,7 +259,7 @@ class PendingNote extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Text(
-        'Bazı değişiklikleriniz bilgisayarlara gönderildi; yönetim paneli açılınca onun listesine de eklenecek.',
+        tr('Bazı değişiklikleriniz bilgisayarlara gönderildi; yönetim paneli açılınca onun listesine de eklenecek.'),
         style: Theme.of(context).textTheme.bodySmall,
       ),
     );
@@ -321,7 +321,10 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
 
   Future<void> _send(String? grup, Map<String, dynamic> komut, String label) async {
     final ok = await run(context, () => widget.okul.command(komut),
-        done: '$label gönderildi (${grup == null ? 'tüm bilgisayarlar' : (grup.isEmpty ? 'grupsuz' : grup)})');
+        done: tr('{komut} gönderildi ({hedef})', {
+          'komut': label,
+          'hedef': grup == null ? tr('tüm bilgisayarlar') : (grup.isEmpty ? tr('grupsuz') : grup),
+        }));
     if (ok) {
       // Bilgisayarlar birkaç saniyede uygular ve durumlarını yazar.
       Future.delayed(const Duration(seconds: 5), _load);
@@ -330,29 +333,31 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
   }
 
   Future<void> _message(String? grup) async {
-    final title = TextEditingController(text: 'Duyuru');
+    final title = TextEditingController(text: tr('Duyuru'));
     final body = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Mesaj gönder'),
+        title: Text(tr('Mesaj gönder')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Başlık')),
-          TextField(controller: body, decoration: const InputDecoration(labelText: 'Mesaj'), maxLines: 4, autofocus: true),
+          TextField(controller: title, decoration: InputDecoration(labelText: tr('Başlık'))),
+          TextField(controller: body, decoration: InputDecoration(labelText: tr('Mesaj')), maxLines: 4, autofocus: true),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Gönder')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Vazgeç'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Gönder'))),
         ],
       ),
     );
     if (ok != true || body.text.trim().isEmpty) return;
-    await _send(grup, {'tur': 'mesaj', 'grup': grup, 'baslik': title.text.trim(), 'metin': body.text.trim()}, 'Mesaj');
+    await _send(grup, {'tur': 'mesaj', 'grup': grup, 'baslik': title.text.trim(), 'metin': body.text.trim()}, tr('Mesaj'));
   }
 
   Future<void> _power(String? grup, String islem, String label) async {
-    if (!await confirm(context, label, '${grup == null ? 'Tüm açık bilgisayarlar' : 'Bu sınıftaki açık bilgisayarlar'} için "$label" gönderilsin mi?',
-        ok: label)) {
+    final body = grup == null
+        ? tr('Tüm açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label})
+        : tr('Bu sınıftaki açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label});
+    if (!await confirm(context, label, body, ok: label)) {
       return;
     }
     await _send(grup, {'tur': 'guc', 'grup': grup, 'islem': islem}, label);
@@ -361,59 +366,59 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
   Future<void> _wake(List<Bilgisayar> pcs) async {
     final macs = {for (final p in pcs.where((p) => !p.online)) ...p.macs}.toList();
     if (macs.isEmpty) {
-      toast(context, 'Kapalı bilgisayar yok ya da ağ kartı bilgisi bilinmiyor.');
+      toast(context, tr('Kapalı bilgisayar yok ya da ağ kartı bilgisi bilinmiyor.'));
       return;
     }
-    await _send(null, {'tur': 'uyandir', 'macs': macs}, 'Uyandırma');
+    await _send(null, {'tur': 'uyandir', 'macs': macs}, tr('Uyandırma'));
   }
 
   Widget _actions(String? grup, List<Bilgisayar> pcs) {
     return Wrap(spacing: 8, runSpacing: 8, children: [
       FilledButton.icon(
-        onPressed: () => _send(grup, {'tur': 'kilitle', 'grup': grup}, 'Kilitle'),
+        onPressed: () => _send(grup, {'tur': 'kilitle', 'grup': grup}, tr('Kilitle')),
         icon: const Icon(Icons.lock_outline),
-        label: const Text('Kilitle'),
+        label: Text(tr('Kilitle')),
       ),
       FilledButton.tonalIcon(
-        onPressed: () => _send(grup, {'tur': 'kilidi_ac', 'grup': grup}, 'Kilidi aç'),
+        onPressed: () => _send(grup, {'tur': 'kilidi_ac', 'grup': grup}, tr('Kilidi aç')),
         icon: const Icon(Icons.lock_open),
-        label: const Text('Kilidi aç'),
+        label: Text(tr('Kilidi aç')),
       ),
       if (!admin && grup != null)
         OutlinedButton.icon(
           onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, grup: grup))),
           icon: const Icon(Icons.upload_file),
-          label: const Text('Dosya gönder'),
+          label: Text(tr('Dosya gönder')),
         ),
       if (admin)
         PopupMenuButton<String>(
-          tooltip: 'Diğer',
+          tooltip: tr('Diğer'),
           onSelected: (v) {
             switch (v) {
               case 'mesaj':
                 _message(grup);
               case 'zil':
-                _send(grup, {'tur': 'zil', 'grup': grup}, 'Zil');
+                _send(grup, {'tur': 'zil', 'grup': grup}, tr('Zil'));
               case 'kapat':
-                _power(grup, 'Shutdown', 'Kapat');
+                _power(grup, 'Shutdown', tr('Kapat'));
               case 'yeniden':
-                _power(grup, 'Restart', 'Yeniden başlat');
+                _power(grup, 'Restart', tr('Yeniden başlat'));
               case 'oturum':
-                _power(grup, 'Logoff', 'Oturumu kapat');
+                _power(grup, 'Logoff', tr('Oturumu kapat'));
               case 'uyandir':
                 _wake(pcs);
               case 'dosya':
                 Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, grup: grup)));
             }
           },
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'mesaj', child: ListTile(leading: Icon(Icons.message_outlined), title: Text('Mesaj gönder'))),
-            PopupMenuItem(value: 'dosya', child: ListTile(leading: Icon(Icons.upload_file), title: Text('Dosya gönder'))),
-            PopupMenuItem(value: 'zil', child: ListTile(leading: Icon(Icons.notifications_active_outlined), title: Text('Zil çal'))),
-            PopupMenuItem(value: 'uyandir', child: ListTile(leading: Icon(Icons.alarm), title: Text('Kapalıları uyandır'))),
-            PopupMenuItem(value: 'kapat', child: ListTile(leading: Icon(Icons.power_settings_new), title: Text('Kapat'))),
-            PopupMenuItem(value: 'yeniden', child: ListTile(leading: Icon(Icons.restart_alt), title: Text('Yeniden başlat'))),
-            PopupMenuItem(value: 'oturum', child: ListTile(leading: Icon(Icons.logout), title: Text('Oturumu kapat'))),
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'mesaj', child: ListTile(leading: const Icon(Icons.message_outlined), title: Text(tr('Mesaj gönder')))),
+            PopupMenuItem(value: 'dosya', child: ListTile(leading: const Icon(Icons.upload_file), title: Text(tr('Dosya gönder')))),
+            PopupMenuItem(value: 'zil', child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(tr('Zil çal')))),
+            PopupMenuItem(value: 'uyandir', child: ListTile(leading: const Icon(Icons.alarm), title: Text(tr('Kapalıları uyandır')))),
+            PopupMenuItem(value: 'kapat', child: ListTile(leading: const Icon(Icons.power_settings_new), title: Text(tr('Kapat')))),
+            PopupMenuItem(value: 'yeniden', child: ListTile(leading: const Icon(Icons.restart_alt), title: Text(tr('Yeniden başlat')))),
+            PopupMenuItem(value: 'oturum', child: ListTile(leading: const Icon(Icons.logout), title: Text(tr('Oturumu kapat')))),
           ],
           child: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.more_horiz)),
         ),
@@ -429,7 +434,12 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
         initiallyExpanded: expanded,
         leading: Icon(grup == null ? Icons.domain : Icons.meeting_room_outlined),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('${on.length}/${pcs.length} açık · $locked kilitli · ${on.length - locked} açık kilit'),
+        subtitle: Text(tr('{acik}/{toplam} açık · {kilitli} kilitli · {acikkilit} açık kilit', {
+          'acik': on.length,
+          'toplam': pcs.length,
+          'kilitli': locked,
+          'acikkilit': on.length - locked,
+        })),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -444,7 +454,9 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
                 color: !p.online ? Colors.grey : (p.kilitli ? Colors.red : Colors.green),
               ),
               title: Text(p.ad),
-              subtitle: Text(!p.online ? 'Kapalı / çevrimdışı' : (p.kilitli ? 'Kilitli' : 'Açık${p.acan == null ? '' : ' — ${p.acan}'}')),
+              subtitle: Text(!p.online
+                  ? tr('Kapalı / çevrimdışı')
+                  : (p.kilitli ? tr('Kilitli') : (p.acan == null ? tr('Açık') : tr('Açık — {acan}', {'acan': p.acan})))),
             ),
         ],
       ),
@@ -472,36 +484,39 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
         children: [
           if (_error != null) Padding(padding: const EdgeInsets.all(12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
           if (pcs.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
+            Padding(
+              padding: const EdgeInsets.all(24),
               child: Text(
-                'Henüz bilgisayar yok. Öğrenci bilgisayarları yönetim panelinden mobil köprü bilgisini aldıktan '
-                '(panel bir kez açıkken) sonra burada görünür. KilitX 1.10 ve sonrası gerekir.',
+                tr('Henüz bilgisayar yok. Öğrenci bilgisayarları yönetim panelinden mobil köprü bilgisini aldıktan '
+                    '(panel bir kez açıkken) sonra burada görünür. KilitX 1.10 ve sonrası gerekir.'),
                 textAlign: TextAlign.center,
               ),
             ),
           if (!admin && pcs.isNotEmpty && names.isEmpty)
-            const Card(
-              margin: EdgeInsets.all(12),
+            Card(
+              margin: const EdgeInsets.all(12),
               child: Padding(
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 child: Text(
-                  'Henüz giriş yaptığınız bir sınıf yok.\n\n'
-                  'Sınıftaki tahtanın kilidini kodunuzla açın ya da kilit ekranında "Kilidi Aç" düğmesine basıp '
-                  'açılan QR kodu "Tahtayı okut" ile okutun. O sınıf bugün boyunca burada görünür; kilitleyip '
-                  'açabilir ve o sınıfa dosya gönderebilirsiniz.',
+                  tr('Henüz giriş yaptığınız bir sınıf yok.\n\n'
+                      'Sınıftaki tahtanın kilidini kodunuzla açın ya da kilit ekranında "Kilidi Aç" düğmesine basıp '
+                      'açılan QR kodu "Tahtayı okut" ile okutun. O sınıf bugün boyunca burada görünür; kilitleyip '
+                      'açabilir ve o sınıfa dosya gönderebilirsiniz.'),
                 ),
               ),
             ),
-          if (admin && pcs.isNotEmpty) _card('Tüm bilgisayarlar', null, pcs, expanded: names.length <= 1),
+          if (admin && pcs.isNotEmpty) _card(tr('Tüm bilgisayarlar'), null, pcs, expanded: names.length <= 1),
           for (final g in names)
-            if (!admin || names.length > 1 || g.isNotEmpty) _card(g.isEmpty ? 'Grupsuz' : g, g, groups[g]!, expanded: !admin && names.length == 1),
+            if (!admin || names.length > 1 || g.isNotEmpty) _card(g.isEmpty ? tr('Grupsuz') : g, g, groups[g]!, expanded: !admin && names.length == 1),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              'Komutlar yalnızca açık ve internete bağlı bilgisayarlara ulaşır (birkaç dakika içinde). '
-              'Kapalı bilgisayarlar sonraki açılışta eski komutu uygulamaz.'
-              '${admin ? '' : ' Öğretmen anahtarıyla yalnızca bugün kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz tahtaların sınıfları görünür.'}',
+              [
+                tr('Komutlar yalnızca açık ve internete bağlı bilgisayarlara ulaşır (birkaç dakika içinde). '
+                    'Kapalı bilgisayarlar sonraki açılışta eski komutu uygulamaz.'),
+                if (!admin)
+                  tr('Öğretmen anahtarıyla yalnızca bugün kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz tahtaların sınıfları görünür.'),
+              ].join(' '),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
@@ -522,9 +537,9 @@ class GroupPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (all.isEmpty) return const Text('Hedef: tüm sınıflar');
+    if (all.isEmpty) return Text(tr('Hedef: tüm sınıflar'));
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(selected.isEmpty ? 'Hedef: tüm sınıflar' : 'Hedef: ${selected.join(', ')}'),
+      Text(selected.isEmpty ? tr('Hedef: tüm sınıflar') : tr('Hedef: {siniflar}', {'siniflar': selected.join(', ')})),
       Wrap(spacing: 6, children: [
         for (final g in all)
           FilterChip(
@@ -539,7 +554,7 @@ class GroupPicker extends StatelessWidget {
 
 String groupsText(dynamic groups) {
   final g = (groups as List?)?.map((e) => e.toString()).toList() ?? [];
-  return g.isEmpty ? 'Tüm sınıflar' : g.join(', ');
+  return g.isEmpty ? tr('Tüm sınıflar') : g.join(', ');
 }
 
 // ---------------------------------------------------------------- Duyurular
@@ -565,12 +580,12 @@ class DuyurularView extends StatelessWidget {
         heroTag: 'duyuru',
         onPressed: () => _add(context),
         icon: const Icon(Icons.add),
-        label: const Text('Duyuru'),
+        label: Text(tr('Duyuru')),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         if (ctx.state == null) const NoStateCard(),
         PendingNote(ctx: ctx),
-        if (ctx.state != null && items.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Duyuru yok.')),
+        if (ctx.state != null && items.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(tr('Duyuru yok.'))),
         for (final a in items)
           Card(
             margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -581,8 +596,9 @@ class DuyurularView extends StatelessWidget {
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
-                  if (await confirm(context, 'Duyuruyu sil', '"${a['title']}" silinsin mi?', ok: 'Sil') && context.mounted) {
-                    await ctx.change(context, {'tur': 'duyuru_sil', 'no': a['id']}, done: 'Duyuru silindi');
+                  if (await confirm(context, tr('Duyuruyu sil'), tr('"{baslik}" silinsin mi?', {'baslik': a['title']}), ok: tr('Sil')) &&
+                      context.mounted) {
+                    await ctx.change(context, {'tur': 'duyuru_sil', 'no': a['id']}, done: tr('Duyuru silindi'));
                   }
                 },
               ),
@@ -610,7 +626,7 @@ class _DuyuruFormState extends State<DuyuruForm> {
 
   void _save() {
     if (_title.text.trim().isEmpty) {
-      toast(context, 'Başlık yazın');
+      toast(context, tr('Başlık yazın'));
       return;
     }
     Navigator.pop(context, {
@@ -627,13 +643,13 @@ class _DuyuruFormState extends State<DuyuruForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Yeni duyuru'), actions: [TextButton(onPressed: _save, child: const Text('Gönder'))]),
+      appBar: AppBar(title: Text(tr('Yeni duyuru')), actions: [TextButton(onPressed: _save, child: Text(tr('Gönder')))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'Başlık')),
-        TextField(controller: _summary, decoration: const InputDecoration(labelText: 'Kısa özet (kilit ekranında)')),
-        TextField(controller: _body, decoration: const InputDecoration(labelText: 'Ayrıntı'), maxLines: 5),
+        TextField(controller: _title, decoration: InputDecoration(labelText: tr('Başlık'))),
+        TextField(controller: _summary, decoration: InputDecoration(labelText: tr('Kısa özet (kilit ekranında)'))),
+        TextField(controller: _body, decoration: InputDecoration(labelText: tr('Ayrıntı')), maxLines: 5),
         const SizedBox(height: 12),
-        DatePickTile(label: 'Bitiş tarihi', value: _end, onChanged: (d) => setState(() => _end = d)),
+        DatePickTile(label: tr('Bitiş tarihi'), value: _end, onChanged: (d) => setState(() => _end = d)),
         GroupPicker(all: widget.groups, selected: _groups, onChanged: (g) => setState(() => _groups = g)),
       ]),
     );
@@ -686,12 +702,12 @@ class BildirimlerView extends StatelessWidget {
         heroTag: 'bildirim',
         onPressed: () => _add(context),
         icon: const Icon(Icons.add),
-        label: const Text('Bildirim'),
+        label: Text(tr('Bildirim')),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         if (ctx.state == null) const NoStateCard(),
         PendingNote(ctx: ctx),
-        if (ctx.state != null && items.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Bildirim yok.')),
+        if (ctx.state != null && items.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(tr('Bildirim yok.'))),
         for (final n in items)
           Card(
             margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -699,15 +715,16 @@ class BildirimlerView extends StatelessWidget {
               title: Text('${n['title']}'),
               subtitle: Text([
                 '${n['body']}',
-                'Bitiş ${showDate('${n['end']}')} · ${groupsText(n['groups'])}',
-                if (n['require_approval'] == true) 'Onaylayan: ${(acks['${n['id']}'] as List?)?.length ?? 0}',
+                tr('Bitiş {tarih} · {siniflar}', {'tarih': showDate('${n['end']}'), 'siniflar': groupsText(n['groups'])}),
+                if (n['require_approval'] == true) tr('Onaylayan: {n}', {'n': (acks['${n['id']}'] as List?)?.length ?? 0}),
               ].join('\n')),
               isThreeLine: true,
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
-                  if (await confirm(context, 'Bildirimi sil', '"${n['title']}" silinsin mi?', ok: 'Sil') && context.mounted) {
-                    await ctx.change(context, {'tur': 'bildirim_sil', 'no': n['id']}, done: 'Bildirim silindi');
+                  if (await confirm(context, tr('Bildirimi sil'), tr('"{baslik}" silinsin mi?', {'baslik': n['title']}), ok: tr('Sil')) &&
+                      context.mounted) {
+                    await ctx.change(context, {'tur': 'bildirim_sil', 'no': n['id']}, done: tr('Bildirim silindi'));
                   }
                 },
               ),
@@ -736,7 +753,7 @@ class _BildirimFormState extends State<BildirimForm> {
 
   void _save() {
     if (_title.text.trim().isEmpty) {
-      toast(context, 'Başlık yazın');
+      toast(context, tr('Başlık yazın'));
       return;
     }
     Navigator.pop(context, {
@@ -753,27 +770,27 @@ class _BildirimFormState extends State<BildirimForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Yeni bildirim'), actions: [TextButton(onPressed: _save, child: const Text('Gönder'))]),
+      appBar: AppBar(title: Text(tr('Yeni bildirim')), actions: [TextButton(onPressed: _save, child: Text(tr('Gönder')))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Bildirim, kilit açıkken öğrenci ekranında pencere olarak açılır.'),
-        TextField(controller: _title, decoration: const InputDecoration(labelText: 'Başlık')),
-        TextField(controller: _body, decoration: const InputDecoration(labelText: 'Metin'), maxLines: 5),
+        Text(tr('Bildirim, kilit açıkken öğrenci ekranında pencere olarak açılır.')),
+        TextField(controller: _title, decoration: InputDecoration(labelText: tr('Başlık'))),
+        TextField(controller: _body, decoration: InputDecoration(labelText: tr('Metin')), maxLines: 5),
         const SizedBox(height: 12),
-        DatePickTile(label: 'Bitiş tarihi', value: _end, onChanged: (d) => setState(() => _end = d)),
+        DatePickTile(label: tr('Bitiş tarihi'), value: _end, onChanged: (d) => setState(() => _end = d)),
         DropdownButtonFormField<String>(
           value: _size,
-          decoration: const InputDecoration(labelText: 'Pencere boyutu'),
-          items: const [
-            DropdownMenuItem(value: 'Small', child: Text('Küçük (800x600)')),
-            DropdownMenuItem(value: 'Medium', child: Text('Orta (1024x768)')),
-            DropdownMenuItem(value: 'Full', child: Text('Tam ekran')),
+          decoration: InputDecoration(labelText: tr('Pencere boyutu')),
+          items: [
+            DropdownMenuItem(value: 'Small', child: Text(tr('Küçük (800x600)'))),
+            DropdownMenuItem(value: 'Medium', child: Text(tr('Orta (1024x768)'))),
+            DropdownMenuItem(value: 'Full', child: Text(tr('Tam ekran'))),
           ],
           onChanged: (v) => setState(() => _size = v ?? 'Small'),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Onay istensin'),
-          subtitle: const Text('"Okudum" düğmesine basılmalı; onaylar panelde görünür'),
+          title: Text(tr('Onay istensin')),
+          subtitle: Text(tr('"Okudum" düğmesine basılmalı; onaylar panelde görünür')),
           value: _approval,
           onChanged: (v) => setState(() => _approval = v),
         ),
@@ -799,7 +816,7 @@ class MedyaView extends StatelessWidget {
     final size = await f.length();
     if (!context.mounted) return;
     if (size > maxUpload) {
-      toast(context, 'Dosya en fazla 25 MB olabilir (${(size / 1048576).toStringAsFixed(1)} MB)');
+      toast(context, tr('Dosya en fazla 25 MB olabilir ({boyut} MB)', {'boyut': (size / 1048576).toStringAsFixed(1)}));
       return;
     }
     final data = await f.readAsBytes();
@@ -807,7 +824,7 @@ class MedyaView extends StatelessWidget {
     final ext = f.name.contains('.') ? f.name.split('.').last.toLowerCase() : '';
     final video = _videoExt.contains(ext);
     if (!video && !_imageExt.contains(ext)) {
-      toast(context, 'Desteklenmeyen dosya türü');
+      toast(context, tr('Desteklenmeyen dosya türü'));
       return;
     }
     final opts = await showDialog<(int, Set<String>)>(
@@ -820,7 +837,7 @@ class MedyaView extends StatelessWidget {
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: const Text('Yükleniyor'),
+        title: Text(tr('Yükleniyor')),
         content: ValueListenableBuilder<double>(
           valueListenable: progress,
           builder: (_, v, __) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -851,12 +868,12 @@ class MedyaView extends StatelessWidget {
           'yukleme': upload,
           'parca': (data.length + partSize - 1) ~/ partSize,
           'ozet': sha256Hex(data),
-        }, done: 'Yüklendi. Açık bilgisayarlar birkaç dakika içinde indirip kilit ekranında gösterir.');
+        }, done: tr('Yüklendi. Açık bilgisayarlar birkaç dakika içinde indirip kilit ekranında gösterir.'));
       }
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
-        toast(context, 'Yüklenemedi: $e');
+        toast(context, tr('Yüklenemedi: {hata}', {'hata': e}));
       }
     }
   }
@@ -870,17 +887,17 @@ class MedyaView extends StatelessWidget {
         heroTag: 'medya',
         onPressed: ctx.state == null ? null : () => _add(context),
         icon: const Icon(Icons.upload_file),
-        label: const Text('Resim / video'),
+        label: Text(tr('Resim / video')),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         if (ctx.state == null) const NoStateCard(),
         PendingNote(ctx: ctx),
         if (!show && ctx.state != null)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Kilit ekranında medya gösterimi kapalı (Ayarlar → Genel ayarlar).'),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(tr('Kilit ekranında medya gösterimi kapalı (Ayarlar → Genel ayarlar).')),
           ),
-        if (ctx.state != null && items.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('Kilit ekranı medyası yok.')),
+        if (ctx.state != null && items.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(tr('Kilit ekranı medyası yok.'))),
         for (final m in items)
           Card(
             margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
@@ -889,9 +906,9 @@ class MedyaView extends StatelessWidget {
               title: Text('${m['title']}'),
               subtitle: Text([
                 '${((m['size'] as num? ?? 0) / 1048576).toStringAsFixed(1)} MB',
-                if (m['kind'] != 'Video') '${m['seconds']} sn',
+                if (m['kind'] != 'Video') tr('{n} sn', {'n': m['seconds']}),
                 groupsText(m['groups']),
-                if (m['bekliyor'] == true) 'panele bekliyor',
+                if (m['bekliyor'] == true) tr('panele bekliyor'),
               ].join(' · ')),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Switch(
@@ -901,8 +918,9 @@ class MedyaView extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () async {
-                    if (await confirm(context, 'Medyayı sil', '"${m['title']}" silinsin mi?', ok: 'Sil') && context.mounted) {
-                      await ctx.change(context, {'tur': 'medya_sil', 'no': m['id']}, done: 'Silindi');
+                    if (await confirm(context, tr('Medyayı sil'), tr('"{baslik}" silinsin mi?', {'baslik': m['title']}), ok: tr('Sil')) &&
+                        context.mounted) {
+                      await ctx.change(context, {'tur': 'medya_sil', 'no': m['id']}, done: tr('Silindi'));
                     }
                   },
                 ),
@@ -935,17 +953,17 @@ class _MedyaDialogState extends State<MedyaDialog> {
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (!widget.video) ...[
-            Text('Ekranda kalma süresi: $_secs sn'),
+            Text(tr('Ekranda kalma süresi: {n} sn', {'n': _secs})),
             Slider(value: _secs.toDouble(), min: 3, max: 120, divisions: 39, onChanged: (v) => setState(() => _secs = v.round())),
           ],
-          if (widget.video) const Text('Video sonuna kadar oynatılır.'),
+          if (widget.video) Text(tr('Video sonuna kadar oynatılır.')),
           const SizedBox(height: 8),
           GroupPicker(all: widget.groups, selected: _groups, onChanged: (g) => setState(() => _groups = g)),
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(context, (_secs, _groups)), child: const Text('Yükle')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Vazgeç'))),
+        FilledButton(onPressed: () => Navigator.pop(context, (_secs, _groups)), child: Text(tr('Yükle'))),
       ],
     );
   }
@@ -967,33 +985,35 @@ class AyarlarView extends StatelessWidget {
       PendingNote(ctx: ctx),
       ListTile(
         leading: const Icon(Icons.school_outlined),
-        title: const Text('Okul bilgileri'),
+        title: Text(tr('Okul bilgileri')),
         subtitle: Text('${(st['okul_bilgi'] as Map?)?['name'] ?? ''}'),
         onTap: () => _open(context, OkulForm(ctx: ctx)),
       ),
       ListTile(
         leading: const Icon(Icons.schedule),
-        title: const Text('Ders saatleri'),
-        subtitle: Text('${ctx.list('dersler').length} ders'),
+        title: Text(tr('Ders saatleri')),
+        subtitle: Text(tr('{n} ders', {'n': ctx.list('dersler').length})),
         onTap: () => _open(context, DerslerForm(ctx: ctx)),
       ),
       ListTile(
         leading: const Icon(Icons.tune),
-        title: const Text('Genel ayarlar'),
-        subtitle: const Text('Kilit, zil, kapanma saatleri, kilit ekranı'),
+        title: Text(tr('Genel ayarlar')),
+        subtitle: Text(tr('Kilit, zil, kapanma saatleri, kilit ekranı')),
         onTap: () => _open(context, GenelAyarlarForm(ctx: ctx)),
       ),
       ListTile(
         leading: const Icon(Icons.groups_outlined),
-        title: const Text('Gruplar (sınıflar)'),
+        title: Text(tr('Gruplar (sınıflar)')),
         subtitle: Text(ctx.list('gruplar').join(', ')),
         onTap: () => _open(context, GruplarForm(ctx: ctx)),
       ),
       Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          'Yönetim paneli son durumu: ${st['panel'] ?? ''} sürümü. Uzak masaüstü, dosya gönderme, Drive ve '
-          'güncelleme gibi işlemler yalnızca yönetim panelinden yapılır.',
+          tr(
+              'Yönetim paneli son durumu: {surum} sürümü. Uzak masaüstü, dosya gönderme, Drive ve '
+              'güncelleme gibi işlemler yalnızca yönetim panelinden yapılır.',
+              {'surum': st['panel'] ?? ''}),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
@@ -1010,7 +1030,15 @@ class OkulForm extends StatefulWidget {
 }
 
 class _OkulFormState extends State<OkulForm> {
-  static const fields = {'name': 'Okul adı', 'il': 'İl', 'ilce': 'İlçe', 'adres': 'Adres', 'telefon': 'Telefon', 'faks': 'Faks'};
+  /// Alan anahtarı (kayıttaki ad) -> etiket.
+  static Map<String, String> get fields => {
+        'name': tr('Okul adı'),
+        'il': tr('İl'),
+        'ilce': tr('İlçe'),
+        'adres': tr('Adres'),
+        'telefon': tr('Telefon'),
+        'faks': tr('Faks'),
+      };
   late final Map<String, TextEditingController> _c;
 
   @override
@@ -1028,7 +1056,7 @@ class _OkulFormState extends State<OkulForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Okul bilgileri'), actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))]),
+      appBar: AppBar(title: Text(tr('Okul bilgileri')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         for (final e in fields.entries)
           TextField(controller: _c[e.key], decoration: InputDecoration(labelText: e.value), maxLines: e.key == 'adres' ? 3 : 1),
@@ -1070,7 +1098,7 @@ class _DerslerFormState extends State<DerslerForm> {
     final e = await _pick(s >= cur.$2 ? s + 40 : cur.$2);
     if (e == null) return;
     if (e <= s) {
-      if (mounted) toast(context, 'Bitiş başlangıçtan sonra olmalı');
+      if (mounted) toast(context, tr('Bitiş başlangıçtan sonra olmalı'));
       return;
     }
     setState(() {
@@ -1091,7 +1119,7 @@ class _DerslerFormState extends State<DerslerForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ders saatleri'), actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))]),
+      appBar: AppBar(title: Text(tr('Ders saatleri')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
       floatingActionButton: FloatingActionButton(onPressed: () => _edit(null), child: const Icon(Icons.add)),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         for (var i = 0; i < _l.length; i++)
@@ -1119,20 +1147,21 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
   late final TextEditingController _msg;
   late final TextEditingController _blocked;
 
-  static const switches = {
-    'lock_on_start': 'Bilgisayar açılınca kilitlensin',
-    'lock_at_lesson_end': 'Her ders bitiminde kilitlensin',
-    'lock_on_usb_removal': 'USB anahtar çıkarılınca kilitlensin',
-    'disable_task_manager': 'Kilitliyken Görev Yöneticisi engellensin',
-    'allow_peer_transfer': 'Öğrenciler birbirine dosya gönderebilsin',
-    'bell_at_lesson_end': 'Ders bitiminde zil çalsın',
-    'bell_at_lesson_start': 'Ders başlangıcında zil çalsın',
-    'show_lesson_timer': 'Ders sayacı gösterilsin (kilit açıkken)',
-    'show_clock': 'Kilit ekranında saat',
-    'show_announcements': 'Kilit ekranında duyurular',
-    'show_lesson_status': 'Kilit ekranında ders durumu',
-    'show_media': 'Kilit ekranında resim / video gösterisi',
-  };
+  /// Ayar anahtarı -> etiket.
+  static Map<String, String> get switches => {
+        'lock_on_start': tr('Bilgisayar açılınca kilitlensin'),
+        'lock_at_lesson_end': tr('Her ders bitiminde kilitlensin'),
+        'lock_on_usb_removal': tr('USB anahtar çıkarılınca kilitlensin'),
+        'disable_task_manager': tr('Kilitliyken Görev Yöneticisi engellensin'),
+        'allow_peer_transfer': tr('Öğrenciler birbirine dosya gönderebilsin'),
+        'bell_at_lesson_end': tr('Ders bitiminde zil çalsın'),
+        'bell_at_lesson_start': tr('Ders başlangıcında zil çalsın'),
+        'show_lesson_timer': tr('Ders sayacı gösterilsin (kilit açıkken)'),
+        'show_clock': tr('Kilit ekranında saat'),
+        'show_announcements': tr('Kilit ekranında duyurular'),
+        'show_lesson_status': tr('Kilit ekranında ders durumu'),
+        'show_media': tr('Kilit ekranında resim / video gösterisi'),
+      };
 
   @override
   void initState() {
@@ -1157,14 +1186,14 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
     final idle = (_s['idle_minutes'] as num?)?.toInt() ?? 20;
     final lastDelay = ((_s['last_lesson_shutdown_delay'] as num?)?.toInt() ?? 0).clamp(0, 120);
     return Scaffold(
-      appBar: AppBar(title: const Text('Genel ayarlar'), actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))]),
+      appBar: AppBar(title: Text(tr('Genel ayarlar')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
       body: ListView(padding: const EdgeInsets.all(8), children: [
         for (final e in switches.entries)
           SwitchListTile(title: Text(e.value), value: _s[e.key] == true, onChanged: (v) => setState(() => _s[e.key] = v)),
         const Divider(),
         SwitchListTile(
-          title: const Text('Kilitliyken kullanılmazsa kapansın'),
-          subtitle: Text('$idle dakika sonra'),
+          title: Text(tr('Kilitliyken kullanılmazsa kapansın')),
+          subtitle: Text(tr('{n} dakika sonra', {'n': idle})),
           value: _s['idle_action'] == 'Shutdown',
           onChanged: (v) => setState(() => _s['idle_action'] = v ? 'Shutdown' : 'KeepRunning'),
         ),
@@ -1173,11 +1202,11 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
           min: 1,
           max: 240,
           divisions: 239,
-          label: '$idle dk',
+          label: tr('{n} dk', {'n': idle}),
           onChanged: (v) => setState(() => _s['idle_minutes'] = v.round()),
         ),
         const Divider(),
-        const ListTile(title: Text('Günlük kapanma saatleri')),
+        ListTile(title: Text(tr('Günlük kapanma saatleri'))),
         for (var i = 0; i < times.length; i++)
           SwitchListTile(
             title: Text('${two((times[i]['hour'] as num).toInt())}:${two((times[i]['minute'] as num).toInt())}'),
@@ -1203,10 +1232,10 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
             }),
           ),
         SwitchListTile(
-          title: const Text('Günün son dersi bitince kapansın'),
+          title: Text(tr('Günün son dersi bitince kapansın')),
           subtitle: Text(lastDelay == 0
-              ? 'Son ders biter bitmez (bilgisayarlar yönetim bağlantısı olmadan da uygular)'
-              : 'Son ders bitiminden $lastDelay dakika sonra'),
+              ? tr('Son ders biter bitmez (bilgisayarlar yönetim bağlantısı olmadan da uygular)')
+              : tr('Son ders bitiminden {n} dakika sonra', {'n': lastDelay})),
           value: _s['shutdown_after_last_lesson'] == true,
           onChanged: (v) => setState(() => _s['shutdown_after_last_lesson'] = v),
         ),
@@ -1216,19 +1245,19 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
             min: 0,
             max: 120,
             divisions: 24,
-            label: '$lastDelay dk',
+            label: tr('{n} dk', {'n': lastDelay}),
             onChanged: (v) => setState(() => _s['last_lesson_shutdown_delay'] = v.round()),
           ),
         const Divider(),
         Padding(
           padding: const EdgeInsets.all(8),
-          child: TextField(controller: _msg, decoration: const InputDecoration(labelText: 'Kilit ekranı mesajı'), maxLines: 3),
+          child: TextField(controller: _msg, decoration: InputDecoration(labelText: tr('Kilit ekranı mesajı')), maxLines: 3),
         ),
         Padding(
           padding: const EdgeInsets.all(8),
           child: TextField(
             controller: _blocked,
-            decoration: const InputDecoration(labelText: 'Engellenen programlar (her satıra bir tane, ör. steam.exe)'),
+            decoration: InputDecoration(labelText: tr('Engellenen programlar (her satıra bir tane, ör. steam.exe)')),
             maxLines: 4,
           ),
         ),
@@ -1262,9 +1291,9 @@ class _GruplarFormState extends State<GruplarForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Gruplar'), actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))]),
+      appBar: AppBar(title: Text(tr('Gruplar')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Her satıra bir grup (sınıf) adı. Bilgisayarların gruba atanması yönetim panelinden yapılır.'),
+        Text(tr('Her satıra bir grup (sınıf) adı. Bilgisayarların gruba atanması yönetim panelinden yapılır.')),
         TextField(controller: _c, maxLines: 12),
       ]),
     );
@@ -1287,7 +1316,7 @@ class AnahtarlarView extends StatelessWidget {
     final ok = await ctx.change(
       context,
       {'tur': 'anahtar_ekle', 'no': no, 'ogretmen': name, 'anahtar': secret, 'yonetici': false},
-      done: 'Öğretmen anahtarı oluşturuldu',
+      done: tr('Öğretmen anahtarı oluşturuldu'),
     );
     if (!ok || !context.mounted) return;
     final link = keyUri(name, secret, okul: ctx.okul.sid, no: no);
@@ -1309,9 +1338,9 @@ class AnahtarlarView extends StatelessWidget {
             const SizedBox(height: 8),
             SelectableText(formatSecret(secret), style: const TextStyle(fontFamily: 'monospace', fontSize: 18, letterSpacing: 2)),
             const SizedBox(height: 8),
-            const Text(
-              'Öğretmen bu QR kodu KilitX Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca '
-              'bilgisayarlara dağıtılır ve o zaman çalışmaya başlar. Bu kod bir daha gösterilmez.',
+            Text(
+              tr('Öğretmen bu QR kodu KilitX Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca '
+                  'bilgisayarlara dağıtılır ve o zaman çalışmaya başlar. Bu kod bir daha gösterilmez.'),
               textAlign: TextAlign.center,
             ),
           ]),
@@ -1320,11 +1349,11 @@ class AnahtarlarView extends StatelessWidget {
           TextButton(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: link));
-              toast(context, 'Bağlantı kopyalandı');
+              toast(context, tr('Bağlantı kopyalandı'));
             },
-            child: const Text('Bağlantıyı kopyala'),
+            child: Text(tr('Bağlantıyı kopyala')),
           ),
-          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Tamam')),
+          FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('Tamam'))),
         ],
       ),
     );
@@ -1338,7 +1367,7 @@ class AnahtarlarView extends StatelessWidget {
         heroTag: 'anahtar',
         onPressed: ctx.state == null ? null : () => _add(context),
         icon: const Icon(Icons.add),
-        label: const Text('Öğretmen anahtarı'),
+        label: Text(tr('Öğretmen anahtarı')),
       ),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         if (ctx.state == null) const NoStateCard(),
@@ -1346,18 +1375,18 @@ class AnahtarlarView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Text(
-            'Telefondan öğretmen anahtarı eklenip silinebilir. Yönetici anahtarları yalnızca yönetim panelinden eklenir ve silinir.',
+            tr('Telefondan öğretmen anahtarı eklenip silinebilir. Yönetici anahtarları yalnızca yönetim panelinden eklenir ve silinir.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
         for (final k in items)
           ListTile(
             leading: Icon(k['yonetici'] == true ? Icons.admin_panel_settings_outlined : (k['mobil'] == true ? Icons.phone_android : Icons.usb)),
-            title: Text('${k['ad']}${k['no'] == own ? ' (bu telefon)' : ''}'),
+            title: Text(k['no'] == own ? tr('{ad} (bu telefon)', {'ad': k['ad']}) : '${k['ad']}'),
             subtitle: Text([
               '${k['tur']}',
               if ('${k['olusturma']}'.isNotEmpty) '${k['olusturma']}',
-              if (k['bekliyor'] == true) 'panel açılınca etkinleşir',
+              if (k['bekliyor'] == true) tr('panel açılınca etkinleşir'),
             ].join(' · ')),
             // Kendi anahtarı ve yönetici anahtarları telefondan silinmez.
             trailing: k['no'] == own || k['yonetici'] == true
@@ -1365,10 +1394,12 @@ class AnahtarlarView extends StatelessWidget {
                 : IconButton(
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
-                      if (await confirm(context, 'Anahtarı sil', '"${k['ad']}" anahtarı silinsin mi? Panel açılınca geçersiz olur.', ok: 'Sil') &&
+                      if (await confirm(context, tr('Anahtarı sil'),
+                              tr('"{ad}" anahtarı silinsin mi? Panel açılınca geçersiz olur.', {'ad': k['ad']}),
+                              ok: tr('Sil')) &&
                           context.mounted) {
                         await ctx.change(context, {'tur': 'anahtar_sil', 'no': k['no']},
-                            done: 'Silindi. Yönetim paneli açılınca anahtar tüm bilgisayarlarda geçersiz olur.');
+                            done: tr('Silindi. Yönetim paneli açılınca anahtar tüm bilgisayarlarda geçersiz olur.'));
                       }
                     },
                   ),
@@ -1391,24 +1422,24 @@ class _YeniAnahtarDialogState extends State<YeniAnahtarDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Yeni öğretmen anahtarı'),
+      title: Text(tr('Yeni öğretmen anahtarı')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'Öğretmen adı'), autofocus: true),
+        TextField(controller: _name, decoration: InputDecoration(labelText: tr('Öğretmen adı')), autofocus: true),
         const SizedBox(height: 8),
         Text(
-          'Öğretmen anahtarı kilit açma kodu üretir ve sınıfları internetten kilitler / açar. '
-          'Yönetici anahtarı yalnızca yönetim panelinden oluşturulur.',
+          tr('Öğretmen anahtarı kilit açma kodu üretir ve sınıfları internetten kilitler / açar. '
+              'Yönetici anahtarı yalnızca yönetim panelinden oluşturulur.'),
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Vazgeç'))),
         FilledButton(
           onPressed: () {
             if (_name.text.trim().isEmpty) return;
             Navigator.pop(context, _name.text.trim());
           },
-          child: const Text('Oluştur'),
+          child: Text(tr('Oluştur')),
         ),
       ],
     );

@@ -11,7 +11,7 @@ use kilitx_common::totp;
 use kilitx_common::protocol::{SealedKeys, ToClient, ToServer};
 use kilitx_common::transfer::{self, SecretFn};
 use kilitx_common::util::incoming_dir;
-use kilitx_common::{discovery, SERVER_FILE_PORT, SERVER_PORT};
+use kilitx_common::{discovery, tr, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, ClientConn, ClientExt, KnownClient, ScreenImage, SharedRef, TStatus, TransferJob, UpdateState};
 
@@ -22,7 +22,7 @@ const MOBILE_MAX_FAILS: usize = 5;
 /// Ağ servislerini başlatır: istemci dinleyicisi, keşif, dosya alma, ping.
 pub fn start(shared: SharedRef) {
     if let Err(e) = discovery::run_responder() {
-        lock(&shared).log(format!("Keşif servisi başlatılamadı: {e}"));
+        lock(&shared).log(tr!("Keşif servisi başlatılamadı: {hata}", hata = e));
     }
 
     let sh = shared.clone();
@@ -31,7 +31,7 @@ pub fn start(shared: SharedRef) {
     let on_recv = Arc::new(move |path: PathBuf, sender: String| {
         let mut s = lock(&sh);
         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        s.log(format!("📥 Dosya alındı: {name}  ({sender})"));
+        s.log(tr!("📥 Dosya alındı: {dosya}  ({gonderen})", dosya = name, gonderen = sender));
         s.received.push((sender, path));
     });
     // Aynı port, istemcilerin Drive klasörlerindeki ve kilit ekranı medyasındaki dosyaları
@@ -47,12 +47,12 @@ pub fn start(shared: SharedRef) {
         }
     });
     if let Err(e) = transfer::serve_files_with_fetch(SERVER_FILE_PORT, secret, incoming_dir(), on_recv, Some(fetch)) {
-        lock(&shared).log(format!("Dosya alma servisi başlatılamadı (port {SERVER_FILE_PORT}): {e}"));
+        lock(&shared).log(tr!("Dosya alma servisi başlatılamadı (port {port}): {hata}", port = SERVER_FILE_PORT, hata = e));
     }
 
     match TcpListener::bind(("0.0.0.0", SERVER_PORT)) {
         Ok(listener) => {
-            lock(&shared).log(format!("Sunucu {SERVER_PORT} portunda dinliyor"));
+            lock(&shared).log(tr!("Sunucu {port} portunda dinliyor", port = SERVER_PORT));
             let sh = shared.clone();
             thread::spawn(move || {
                 for stream in listener.incoming().flatten() {
@@ -63,8 +63,8 @@ pub fn start(shared: SharedRef) {
         }
         Err(e) => {
             let mut s = lock(&shared);
-            s.listen_error = Some(format!("Port {SERVER_PORT} açılamadı: {e}"));
-            s.log(format!("HATA: Port {SERVER_PORT} açılamadı: {e}"));
+            s.listen_error = Some(tr!("Port {port} açılamadı: {hata}", port = SERVER_PORT, hata = e));
+            s.log(tr!("HATA: Port {port} açılamadı: {hata}", port = SERVER_PORT, hata = e));
         }
     }
 
@@ -147,7 +147,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         let nics = s.data.known.get(&id).map(|k| k.nics.clone()).unwrap_or_default();
         s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics });
         s.save();
-        s.log(format!("{hostname} ({ip}) bağlandı"));
+        s.log(tr!("{bilgisayar} ({ip}) bağlandı", bilgisayar = hostname, ip = ip));
         s.push_peers();
     }
 
@@ -193,7 +193,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                     });
                     match found {
                         Some((kid, step, teacher)) if used_codes.insert((kid, step)) => {
-                            s.log(format!("📱 {hostname}: mobil kod kabul edildi — {teacher}"));
+                            s.log(tr!("📱 {bilgisayar}: mobil kod kabul edildi — {ogretmen}", bilgisayar = hostname, ogretmen = teacher));
                             ToClient::MobileCodeResult { ok: true, teacher: Some(teacher), message: String::new() }
                         }
                         Some(_) => ToClient::MobileCodeResult {
@@ -203,7 +203,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                         },
                         None => {
                             s.mobile_fails.entry(ip.clone()).or_default().push(Instant::now());
-                            s.log(format!("📱 {hostname}: hatalı mobil kod"));
+                            s.log(tr!("📱 {bilgisayar}: hatalı mobil kod", bilgisayar = hostname));
                             ToClient::MobileCodeResult { ok: false, teacher: None, message: "Hatalı veya süresi geçmiş kod!".into() }
                         }
                     }
@@ -222,11 +222,11 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                     c.unlocked_by = unlocked_by.clone();
                 }
                 match changed {
-                    Some(true) => s.log(format!("🔒 {hostname} kilitlendi")),
-                    Some(false) => s.log(format!(
-                        "🔓 {hostname} kilidi açıldı{}",
-                        unlocked_by.map(|t| format!(" — {t}")).unwrap_or_default()
-                    )),
+                    Some(true) => s.log(tr!("🔒 {bilgisayar} kilitlendi", bilgisayar = hostname)),
+                    Some(false) => s.log(match unlocked_by {
+                        Some(t) => tr!("🔓 {bilgisayar} kilidi açıldı — {ogretmen}", bilgisayar = hostname, ogretmen = t),
+                        None => tr!("🔓 {bilgisayar} kilidi açıldı", bilgisayar = hostname),
+                    }),
                     None => s.repaint(),
                 }
             }
@@ -236,7 +236,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                     list.push(hostname.clone());
                 }
                 s.save();
-                s.log(format!("✔ {hostname} bildirimi onayladı (#{nid})"));
+                s.log(tr!("✔ {bilgisayar} bildirimi onayladı (#{no})", bilgisayar = hostname, no = nid));
             }
             ToServer::Log(text) => s.log(format!("{hostname}: {text}")),
             ToServer::DesktopFrame { width, height, .. } | ToServer::Screen { width, height, .. } => {
@@ -253,7 +253,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 let seq = s.screen_seq;
                 s.screens.insert(id.clone(), ScreenImage { error: Some(text), seq, ..ScreenImage::default() });
                 if first {
-                    s.log(format!("🖥 {hostname}: ekran yakalama hatası"));
+                    s.log(tr!("🖥 {bilgisayar}: ekran yakalama hatası", bilgisayar = hostname));
                 }
                 s.repaint();
             }
@@ -315,7 +315,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         }
     }
     if gone {
-        s.log(format!("{hostname} bağlantısı koptu"));
+        s.log(tr!("{bilgisayar} bağlantısı koptu", bilgisayar = hostname));
         s.push_peers();
     }
 }
@@ -362,9 +362,9 @@ fn handle_mobile_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, o
             if let Some(tx) = s.clients.get(id).and_then(|c| c.tx.clone()) {
                 let _ = tx.send(ToClient::MobileKeys(SealedKeys { eph_pub, data, rev, usb, panel_pub, panel_sig }));
             }
-            s.log(format!("📱 {hostname}: çevrimdışı mobil kod anahtarları gönderildi"));
+            s.log(tr!("📱 {bilgisayar}: çevrimdışı mobil kod anahtarları gönderildi", bilgisayar = hostname));
         }
-        Err(e) => s.log(format!("⚠ {hostname}: mobil anahtar teklifi reddedildi: {e}")),
+        Err(e) => s.log(tr!("⚠ {bilgisayar}: mobil anahtar teklifi reddedildi: {hata}", bilgisayar = hostname, hata = e)),
     }
 }
 
@@ -404,12 +404,12 @@ fn handle_drive_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, of
                 let _ = tx.send(ToClient::DriveCreds(SealedKeys { eph_pub, data, rev, usb, panel_pub, panel_sig }));
             }
             if direct.refresh_token.is_empty() {
-                s.log(format!("☁ {hostname}: sınıf Drive hesabı servisten kaldırılıyor"));
+                s.log(tr!("☁ {bilgisayar}: sınıf Drive hesabı servisten kaldırılıyor", bilgisayar = hostname));
             } else {
-                s.log(format!("☁ {hostname}: sınıf Drive hesabı ({}) servise gönderildi", direct.folder_name));
+                s.log(tr!("☁ {bilgisayar}: sınıf Drive hesabı ({klasor}) servise gönderildi", bilgisayar = hostname, klasor = direct.folder_name));
             }
         }
-        Err(e) => s.log(format!("⚠ {hostname}: Drive teklifi reddedildi: {e}")),
+        Err(e) => s.log(tr!("⚠ {bilgisayar}: Drive teklifi reddedildi: {hata}", bilgisayar = hostname, hata = e)),
     }
 }
 

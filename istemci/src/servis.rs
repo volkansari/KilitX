@@ -25,6 +25,7 @@ use kilitx_common::net::{read_frame, write_frame};
 use kilitx_common::protocol::{DirectDrive, KeyPackage, MobileOffer, MobileSecret, SealedKeys};
 use kilitx_common::release::{self, UPDATE_FETCH_FOLDER};
 use kilitx_common::sign::{self, Identity, PendingOffer};
+use kilitx_common::tr;
 use kilitx_common::{totp, transfer, SERVER_FILE_PORT, SERVICE_PORT, VERSION};
 use serde::{Deserialize, Serialize};
 
@@ -93,7 +94,7 @@ const FAIL_WINDOW: Duration = Duration::from_secs(60);
 
 fn connect_service(timeout: Duration) -> Result<TcpStream, String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], SERVICE_PORT));
-    let s = TcpStream::connect_timeout(&addr, Duration::from_millis(800)).map_err(|_| "KilitX servisi çalışmıyor".to_string())?;
+    let s = TcpStream::connect_timeout(&addr, Duration::from_millis(800)).map_err(|_| tr!("KilitX servisi çalışmıyor").to_string())?;
     let _ = s.set_read_timeout(Some(timeout));
     Ok(s)
 }
@@ -102,7 +103,7 @@ fn connect_service(timeout: Duration) -> Result<TcpStream, String> {
 pub fn call(req: &SvcReq) -> Result<SvcResp, String> {
     let mut s = connect_service(Duration::from_secs(15))?;
     write_frame(&mut s, req).map_err(|e| e.to_string())?;
-    read_frame(&mut s).map_err(|e| format!("Servis yanıt vermedi: {e}"))
+    read_frame(&mut s).map_err(|e| tr!("Servis yanıt vermedi: {hata}", hata = e))
 }
 
 /// Güncelleme ister; ara durumlar `progress` ile bildirilir. Dönen: (başarılı, mesaj, ajan yeniden başlamalı)
@@ -112,11 +113,11 @@ pub fn update(server: &str, secret: &str, version: &str, mut progress: impl FnMu
         let req = SvcReq::Update { server: server.into(), secret: secret.into(), version: version.into() };
         write_frame(&mut s, &req).map_err(|e| e.to_string())?;
         loop {
-            match read_frame::<_, SvcResp>(&mut s).map_err(|e| format!("Servis bağlantısı koptu: {e}"))? {
+            match read_frame::<_, SvcResp>(&mut s).map_err(|e| tr!("Servis bağlantısı koptu: {hata}", hata = e))? {
                 SvcResp::Progress(m) => progress(&m),
                 SvcResp::Done { ok, message, restart_agent } => return Ok((ok, message, restart_agent)),
                 SvcResp::Error(e) => return Ok((false, e, false)),
-                _ => return Err("Beklenmeyen servis yanıtı".into()),
+                _ => return Err(tr!("Beklenmeyen servis yanıtı").into()),
             }
         }
     };
@@ -186,16 +187,16 @@ pub fn service_dir() -> PathBuf {
 
 /// Klasörü oluşturur ve yalnızca yöneticilerin erişebileceği hale getirir.
 fn prepare_dir(dir: &Path) -> Result<(), String> {
-    fs::create_dir_all(dir).map_err(|e| format!("{} oluşturulamadı (yönetici yetkisi gerekir): {e}", dir.display()))?;
+    fs::create_dir_all(dir).map_err(|e| tr!("{klasor} oluşturulamadı (yönetici yetkisi gerekir): {hata}", klasor = dir.display(), hata = e))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).map_err(|e| format!("İzinler ayarlanamadı: {e}"))?;
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o700)).map_err(|e| tr!("İzinler ayarlanamadı: {hata}", hata = e))?;
         // Kök kullanıcıya ait değilse (ör. servis yanlışlıkla normal kullanıcıyla çalıştı) reddet.
         use std::os::unix::fs::MetadataExt;
         let meta = fs::metadata(dir).map_err(|e| e.to_string())?;
         if meta.uid() != 0 {
-            return Err(format!("{} kök kullanıcıya ait değil; servis root olarak çalışmalı.", dir.display()));
+            return Err(tr!("{klasor} kök kullanıcıya ait değil; servis root olarak çalışmalı.", klasor = dir.display()));
         }
     }
     #[cfg(windows)]
@@ -206,7 +207,7 @@ fn prepare_dir(dir: &Path) -> Result<(), String> {
             &[&dir.to_string_lossy(), "/inheritance:r", "/grant:r", "*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "/q"],
         );
         if !ok {
-            return Err("Servis klasörünün izinleri ayarlanamadı".into());
+            return Err(tr!("Servis klasörünün izinleri ayarlanamadı").into());
         }
     }
     Ok(())
@@ -226,7 +227,7 @@ fn load_identity(dir: &Path) -> Result<Identity, String> {
         }
     }
     let bytes = Identity::generate_pkcs8()?;
-    write_private(&path, &bytes).map_err(|e| format!("Kimlik kaydedilemedi: {e}"))?;
+    write_private(&path, &bytes).map_err(|e| tr!("Kimlik kaydedilemedi: {hata}", hata = e))?;
     Identity::from_pkcs8(&bytes)
 }
 
@@ -242,7 +243,7 @@ fn load_panel_pub(dir: &Path) -> Option<Vec<u8>> {
 
 fn save_panel_pub(dir: &Path, key: &[u8]) -> Result<(), String> {
     write_private(&dir.join("panel.pub"), kilitx_common::b64::encode(key).as_bytes())
-        .map_err(|e| format!("Panel anahtarı kaydedilemedi: {e}"))
+        .map_err(|e| tr!("Panel anahtarı kaydedilemedi: {hata}", hata = e))
 }
 
 /// Yönetimden gelen anahtar paketinin panel imzasını denetler. Sabitlenmiş panel anahtarı varsa
@@ -254,19 +255,21 @@ fn check_panel(pinned: Option<&[u8]>, service_eph: &[u8], sealed: &SealedKeys) -
     match pinned {
         Some(pin) => {
             if sealed.panel_pub != pin {
-                return Err("Anahtar paketi bu bilgisayarın bağlı olduğu yönetim panelinden gelmiyor; reddedildi. \
-                            Yönetim paneli değiştiyse panelden yeni kurulum paketi oluşturup kurun."
-                    .into());
+                return Err(tr!(
+                    "Anahtar paketi bu bilgisayarın bağlı olduğu yönetim panelinden gelmiyor; reddedildi. \
+                     Yönetim paneli değiştiyse panelden yeni kurulum paketi oluşturup kurun."
+                )
+                .into());
             }
             if !sign::verify_panel(pin, &msg, &sealed.panel_sig) {
-                return Err("Anahtar paketinin panel imzası geçersiz; reddedildi.".into());
+                return Err(tr!("Anahtar paketinin panel imzası geçersiz; reddedildi.").into());
             }
             Ok(None)
         }
         None if sealed.panel_pub.is_empty() => Ok(None),
         None => {
             if !sign::verify_panel(&sealed.panel_pub, &msg, &sealed.panel_sig) {
-                return Err("Anahtar paketinin panel imzası geçersiz; reddedildi.".into());
+                return Err(tr!("Anahtar paketinin panel imzası geçersiz; reddedildi.").into());
             }
             Ok(Some(sealed.panel_pub.clone()))
         }
@@ -278,30 +281,30 @@ fn check_panel(pinned: Option<&[u8]>, service_eph: &[u8], sealed: &SealedKeys) -
 /// anahtarları varsa saklanır ve bilgisayar yönetime hiç bağlanmadan da açılabilir.
 pub fn import_package(args: &[String]) {
     let Some(path) = args.first() else {
-        eprintln!("Kullanım: lab-istemci anahtar-yukle <anahtarlar.lkp>");
+        eprintln!("{}", tr!("Kullanım: lab-istemci anahtar-yukle <anahtarlar.lkp>"));
         std::process::exit(2);
     };
     let run = || -> Result<String, String> {
-        let bytes = fs::read(path).map_err(|e| format!("{path} okunamadı: {e}"))?;
+        let bytes = fs::read(path).map_err(|e| tr!("{dosya} okunamadı: {hata}", dosya = path, hata = e))?;
         // Şifreli `anahtarlar.lkp` (eski panellerin düz `anahtarlar.json` dosyası da olur).
         let pkg = KeyPackage::open(&bytes).map_err(|e| format!("{path}: {e}"))?;
         if pkg.panel_pub.len() != 32 {
-            return Err("Anahtar dosyasında yönetim paneli anahtarı yok.".into());
+            return Err(tr!("Anahtar dosyasında yönetim paneli anahtarı yok.").into());
         }
         let dir = service_dir();
         prepare_dir(&dir)?;
         save_panel_pub(&dir, &pkg.panel_pub)?;
-        let mut msg = "Yönetim paneli anahtarı kaydedildi.".to_string();
+        let mut msg = tr!("Yönetim paneli anahtarı kaydedildi.").to_string();
         if !pkg.mobile.is_empty() || !pkg.usb.is_empty() {
             // Buluttaki imzalı anahtar listesi korunur: eski bir paketteki silinmiş anahtar geri gelmesin.
             let old = load_store(&dir);
             let store = Store { rev: PACKAGE_REV.into(), keys: pkg.mobile, usb: pkg.usb, cloud_t: old.cloud_t, cloud_keys: old.cloud_keys };
             let data = serde_json::to_vec(&store).map_err(|e| e.to_string())?;
-            write_private(&dir.join("mobil.json"), &data).map_err(|e| format!("Anahtarlar kaydedilemedi: {e}"))?;
-            msg = format!(
-                "{msg} {} mobil, {} USB anahtar kaydedildi; bilgisayar yönetime bağlanmadan da açılabilir.",
-                store.keys.len(),
-                store.usb.len()
+            write_private(&dir.join("mobil.json"), &data).map_err(|e| tr!("Anahtarlar kaydedilemedi: {hata}", hata = e))?;
+            msg = tr!(
+                "Yönetim paneli anahtarı kaydedildi. {mobil} mobil, {usb} USB anahtar kaydedildi; bilgisayar yönetime bağlanmadan da açılabilir.",
+                mobil = store.keys.len(),
+                usb = store.usb.len()
             );
         }
         // Çalışan servis yeni dosyaları okusun (çalışmıyorsa açılışta okur).
@@ -311,7 +314,7 @@ pub fn import_package(args: &[String]) {
     match run() {
         Ok(m) => println!("{m}"),
         Err(e) => {
-            eprintln!("Anahtarlar aktarılamadı: {e}");
+            eprintln!("{}", tr!("Anahtarlar aktarılamadı: {hata}", hata = e));
             std::process::exit(1);
         }
     }
@@ -324,11 +327,11 @@ pub fn reset_panel() {
     match fs::remove_file(dir.join("panel.pub")) {
         Ok(()) => {
             let _ = call(&SvcReq::Reload);
-            println!("Yönetim paneli anahtarı silindi; bir sonraki bağlantıda yeniden sabitlenir.");
+            println!("{}", tr!("Yönetim paneli anahtarı silindi; bir sonraki bağlantıda yeniden sabitlenir."));
         }
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => println!("Sabitlenmiş panel anahtarı yok."),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => println!("{}", tr!("Sabitlenmiş panel anahtarı yok.")),
         Err(e) => {
-            eprintln!("Silinemedi (yönetici yetkisi gerekir): {e}");
+            eprintln!("{}", tr!("Silinemedi (yönetici yetkisi gerekir): {hata}", hata = e));
             std::process::exit(1);
         }
     }
@@ -345,7 +348,7 @@ impl State {
     fn verify(&mut self, code: &str) -> SvcResp {
         self.fails.retain(|t| t.elapsed() < FAIL_WINDOW);
         if self.fails.len() >= MAX_FAILS {
-            return SvcResp::Verified { teacher: None, message: "Çok fazla hatalı kod. Bir dakika sonra tekrar deneyin.".into() };
+            return SvcResp::Verified { teacher: None, message: tr!("Çok fazla hatalı kod. Bir dakika sonra tekrar deneyin.").into() };
         }
         let now = totp::unix_now();
         let found = self
@@ -356,17 +359,17 @@ impl State {
             .find_map(|k| totp::verify(&k.secret, code, now).map(|step| (k.id, step, k.teacher.clone())));
         match found {
             Some((id, step, teacher)) if self.used.insert((id, step)) => SvcResp::Verified { teacher: Some(teacher), message: String::new() },
-            Some(_) => SvcResp::Verified { teacher: None, message: "Bu kod bu bilgisayarda zaten kullanıldı. Yeni kodu bekleyin.".into() },
+            Some(_) => SvcResp::Verified { teacher: None, message: tr!("Bu kod bu bilgisayarda zaten kullanıldı. Yeni kodu bekleyin.").into() },
             None => {
                 self.fails.push(Instant::now());
-                SvcResp::Verified { teacher: None, message: "Hatalı veya süresi geçmiş kod!".into() }
+                SvcResp::Verified { teacher: None, message: tr!("Hatalı veya süresi geçmiş kod!").into() }
             }
         }
     }
 
     fn cloud_keys(&mut self, sid: &str, list: &kilitx_common::bulut::ImzaliListe) -> SvcResp {
         let Some(pin) = self.panel_pub.as_deref() else {
-            return SvcResp::Error("Yönetim paneli anahtarı yok; anahtar listesi doğrulanamaz".into());
+            return SvcResp::Error(tr!("Yönetim paneli anahtarı yok; anahtar listesi doğrulanamaz").into());
         };
         match list.verify(pin, sid) {
             Ok(g) if g.t > self.store.cloud_t => {
@@ -385,18 +388,18 @@ impl State {
     fn cloud_open(&self, sid: &str, kind: &str, id: &str, rec: &kilitx_common::bulut::Kayit) -> SvcResp {
         use kilitx_common::bulut::{aad, key_from_secret};
         if !matches!(kind, "komut" | "islem") {
-            return SvcResp::Error("Geçersiz kayıt türü".into());
+            return SvcResp::Error(tr!("Geçersiz kayıt türü").into());
         }
-        let Ok(no) = rec.k.parse::<u64>() else { return SvcResp::Error("Anahtar numarası yok".into()) };
+        let Ok(no) = rec.k.parse::<u64>() else { return SvcResp::Error(tr!("Anahtar numarası yok").into()) };
         let Some(k) = self.store.keys.iter().find(|k| k.id == no) else {
-            return SvcResp::Error(format!("Bilinmeyen mobil anahtar (#{no})"));
+            return SvcResp::Error(tr!("Bilinmeyen mobil anahtar (#{no})", no = no));
         };
         let Some(admin) = self.store.allowed(k) else {
-            return SvcResp::Error(format!("{} anahtarı yönetim panelinde silinmiş (#{no})", k.teacher));
+            return SvcResp::Error(tr!("{ogretmen} anahtarı yönetim panelinde silinmiş (#{no})", ogretmen = k.teacher, no = no));
         };
         match rec.open_bytes(&key_from_secret(&k.secret), &aad(kind, sid, id)) {
             Ok(plain) => SvcResp::CloudOpened { key: no, teacher: k.teacher.clone(), admin, plain },
-            Err(e) => SvcResp::Error(format!("Kayıt doğrulanamadı: {e}")),
+            Err(e) => SvcResp::Error(tr!("Kayıt doğrulanamadı: {hata}", hata = e)),
         }
     }
 }
@@ -489,7 +492,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
         SvcReq::MobileInstall(sealed) => {
             let mut s = lock(&state);
             match s.pending.take() {
-                None => SvcResp::Error("Bekleyen anahtar teklifi yok".into()),
+                None => SvcResp::Error(tr!("Bekleyen anahtar teklifi yok").into()),
                 Some(p) => {
                     let checked = check_panel(s.panel_pub.as_deref(), &p.eph_pub, &sealed);
                     match checked.and_then(|pin| {
@@ -549,7 +552,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
         SvcReq::DriveInstall(sealed) => {
             let mut s = lock(&state);
             match s.pending_drive.take() {
-                None => SvcResp::Error("Bekleyen Drive teklifi yok".into()),
+                None => SvcResp::Error(tr!("Bekleyen Drive teklifi yok").into()),
                 Some(p) => {
                     let checked = check_panel(s.panel_pub.as_deref(), &p.eph_pub, &sealed);
                     let opened = checked.and_then(|pin| {
@@ -568,7 +571,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                             let acc = crate::servis_drive::Account { rev: sealed.rev, drive };
                             match crate::servis_drive::save_account(&s.dir, &acc) {
                                 Ok(()) => SvcResp::Ok,
-                                Err(e) => SvcResp::Error(format!("Drive hesabı kaydedilemedi: {e}")),
+                                Err(e) => SvcResp::Error(tr!("Drive hesabı kaydedilemedi: {hata}", hata = e)),
                             }
                         }
                         Err(e) => {
@@ -608,28 +611,28 @@ fn file_sha256(path: &Path) -> Result<String, String> {
 /// İndirilen sürümü doğrular: imzalı SHA-256 listesi + dosyanın özeti.
 pub fn verify_download(sums: &[u8], sig: &[u8], file_name: &str, file: &Path) -> Result<(), String> {
     if !sign::verify_release(sums, sig) {
-        return Err("İmza geçersiz: dosyalar resmi bir KilitX sürümüne ait değil.".into());
+        return Err(tr!("İmza geçersiz: dosyalar resmi bir KilitX sürümüne ait değil.").into());
     }
     let list = String::from_utf8_lossy(sums);
-    let want = release::sum_for(&list, file_name).ok_or_else(|| format!("{file_name} imzalı listede yok."))?;
+    let want = release::sum_for(&list, file_name).ok_or_else(|| tr!("{dosya} imzalı listede yok.", dosya = file_name))?;
     let got = file_sha256(file)?;
     if got != want {
-        return Err(format!("{file_name} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor)."));
+        return Err(tr!("{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).", dosya = file_name));
     }
     Ok(())
 }
 
 fn run_update(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &str, version: &str) -> (bool, String, bool) {
     if !release::is_newer(version, VERSION) {
-        return (false, format!("Bu bilgisayarda zaten {VERSION} sürümü var."), false);
+        return (false, tr!("Bu bilgisayarda zaten {surum} sürümü var.", surum = VERSION), false);
     }
     let Some(files) = release::client_files(version, &release::platform()) else {
-        return (false, format!("{} için uzaktan güncelleme yok.", release::platform()), false);
+        return (false, tr!("{platform} için uzaktan güncelleme yok.", platform = release::platform()), false);
     };
     let dir = {
         let mut s = lock(state);
         if s.updating {
-            return (false, "Bir güncelleme zaten sürüyor.".into(), false);
+            return (false, tr!("Bir güncelleme zaten sürüyor.").into(), false);
         }
         s.updating = true;
         s.dir.join("indirilen")
@@ -641,15 +644,15 @@ fn run_update(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &s
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         for name in [files.sums.clone(), files.sig(), files.file.clone()] {
-            progress(format!("İndiriliyor: {name}"));
+            progress(tr!("İndiriliyor: {dosya}", dosya = name));
             transfer::fetch_file(server, SERVER_FILE_PORT, secret, UPDATE_FETCH_FOLDER, &name, &dir.join(&name))
-                .map_err(|e| format!("{name} indirilemedi: {e}"))?;
+                .map_err(|e| tr!("{dosya} indirilemedi: {hata}", dosya = name, hata = e))?;
         }
         let sums = fs::read(dir.join(&files.sums)).map_err(|e| e.to_string())?;
         let sig = fs::read(dir.join(files.sig())).map_err(|e| e.to_string())?;
         let file = dir.join(&files.file);
         verify_download(&sums, &sig, &files.file, &file)?;
-        progress(format!("İmza doğrulandı, {version} kuruluyor…"));
+        progress(tr!("İmza doğrulandı, {surum} kuruluyor…", surum = version));
         install(&dir, &file, version)
     })();
     lock(state).updating = false;
@@ -671,13 +674,13 @@ fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), St
         .env("LABKILIT_SERVIS", "1")
         .output()
         .or_else(|_| Command::new("dpkg").arg("-i").arg(file).env("LABKILIT_SERVIS", "1").output())
-        .map_err(|e| format!("Paket yöneticisi çalıştırılamadı: {e}"))?;
+        .map_err(|e| tr!("Paket yöneticisi çalıştırılamadı: {hata}", hata = e))?;
     if !out.status.success() {
         let text = String::from_utf8_lossy(&out.stderr);
         let tail: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).rev().take(4).collect();
-        return Err(format!("Kurulum başarısız: {}", tail.into_iter().rev().collect::<Vec<_>>().join(" / ")));
+        return Err(tr!("Kurulum başarısız: {hata}", hata = tail.into_iter().rev().collect::<Vec<_>>().join(" / ")));
     }
-    Ok((format!("{version} sürümü kuruldu."), true))
+    Ok((tr!("{surum} sürümü kuruldu.", surum = version), true))
 }
 
 /// KilitX istemcisini kaldırır (panelin imzalı isteğiyle). Kaldırma bu servisi de durdurduğu için
@@ -694,7 +697,7 @@ fn uninstall() -> Result<(), String> {
     } else {
         // kur.sh ile kurulmuş: paketteki kaldir.sh'nin adımları
         let path = Path::new("/var/tmp/lab-kilit-kaldir.sh");
-        fs::write(path, kilitx_common::kurulum::linux_uninstall_script()).map_err(|e| format!("Kaldırma betiği yazılamadı: {e}"))?;
+        fs::write(path, kilitx_common::kurulum::linux_uninstall_script()).map_err(|e| tr!("Kaldırma betiği yazılamadı: {hata}", hata = e))?;
         format!("sleep 3; sh {0}; rm -f {0}", path.display())
     };
     // systemd-run: servis durdurulunca kaldırma işlemi de sonlanmasın (servisin cgroup'u dışında çalışır).
@@ -713,7 +716,7 @@ fn uninstall() -> Result<(), String> {
         .stderr(Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Kaldırma başlatılamadı: {e}"))
+        .map_err(|e| tr!("Kaldırma başlatılamadı: {hata}", hata = e))
 }
 
 #[cfg(windows)]
@@ -724,7 +727,7 @@ fn uninstall() -> Result<(), String> {
 #[cfg(windows)]
 fn install(dir: &Path, file: &Path, version: &str) -> Result<(String, bool), String> {
     win::run_installer(dir, file, version)?;
-    Ok((format!("{version} kurulumu başladı; bilgisayar kısa süre içinde yeni sürümle yeniden bağlanacak."), false))
+    Ok((tr!("{surum} kurulumu başladı; bilgisayar kısa süre içinde yeni sürümle yeniden bağlanacak.", surum = version), false))
 }
 
 /// Windows: zamanlanmış görev kaydı (kurulum programı çağırır).
@@ -732,22 +735,22 @@ pub fn install_task() {
     #[cfg(windows)]
     {
         match win::install_task() {
-            Ok(()) => println!("KilitX servisi kuruldu ve başlatıldı."),
+            Ok(()) => println!("{}", tr!("KilitX servisi kuruldu ve başlatıldı.")),
             Err(e) => {
-                eprintln!("KilitX servisi kurulamadı: {e}");
+                eprintln!("{}", tr!("KilitX servisi kurulamadı: {hata}", hata = e));
                 std::process::exit(1);
             }
         }
     }
     #[cfg(not(windows))]
-    println!("Linux'ta servis paketle gelir: systemctl enable --now lab-kilit-servis");
+    println!("{}", tr!("Linux'ta servis paketle gelir: systemctl enable --now lab-kilit-servis"));
 }
 
 pub fn uninstall_task() {
     #[cfg(windows)]
     win::uninstall_task();
     #[cfg(not(windows))]
-    println!("Linux'ta servis paketle kaldırılır.");
+    println!("{}", tr!("Linux'ta servis paketle kaldırılır."));
 }
 
 #[cfg(windows)]
@@ -848,17 +851,17 @@ mod win {
             .spawn()
             .or_else(|_| Command::new(file).args(args).creation_flags(CREATE_NO_WINDOW).spawn())
             .map(|_| ())
-            .map_err(|e| format!("Kurulum programı başlatılamadı: {e}"))
+            .map_err(|e| tr!("Kurulum programı başlatılamadı: {hata}", hata = e))
     }
 
     /// Uzaktan kaldırma: kurulum programıyla kurulduysa onun kaldırıcısı (Programlar listesinden de
     /// silinir), panelin kurulum paketiyle (kur.bat) kurulduysa kaldir.bat adımları çalışır.
     pub fn run_uninstall() -> Result<(), String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        let dir = exe.parent().ok_or("Program klasörü bulunamadı")?.to_path_buf();
+        let dir = exe.parent().ok_or(tr!("Program klasörü bulunamadı"))?.to_path_buf();
         // Öğretmen bilgisayarında panel de kuruluysa kaldırıcı onu da siler: uzaktan yapılmaz.
         if dir.join("lab-yonetim.exe").is_file() {
-            return Err("Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.".into());
+            return Err(tr!("Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.").into());
         }
         let flags = CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB;
         let unins = dir.join("unins000.exe");
@@ -878,7 +881,7 @@ mod win {
                 dir.display()
             );
             let bat = std::env::temp_dir().join("lab-kilit-kaldir.bat");
-            fs::write(&bat, body).map_err(|e| format!("Kaldırma betiği yazılamadı: {e}"))?;
+            fs::write(&bat, body).map_err(|e| tr!("Kaldırma betiği yazılamadı: {hata}", hata = e))?;
             (PathBuf::from("cmd.exe"), vec!["/c".into(), bat.to_string_lossy().to_string()])
         };
         Command::new(&prog)
@@ -887,7 +890,7 @@ mod win {
             .spawn()
             .or_else(|_| Command::new(&prog).args(&args).creation_flags(CREATE_NO_WINDOW).spawn())
             .map(|_| ())
-            .map_err(|e| format!("Kaldırma başlatılamadı: {e}"))
+            .map_err(|e| tr!("Kaldırma başlatılamadı: {hata}", hata = e))
     }
 
     /// Uzaktan güncellemeyle kurulduysa (işaret dosyası), kurulumun kapattığı istemciyi oturumdaki

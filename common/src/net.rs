@@ -11,7 +11,7 @@ pub const MAX_FRAME: usize = 16 * 1024 * 1024;
 pub fn write_frame<W: Write, T: Serialize>(w: &mut W, msg: &T) -> io::Result<()> {
     let data = serde_json::to_vec(msg).map_err(io::Error::other)?;
     if data.len() > MAX_FRAME {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "çerçeve çok büyük"));
+        return Err(io::Error::new(io::ErrorKind::InvalidData, crate::tr!("çerçeve çok büyük")));
     }
     w.write_all(&(data.len() as u32).to_be_bytes())?;
     w.write_all(&data)?;
@@ -23,7 +23,7 @@ pub fn read_frame<R: Read, T: DeserializeOwned>(r: &mut R) -> io::Result<T> {
     r.read_exact(&mut len)?;
     let len = u32::from_be_bytes(len) as usize;
     if len > MAX_FRAME {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "çerçeve çok büyük"));
+        return Err(io::Error::new(io::ErrorKind::InvalidData, crate::tr!("çerçeve çok büyük")));
     }
     let mut buf = vec![0u8; len];
     r.read_exact(&mut buf)?;
@@ -37,7 +37,7 @@ pub fn connect(addr: &str, default_port: u16, timeout: Duration) -> io::Result<T
     } else {
         format!("{addr}:{default_port}")
     };
-    let mut last = io::Error::new(io::ErrorKind::NotFound, format!("adres çözümlenemedi: {full}"));
+    let mut last = io::Error::new(io::ErrorKind::NotFound, crate::tr!("adres çözümlenemedi: {adres}", adres = full));
     for sa in full.to_socket_addrs()? {
         match TcpStream::connect_timeout(&sa, timeout) {
             Ok(s) => return Ok(s),

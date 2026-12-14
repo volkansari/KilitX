@@ -1,0 +1,6031 @@
+{
+  "_aciklama": "OTOMATİK ÜRETİLİR, elle düzenlemeyin: python araclar/ceviri.py cikar. Anahtar: koddaki Türkçe kaynak metin; yerler: kullanıldığı dosya:satır.",
+  "   Drive'ı": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:345"
+    ]
+  },
+  " dk": {
+    "yerler": [
+      "yonetim/src/win_school.rs:107",
+      "yonetim/src/win_school.rs:109",
+      "yonetim/src/win_school.rs:116"
+    ]
+  },
+  " sn": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:296",
+      "yonetim/src/win_drive.rs:346"
+    ]
+  },
+  "\"{ad}\" kaldırıldı.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:230"
+    ]
+  },
+  "\"{ad}\" klasörü eşitlemeye eklendi.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:274"
+    ]
+  },
+  "\"{islem}\" komutu {n} bilgisayara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:94"
+    ]
+  },
+  "'da kapansın.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:168"
+    ]
+  },
+  "'{kullanici}' hesabı doğrulanamadı (hata {kod})": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:175"
+    ]
+  },
+  "'{kullanici}' hesabının şifresi yanlış ya da böyle bir hesap yok": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:174"
+    ]
+  },
+  "(0 = yok)": {
+    "yerler": [
+      "yonetim/src/win_school.rs:117"
+    ]
+  },
+  "(Drive klasörü olmayan sınıflar: {siniflar})": {
+    "yerler": [
+      "yonetim/src/bulut.rs:629"
+    ]
+  },
+  "(bilgisayar yok)": {
+    "yerler": [
+      "yonetim/src/console.rs:55"
+    ]
+  },
+  "(grup yok)": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:135",
+      "yonetim/src/win_setup.rs:137"
+    ]
+  },
+  "(işlem için bilgisayar kartlarına tıklayarak seçin; çift tıklama: uzak masaüstü)": {
+    "yerler": [
+      "yonetim/src/app.rs:361"
+    ]
+  },
+  ". dersten sonra": {
+    "yerler": [
+      "yonetim/src/win_school.rs:115"
+    ]
+  },
+  "1) console.cloud.google.com adresinde bir proje oluşturun.\n2) \"API'ler ve Hizmetler → Kitaplık\" bölümünden Google Drive API'yi etkinleştirin.\n3) \"OAuth izin ekranı\"nı yapılandırın (Dahili ya da Harici). Harici seçtiyseniz yayın durumunu\n   \"Üretimde\" yapın; \"Test\" durumunda Google bağlantıyı 7 günde bir düşürür.\n4) \"Kimlik bilgileri → OAuth istemci kimliği → Masaüstü uygulaması\" oluşturun.\n5) İstemci kimliğini ve gizli anahtarını aşağıya yapıştırın.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:93"
+    ]
+  },
+  "1. Google hesabı": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:80"
+    ]
+  },
+  "1.6 öncesi sürüm: bir kez elle kurun": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:59"
+    ]
+  },
+  "2. Paylaşım klasörleri": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:166"
+    ]
+  },
+  "3. Öğretmenler (dosya yükleme yetkisi)": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:285"
+    ]
+  },
+  "4. Eşitleme": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:340"
+    ]
+  },
+  "5. Sınıf hesapları (sunucusuz doğrudan eşitleme)": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:397"
+    ]
+  },
+  "</> HTML kaynağı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:325"
+    ]
+  },
+  "Ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür (öğrenci bilgisayarı 1.11 veya sonrası olmalı; eski sürümlerde yalnızca panelde değişir). Windows / Linux sistem adı değişmez.": {
+    "yerler": [
+      "yonetim/src/app.rs:608"
+    ]
+  },
+  "Adres:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:87"
+    ]
+  },
+  "Adını Değiştir": {
+    "yerler": [
+      "yonetim/src/app.rs:595"
+    ]
+  },
+  "Alıcı reddetti: {neden}": {
+    "yerler": [
+      "common/src/transfer.rs:117"
+    ]
+  },
+  "Anahtar Ekle": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:240"
+    ]
+  },
+  "Anahtar Oluştur": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:509"
+    ]
+  },
+  "Anahtar anlaşması başarısız": {
+    "yerler": [
+      "common/src/sign.rs:155",
+      "common/src/sign.rs:168"
+    ]
+  },
+  "Anahtar dosyası bozuk ya da değiştirilmiş.": {
+    "yerler": [
+      "common/src/protocol.rs:277"
+    ]
+  },
+  "Anahtar dosyası bozuk.": {
+    "yerler": [
+      "common/src/protocol.rs:274"
+    ]
+  },
+  "Anahtar dosyası eksik.": {
+    "yerler": [
+      "common/src/protocol.rs:270"
+    ]
+  },
+  "Anahtar dosyası geçersiz: {hata}": {
+    "yerler": [
+      "common/src/protocol.rs:278",
+      "common/src/protocol.rs:281"
+    ]
+  },
+  "Anahtar dosyası yazılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:531"
+    ]
+  },
+  "Anahtar dosyasında yönetim paneli anahtarı yok.": {
+    "yerler": [
+      "istemci/src/servis.rs:292"
+    ]
+  },
+  "Anahtar eklemeden kilitli bilgisayarlar yalnızca bu panelden açılabilir.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:652"
+    ]
+  },
+  "Anahtar listesini kaydet": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:149"
+    ]
+  },
+  "Anahtar numarası yok": {
+    "yerler": [
+      "istemci/src/servis.rs:393"
+    ]
+  },
+  "Anahtar paketi bu bilgisayarın bağlı olduğu yönetim panelinden gelmiyor; reddedildi. Yönetim paneli değiştiyse panelden yeni kurulum paketi oluşturup kurun.": {
+    "yerler": [
+      "istemci/src/servis.rs:258"
+    ]
+  },
+  "Anahtar paketinin panel imzası geçersiz; reddedildi.": {
+    "yerler": [
+      "istemci/src/servis.rs:265",
+      "istemci/src/servis.rs:272"
+    ]
+  },
+  "Anahtar silindi.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:733"
+    ]
+  },
+  "Anahtar türü:": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:565"
+    ]
+  },
+  "Anahtar üretilemedi": {
+    "yerler": [
+      "common/src/sign.rs:124",
+      "common/src/sign.rs:125",
+      "common/src/sign.rs:151",
+      "common/src/sign.rs:152"
+    ]
+  },
+  "Anahtarlar": {
+    "yerler": [
+      "yonetim/src/app.rs:154"
+    ]
+  },
+  "Anahtarlar aktarılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:317"
+    ]
+  },
+  "Anahtarlar kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:303"
+    ]
+  },
+  "Anahtarları Oluştur ({n})": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:407"
+    ]
+  },
+  "Anahtarı olanlara da yeni anahtar oluştur": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:353"
+    ]
+  },
+  "Aralık": {
+    "yerler": [
+      "common/src/util.rs:22"
+    ]
+  },
+  "Arayüz başlatılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/main.rs:88"
+    ]
+  },
+  "Arayüz dili değiştirildi ve bilgisayarlara gönderildi": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:141"
+    ]
+  },
+  "Arka plan rengi:": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:229"
+    ]
+  },
+  "Ayarlar": {
+    "yerler": [
+      "yonetim/src/app.rs:171",
+      "yonetim/src/win_settings.rs:89"
+    ]
+  },
+  "Ayarlar güncellendi ve bilgisayarlara gönderildi": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:110"
+    ]
+  },
+  "Ayşe Yılmaz\nAli Can\n…": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:334"
+    ]
+  },
+  "Açık": {
+    "yerler": [
+      "yonetim/src/app.rs:770"
+    ]
+  },
+  "Açık — {ad}": {
+    "yerler": [
+      "yonetim/src/app.rs:769"
+    ]
+  },
+  "Açıkken bilgisayarınızın Windows/Linux oturumunu kilitli tutun: oturumu açık bulan herkes paneli kullanabilir.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:357"
+    ]
+  },
+  "Açıkken öğretmenler KilitX Mobil uygulamasından (telefon ya da labkilit.web.app) istedikleri sınıfın kilidini internet üzerinden açar veya kilitler. Yönetici anahtarı olanlar ayrıca mesaj, zil, kapatma, uyandırma, duyuru, bildirim, kilit ekranı resmi / videosu gönderir ve buradaki ayarları değiştirir.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:35"
+    ]
+  },
+  "Açıldı: indirilen dosyalar Drive'dan silinecek.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:369"
+    ]
+  },
+  "Ağda aranıyor (bağlı değil)": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:192"
+    ]
+  },
+  "Ağda otomatik bulunsun (aynı alt ağ için önerilir)": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:121"
+    ]
+  },
+  "Ağustos": {
+    "yerler": [
+      "common/src/util.rs:18"
+    ]
+  },
+  "Aşağı": {
+    "yerler": [
+      "yonetim/src/media.rs:334"
+    ]
+  },
+  "Aşağı taşı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:470"
+    ]
+  },
+  "Bağlantı kapandı": {
+    "yerler": [
+      "common/src/bulut.rs:598"
+    ]
+  },
+  "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:87"
+    ]
+  },
+  "Bağlantı koptu: {hata}": {
+    "yerler": [
+      "common/src/bulut.rs:580"
+    ]
+  },
+  "Bağlantıyı kes": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:85"
+    ]
+  },
+  "Bağlanılamadı ({adres}): {hata}": {
+    "yerler": [
+      "common/src/transfer.rs:65",
+      "common/src/transfer.rs:111"
+    ]
+  },
+  "Bağlanıyor…": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:58"
+    ]
+  },
+  "Başka adres:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:125"
+    ]
+  },
+  "Başka bir Drive işlemi sürüyor, bekleyin.": {
+    "yerler": [
+      "yonetim/src/drive.rs:821"
+    ]
+  },
+  "Başlangıç": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_school.rs:137"
+    ]
+  },
+  "Başlangıç:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:283"
+    ]
+  },
+  "Başlık": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_control.rs:54",
+      "yonetim/src/win_notify.rs:154"
+    ]
+  },
+  "Başlık:": {
+    "yerler": [
+      "yonetim/src/app.rs:533"
+    ]
+  },
+  "Bekleniyor…": {
+    "yerler": [
+      "yonetim/src/app.rs:828"
+    ]
+  },
+  "Beklenmeyen ekran görüntüsü biçimi.": {
+    "yerler": [
+      "istemci/src/platform.rs:115"
+    ]
+  },
+  "Beklenmeyen ekran görüntüsü boyutu.": {
+    "yerler": [
+      "istemci/src/platform.rs:39"
+    ]
+  },
+  "Beklenmeyen servis yanıtı": {
+    "yerler": [
+      "istemci/src/agent.rs:464",
+      "istemci/src/servis.rs:120"
+    ]
+  },
+  "Beklenmeyen yanıt": {
+    "yerler": [
+      "common/src/transfer.rs:118",
+      "common/src/transfer.rs:138"
+    ]
+  },
+  "Bekleyen Drive teklifi yok": {
+    "yerler": [
+      "istemci/src/servis.rs:555"
+    ]
+  },
+  "Bekleyen anahtar teklifi yok": {
+    "yerler": [
+      "istemci/src/servis.rs:495"
+    ]
+  },
+  "Bekliyor": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:485"
+    ]
+  },
+  "Bildirim başlığı:": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:65"
+    ]
+  },
+  "Bildirim başlığını yazın.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:116"
+    ]
+  },
+  "Bildirim eklendi. Kilidi açık bilgisayarlarda hemen, diğerlerinde kilit açılınca gösterilecek.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:137"
+    ]
+  },
+  "Bildirim ekranı boyutu:": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:75"
+    ]
+  },
+  "Bildirim içeriği": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:102"
+    ]
+  },
+  "Bildirim metnini aşağıdaki alana yazınız.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:103"
+    ]
+  },
+  "Bildirim penceresinde \"Okudum, onaylıyorum\" düğmesi çıkar; onaylar Mevcut Bildirimler sekmesinde görünür.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:85"
+    ]
+  },
+  "Bildirimin gösterileceği son tarih:": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:69"
+    ]
+  },
+  "Bildirimin sınıfa duyurulduğu ders öğretmeni tarafından onaylansın.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:84"
+    ]
+  },
+  "Bildirimler": {
+    "yerler": [
+      "yonetim/src/app.rs:164",
+      "yonetim/src/win_notify.rs:53"
+    ]
+  },
+  "Bilgisayar": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:166"
+    ]
+  },
+  "Bilgisayar açıldığında kilitli başlasın": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:191"
+    ]
+  },
+  "Bilgisayar kartlarında ekranlar birkaç saniyede bir yenilenir": {
+    "yerler": [
+      "yonetim/src/app.rs:365"
+    ]
+  },
+  "Bilgisayar kilitliyken medya sırayla tam ekran gösterilir. Öğrenci bir tuşa basınca veya tıklayınca kilit kartı (mobil kod alanı) açılır; 30 saniye işlem yapılmazsa gösteri sürer.": {
+    "yerler": [
+      "yonetim/src/media.rs:187"
+    ]
+  },
+  "Bilgisayar laboratuvarı kilit ve yönetim sistemi": {
+    "yerler": [
+      "yonetim/src/app.rs:696",
+      "istemci/src/transfer_ui.rs:175"
+    ]
+  },
+  "Bilgisayar saat": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:164"
+    ]
+  },
+  "Bilgisayar çevrimdışı.": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:179"
+    ]
+  },
+  "Bilgisayar, yönetime ilk bağlanana kadar kilitlenmez (kilidi açacak anahtar yoktur).": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:188"
+    ]
+  },
+  "Bilgisayar:": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:182"
+    ]
+  },
+  "Bilgisayar: {ad}": {
+    "yerler": [
+      "istemci/src/agent.rs:714"
+    ]
+  },
+  "Bilgisayarlar  ({online} çevrimiçi / {toplam})": {
+    "yerler": [
+      "yonetim/src/app.rs:315"
+    ]
+  },
+  "Bilgisayarlardaki servisler hesabı ve doğrudan eşitlenen dosyaları siler": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:425"
+    ]
+  },
+  "Bilgisayarı kilitle": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:127"
+    ]
+  },
+  "Bilgisayarın KilitX'te görünen adı:": {
+    "yerler": [
+      "yonetim/src/app.rs:596"
+    ]
+  },
+  "Bilgisayarın adı: {ad}": {
+    "yerler": [
+      "istemci/src/agent.rs:1275"
+    ]
+  },
+  "Bilinmeyen komut: {komut}  (yardim yazın)": {
+    "yerler": [
+      "yonetim/src/console.rs:140"
+    ]
+  },
+  "Bilinmeyen mobil anahtar (#{no})": {
+    "yerler": [
+      "istemci/src/servis.rs:395"
+    ]
+  },
+  "Bir güncelleme zaten sürüyor.": {
+    "yerler": [
+      "istemci/src/servis.rs:635"
+    ]
+  },
+  "Bitiş": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_notify.rs:154",
+      "yonetim/src/win_school.rs:137"
+    ]
+  },
+  "Bitiş saati başlangıçtan önce olan dersler var.": {
+    "yerler": [
+      "yonetim/src/win_school.rs:171"
+    ]
+  },
+  "Bitiş tarihi başlangıçtan önce olamaz.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:384"
+    ]
+  },
+  "Bitiş tarihi geçmişte olamaz.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:119"
+    ]
+  },
+  "Bitiş tarihi:": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:71"
+    ]
+  },
+  "Bitiş:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:289"
+    ]
+  },
+  "Boyut": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:471",
+      "yonetim/src/win_notify.rs:154"
+    ]
+  },
+  "Boş bırakılırsa bilgisayarın kendi adı kullanılır ({ad}).": {
+    "yerler": [
+      "yonetim/src/app.rs:604"
+    ]
+  },
+  "Boş bırakılırsa bilgisayarın kendi adı kullanılır.": {
+    "yerler": [
+      "yonetim/src/app.rs:606"
+    ]
+  },
+  "Bu bağlantı bir klasör değil.": {
+    "yerler": [
+      "common/src/gdrive.rs:210",
+      "yonetim/src/drive.rs:493"
+    ]
+  },
+  "Bu bilgisayar Wayland oturumunda çalışıyor; Wayland, programların ekran görüntüsü almasına izin vermediği için uzak masaüstü çalışmaz. X11'e geçmek için öğrenci bilgisayarında 'sudo sh LabKilit-Setup-<sürüm>-amd64.run --x11' çalıştırıp yeniden başlatın (ya da giriş ekranında X11 / Xorg oturumunu seçin).": {
+    "yerler": [
+      "istemci/src/platform.rs:32"
+    ]
+  },
+  "Bu bilgisayar henüz bir yönetim paneline bağlanmamış (panel anahtarı yok); uzaktan kaldırılamaz.": {
+    "yerler": [
+      "common/src/sign.rs:65"
+    ]
+  },
+  "Bu bilgisayar henüz yönetim paneline hiç bağlanmadı; dosya gönderilemez.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:237"
+    ]
+  },
+  "Bu bilgisayar için kilit açma anahtarı tanımlı değil, bu yüzden kilit ekranı devreye girmedi.\n\nYönetim panelinde Anahtarlar bölümünden bir mobil anahtar ya da USB anahtar oluşturun. Anahtar bu bilgisayara ulaşınca kilit kendiliğinden devreye girer.": {
+    "yerler": [
+      "istemci/src/agent.rs:826"
+    ]
+  },
+  "Bu bilgisayar kilitlensin mi?": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:132"
+    ]
+  },
+  "Bu bilgisayar kilitli": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:439"
+    ]
+  },
+  "Bu bilgisayarda 1.6 öncesi bir sürüm var: ekran yalnızca izlenebilir. Uzaktan kontrol için istemciyi güncelleyin.": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:172"
+    ]
+  },
+  "Bu bilgisayarda otomatik giriş yap": {
+    "yerler": [
+      "yonetim/src/win_login.rs:257"
+    ]
+  },
+  "Bu bilgisayarda panel açılırken şifre sorma": {
+    "yerler": [
+      "yonetim/src/win_login.rs:351"
+    ]
+  },
+  "Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.": {
+    "yerler": [
+      "istemci/src/servis.rs:864"
+    ]
+  },
+  "Bu bilgisayarda zaten {surum} sürümü var.": {
+    "yerler": [
+      "istemci/src/servis.rs:627"
+    ]
+  },
+  "Bu bilgisayarların KilitX servisi farklı bir kimlikle bağlandı; mobil kod anahtarları gönderilmedi. Bilgisayar yeniden kurulduysa onaylayın. Beklemediğiniz bir değişiklikse onaylamayın.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:30"
+    ]
+  },
+  "Bu bilgisayarı kilitler. Kilidi öğretmen açar.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:83"
+    ]
+  },
+  "Bu bilgisayarın IP adresi: {ip}": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:323"
+    ]
+  },
+  "Bu bilgisayarın adresi ({ip})": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:123"
+    ]
+  },
+  "Bu hesaptaki Drive klasör bağlantısı": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:459"
+    ]
+  },
+  "Bu işletim sistemi için kurulum yok.": {
+    "yerler": [
+      "yonetim/src/update.rs:233"
+    ]
+  },
+  "Bu işletim sistemi için otomatik güncelleme yok.": {
+    "yerler": [
+      "yonetim/src/update.rs:270"
+    ]
+  },
+  "Bu işletim sisteminde uzak masaüstü desteklenmiyor.": {
+    "yerler": [
+      "istemci/src/platform.rs:134"
+    ]
+  },
+  "Bu işletim sisteminde uzaktan kontrol desteklenmiyor.": {
+    "yerler": [
+      "istemci/src/input.rs:50"
+    ]
+  },
+  "Bu klasör zaten ekli.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:257"
+    ]
+  },
+  "Bu kod bu bilgisayarda zaten kullanıldı. Yeni kodu bekleyin.": {
+    "yerler": [
+      "istemci/src/servis.rs:362"
+    ]
+  },
+  "Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin.": {
+    "yerler": [
+      "yonetim/src/update.rs:530"
+    ]
+  },
+  "Bu platform için güncelleme yok": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:63"
+    ]
+  },
+  "Bu sürüm GitHub'da bulunamadı.": {
+    "yerler": [
+      "yonetim/src/update.rs:126"
+    ]
+  },
+  "Bu öğretmen zaten ekli.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:299"
+    ]
+  },
+  "Büyük dosya: {dosyalar}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.": {
+    "yerler": [
+      "yonetim/src/media.rs:261"
+    ]
+  },
+  "Cuma": {
+    "yerler": [
+      "common/src/util.rs:30"
+    ]
+  },
+  "Cumartesi": {
+    "yerler": [
+      "common/src/util.rs:31"
+    ]
+  },
+  "Ders": {
+    "yerler": [
+      "yonetim/src/win_school.rs:137"
+    ]
+  },
+  "Ders Zili ve Sayaç": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:196"
+    ]
+  },
+  "Ders başlangıcında da zil çalsın": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:198"
+    ]
+  },
+  "Ders bitiminde öğrenci bilgisayarlarında zil çalsın": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:197"
+    ]
+  },
+  "Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi": {
+    "yerler": [
+      "istemci/src/agent.rs:1418"
+    ]
+  },
+  "Ders bitti, bilgisayar kilitlendi": {
+    "yerler": [
+      "istemci/src/agent.rs:1415"
+    ]
+  },
+  "Ders durumu gösterilsin (kaçıncı ders / teneffüs)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:233"
+    ]
+  },
+  "Ders programı boş; son ders saati ders programından alınır.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:186"
+    ]
+  },
+  "Ders sayısı:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:110"
+    ]
+  },
+  "Ders süresi:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:106"
+    ]
+  },
+  "Ders yok": {
+    "yerler": [
+      "istemci/src/lesson_timer.rs:83"
+    ]
+  },
+  "Dersin bitimine": {
+    "yerler": [
+      "common/src/util.rs:186"
+    ]
+  },
+  "Dersler sona erdi": {
+    "yerler": [
+      "common/src/util.rs:131"
+    ]
+  },
+  "Desteklenmeyen renk derinliği: {n} bit": {
+    "yerler": [
+      "istemci/src/platform.rs:110"
+    ]
+  },
+  "Dil": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:123"
+    ]
+  },
+  "Disk Adı": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:471"
+    ]
+  },
+  "Diğer": {
+    "yerler": [
+      "common/src/release.rs:104",
+      "common/src/release.rs:117"
+    ]
+  },
+  "Dosya": {
+    "yerler": [
+      "yonetim/src/media.rs:296",
+      "yonetim/src/win_drive.rs:184"
+    ]
+  },
+  "Dosya Sistemi": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:471"
+    ]
+  },
+  "Dosya Transferi": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:217",
+      "yonetim/src/win_transfer.rs:33"
+    ]
+  },
+  "Dosya alma (öğrenci bilgisayarları)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:339"
+    ]
+  },
+  "Dosya alma servisi başlatılamadı (port {port}): {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:50"
+    ]
+  },
+  "Dosya alındı": {
+    "yerler": [
+      "istemci/src/agent.rs:866"
+    ]
+  },
+  "Dosya boyutu geçersiz (en fazla 25 MB)": {
+    "yerler": [
+      "common/src/bulut.rs:347"
+    ]
+  },
+  "Dosya bozuk ya da Excel dosyası değil.": {
+    "yerler": [
+      "yonetim/src/tablo.rs:110"
+    ]
+  },
+  "Dosya eklemek için \"Dosya Ekle\"ye basın veya dosyaları bu pencereye sürükleyin.": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:44"
+    ]
+  },
+  "Dosya gönderim sırasında kısaldı": {
+    "yerler": [
+      "common/src/transfer.rs:127",
+      "common/src/transfer.rs:239"
+    ]
+  },
+  "Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.": {
+    "yerler": [
+      "yonetim/src/media.rs:311"
+    ]
+  },
+  "Dosya okunamadı: {hata}": {
+    "yerler": [
+      "common/src/transfer.rs:102",
+      "yonetim/src/tablo.rs:20",
+      "yonetim/src/tablo.rs:24"
+    ]
+  },
+  "Dosya portu:": {
+    "yerler": [
+      "yonetim/src/app.rs:714",
+      "istemci/src/transfer_ui.rs:196"
+    ]
+  },
+  "Dosya seçin veya bu pencereye sürükleyip bırakın.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:276"
+    ]
+  },
+  "Dosya sunucuya indirilince Drive'dan sil": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:362"
+    ]
+  },
+  "Dosya transferlerini yetkilendirmek için kullanılan ortak gizli anahtar. Bilgisayarlara otomatik dağıtılır.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:344"
+    ]
+  },
+  "Dosya çok büyük": {
+    "yerler": [
+      "common/src/transfer.rs:74"
+    ]
+  },
+  "Dosya çok büyük (en fazla 20 MB).": {
+    "yerler": [
+      "yonetim/src/tablo.rs:22"
+    ]
+  },
+  "Dosyada öğretmen adı bulunamadı.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:320"
+    ]
+  },
+  "Dosyalar": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:272"
+    ]
+  },
+  "Dosyalar Drive'da çöp kutusuna taşınır (30 gün içinde geri alınabilir). Dosya bir öğretmene aitse çöpe atılamaz; sınıf klasöründen çıkarılır. Sunucudaki kopya öğrencilere gitmeye devam eder; kaldırmak için yukarıdaki \"yalnızca sunucuda\" listesini kullanın. Açıldığında klasörlerde zaten bulunan dosyalar da silinir.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:372"
+    ]
+  },
+  "Doğrulama listesi indirilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:279"
+    ]
+  },
+  "Doğrulama listesi okunamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:283"
+    ]
+  },
+  "Doğrulanıyor…": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:576",
+      "istemci/src/lock_ui.rs:599",
+      "istemci/src/lock_ui.rs:785"
+    ]
+  },
+  "Drive hesabı kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:574"
+    ]
+  },
+  "Drive klasör bağlantısı veya kimliği": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:244"
+    ]
+  },
+  "Drive klasörleri hazır ({n} yeni klasör). Öğretmen yetkileri güncellendi.": {
+    "yerler": [
+      "yonetim/src/drive.rs:881"
+    ]
+  },
+  "Drive klasörleri hazırlanıyor…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:175"
+    ]
+  },
+  "Drive klasörü: {klasor}": {
+    "yerler": [
+      "istemci/src/agent.rs:724"
+    ]
+  },
+  "Drive'da \"{kok}\" klasörü altında \"{hepsi}\" ve her grup için bir klasör oluşturulur. \"{hepsi}\" tüm bilgisayarlara, grup klasörleri yalnızca o gruptaki bilgisayarlara gider.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:167"
+    ]
+  },
+  "Drive'dan silinemedi ({hata1}); klasörden de çıkarılamadı ({hata2})": {
+    "yerler": [
+      "yonetim/src/drive.rs:414"
+    ]
+  },
+  "Durum": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_clientupdate.rs:170",
+      "yonetim/src/win_settings.rs:48"
+    ]
+  },
+  "Durum: {durum}": {
+    "yerler": [
+      "istemci/src/agent.rs:715"
+    ]
+  },
+  "Duyuru başlığı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:104"
+    ]
+  },
+  "Duyuru başlığı (listede ve kartın üstünde görünür):": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:278"
+    ]
+  },
+  "Duyuru başlığını yazın.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:381"
+    ]
+  },
+  "Duyuru eklendi ve bilgisayarlara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:440"
+    ]
+  },
+  "Duyuru güncellendi ve bilgisayarlara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:438"
+    ]
+  },
+  "Duyuru içeriği": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:319"
+    ]
+  },
+  "Duyuru içeriği boş.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:118"
+    ]
+  },
+  "Duyuru içeriği boş. “Görsel Editörde Düzenle” ile içerik ekleyin.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:392"
+    ]
+  },
+  "Duyurular": {
+    "yerler": [
+      "yonetim/src/app.rs:161",
+      "yonetim/src/win_announce.rs:146"
+    ]
+  },
+  "Duyurular gösterilsin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:234"
+    ]
+  },
+  "Dışa aktarılacak mobil anahtar yok.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:146"
+    ]
+  },
+  "Editör açık:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:332"
+    ]
+  },
+  "Editör başlatılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:257"
+    ]
+  },
+  "Ekim": {
+    "yerler": [
+      "common/src/util.rs:20"
+    ]
+  },
+  "Eklenemedi: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:303"
+    ]
+  },
+  "Eklenen öğretmenlere \"{kok}\" klasöründe düzenleyici yetkisi verilir ve Google e-posta gönderir. Öğretmen klasörü Drive'da \"Benimle paylaşılanlar\" altında görür.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:286"
+    ]
+  },
+  "Ekran bulunamadı.": {
+    "yerler": [
+      "istemci/src/platform.rs:82"
+    ]
+  },
+  "Ekran görüntüsü alınamadı: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:108"
+    ]
+  },
+  "Ekran görüntüsü alınamıyor": {
+    "yerler": [
+      "yonetim/src/app.rs:826"
+    ]
+  },
+  "Ekran görüntüsü istenemedi: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:106"
+    ]
+  },
+  "Ekran görüntüsü yakalanamadı: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:85"
+    ]
+  },
+  "Ekranlar listelenemedi: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:79"
+    ]
+  },
+  "En az {n} karakter": {
+    "yerler": [
+      "yonetim/src/win_login.rs:250"
+    ]
+  },
+  "Engellenen program kapatıldı: {programlar}": {
+    "yerler": [
+      "istemci/src/agent.rs:1498"
+    ]
+  },
+  "Engellenen program yok.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:271"
+    ]
+  },
+  "Engellenen programlar": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:255"
+    ]
+  },
+  "Eski Excel biçimi (.xls) okunamıyor. Dosyayı Excel'de \"Farklı Kaydet → Excel Çalışma Kitabı (.xlsx)\" ya da CSV olarak kaydedin.": {
+    "yerler": [
+      "yonetim/src/tablo.rs:30"
+    ]
+  },
+  "Evet": {
+    "yerler": [
+      "yonetim/src/win_control.rs:92"
+    ]
+  },
+  "Evet, kaldır": {
+    "yerler": [
+      "yonetim/src/app.rs:668"
+    ]
+  },
+  "Evet, {komut}": {
+    "yerler": [
+      "yonetim/src/app.rs:640"
+    ]
+  },
+  "Excel dosyası": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:151"
+    ]
+  },
+  "Excel dosyası kaydedilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:161"
+    ]
+  },
+  "Excel dosyasında çalışma sayfası bulunamadı.": {
+    "yerler": [
+      "yonetim/src/tablo.rs:213"
+    ]
+  },
+  "Excel dosyasındaki {dosya} okunamadı.": {
+    "yerler": [
+      "yonetim/src/tablo.rs:133"
+    ]
+  },
+  "Excel ya da CSV": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:313"
+    ]
+  },
+  "Eylül": {
+    "yerler": [
+      "common/src/util.rs:19"
+    ]
+  },
+  "Eşitleme açık": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:344"
+    ]
+  },
+  "Eşitleme başlatıldı.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:382"
+    ]
+  },
+  "Eşitleme durumu kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/drive_sync.rs:117"
+    ]
+  },
+  "Eşitleme kapalıyken öğrenci bilgisayarlarındaki Drive dosyaları kaldırılır.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:359"
+    ]
+  },
+  "Eşitlemeden çıkarır; Drive'daki klasör silinmez": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:196"
+    ]
+  },
+  "Eşitlenecek klasör:": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:458"
+    ]
+  },
+  "Faks:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:89"
+    ]
+  },
+  "Farklı bir hesapla giriş yapıldı ({gelen}). Lütfen {beklenen} hesabıyla giriş yapın.": {
+    "yerler": [
+      "yonetim/src/drive.rs:717"
+    ]
+  },
+  "Firebase erişimi reddetti": {
+    "yerler": [
+      "common/src/bulut.rs:592"
+    ]
+  },
+  "Firebase oturumu geçersiz": {
+    "yerler": [
+      "common/src/bulut.rs:593"
+    ]
+  },
+  "Gelen bağlantılar için güvenlik duvarında TCP {dosya_port}, {port} ve UDP {kesif_port} portlarına izin verilmelidir.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:342"
+    ]
+  },
+  "Gelen dosyalar:": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:199"
+    ]
+  },
+  "Geçerli bir Drive klasör bağlantısı girin.": {
+    "yerler": [
+      "yonetim/src/drive.rs:734",
+      "yonetim/src/win_drive.rs:255",
+      "yonetim/src/win_drive.rs:466"
+    ]
+  },
+  "Geçerli bir e-posta adresi girin.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:297"
+    ]
+  },
+  "Geçersiz dosya adı": {
+    "yerler": [
+      "common/src/bulut.rs:317"
+    ]
+  },
+  "Geçersiz istek.": {
+    "yerler": [
+      "yonetim/src/drive.rs:663"
+    ]
+  },
+  "Geçersiz kayıt türü": {
+    "yerler": [
+      "istemci/src/servis.rs:391"
+    ]
+  },
+  "Geçersiz yükleme": {
+    "yerler": [
+      "common/src/bulut.rs:350"
+    ]
+  },
+  "Giriş yap": {
+    "yerler": [
+      "yonetim/src/win_login.rs:309"
+    ]
+  },
+  "GitHub istek sınırı aşıldı, daha sonra tekrar deneyin.": {
+    "yerler": [
+      "yonetim/src/update.rs:125"
+    ]
+  },
+  "GitHub yanıtı okunamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:130"
+    ]
+  },
+  "GitHub yanıtı: {kod}": {
+    "yerler": [
+      "yonetim/src/update.rs:127"
+    ]
+  },
+  "GitHub'a bağlanılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:128"
+    ]
+  },
+  "GitHub'da v{surum} aranıyor…": {
+    "yerler": [
+      "yonetim/src/update.rs:177",
+      "yonetim/src/update.rs:245"
+    ]
+  },
+  "GitHub'da yeni sürüm denetleniyor…": {
+    "yerler": [
+      "yonetim/src/update.rs:495"
+    ]
+  },
+  "Gizli anahtar (Client secret):": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:109"
+    ]
+  },
+  "Google Cloud Console'u aç": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:101"
+    ]
+  },
+  "Google Cloud kurulumu (bir kez yapılır)": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:92"
+    ]
+  },
+  "Google Cloud projesinde Google Drive API etkin değil. Console'da Drive API'yi etkinleştirin.": {
+    "yerler": [
+      "yonetim/src/drive.rs:236"
+    ]
+  },
+  "Google Drive Paylaşımı": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:50"
+    ]
+  },
+  "Google erişim anahtarı vermedi.": {
+    "yerler": [
+      "common/src/gdrive.rs:185",
+      "yonetim/src/drive.rs:366"
+    ]
+  },
+  "Google girişi bekleniyor (tarayıcıyı kontrol edin)…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:150"
+    ]
+  },
+  "Google girişi reddedildi: {hata}": {
+    "yerler": [
+      "yonetim/src/drive.rs:658"
+    ]
+  },
+  "Google hatası ({kod}): {mesaj}": {
+    "yerler": [
+      "common/src/gdrive.rs:137",
+      "yonetim/src/drive.rs:238"
+    ]
+  },
+  "Google hesabı (e-posta):": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:115"
+    ]
+  },
+  "Google hesabı bağlı değil.": {
+    "yerler": [
+      "yonetim/src/drive.rs:352"
+    ]
+  },
+  "Google kalıcı yetki anahtarı (refresh token) vermedi.": {
+    "yerler": [
+      "yonetim/src/drive.rs:705"
+    ]
+  },
+  "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş). Drive penceresinden yeniden bağlanın.": {
+    "yerler": [
+      "yonetim/src/drive.rs:234"
+    ]
+  },
+  "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş); sınıf hesabını panelden yeniden bağlayın.": {
+    "yerler": [
+      "common/src/gdrive.rs:128"
+    ]
+  },
+  "Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol": {
+    "yerler": [
+      "yonetim/src/main.rs:89"
+    ]
+  },
+  "Grup": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:411"
+    ]
+  },
+  "Grup / sınıf:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:133"
+    ]
+  },
+  "Grup Ata": {
+    "yerler": [
+      "yonetim/src/app.rs:558"
+    ]
+  },
+  "Grup yok": {
+    "yerler": [
+      "yonetim/src/app.rs:850"
+    ]
+  },
+  "Grup:": {
+    "yerler": [
+      "yonetim/src/widgets.rs:119",
+      "yonetim/src/win_drive.rs:448",
+      "istemci/src/transfer_ui.rs:185"
+    ]
+  },
+  "Grup: {grup}": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:434",
+      "istemci/src/agent.rs:708",
+      "istemci/src/agent.rs:716"
+    ]
+  },
+  "Gruplar; duyuru, bildirim ve komut hedeflemede kullanılır. Bir bilgisayarı gruba atamak için kartına sağ tıklayın → Grup Ata.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:289"
+    ]
+  },
+  "Gönderen: {ad}": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:239"
+    ]
+  },
+  "Gönderildiği yer": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:184"
+    ]
+  },
+  "Gönderilecek dosyalar": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:41"
+    ]
+  },
+  "Gönderilecek dosyaları seçin": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:61"
+    ]
+  },
+  "Gönderiliyor: {dosya}": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:338"
+    ]
+  },
+  "Gönderiliyor…": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:95"
+    ]
+  },
+  "Gönderim hatası: {hata}": {
+    "yerler": [
+      "common/src/transfer.rs:130"
+    ]
+  },
+  "Görsel editör tarayıcıda açıldı. Orada “Kaydet”e basınca içerik buraya gelir.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:266"
+    ]
+  },
+  "Görsel editördeki içerik alındı. Yayınlamak için “Kaydet”e basın.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:142"
+    ]
+  },
+  "Görüntüye tıklayınca klavye de öğrenci bilgisayarına gider. Ctrl+Alt+Del uzaktan gönderilemez.": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:176"
+    ]
+  },
+  "Görünüm": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:227"
+    ]
+  },
+  "Göster": {
+    "yerler": [
+      "yonetim/src/media.rs:296",
+      "yonetim/src/win_drive.rs:112",
+      "yonetim/src/win_settings.rs:351"
+    ]
+  },
+  "Gösterilecek sınıflar: {siniflar}": {
+    "yerler": [
+      "yonetim/src/media.rs:201"
+    ]
+  },
+  "Gösterim süresi:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:294"
+    ]
+  },
+  "Gösterim sırası ({n} öğe)": {
+    "yerler": [
+      "yonetim/src/media.rs:284"
+    ]
+  },
+  "Güncel": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:57"
+    ]
+  },
+  "Güncelle": {
+    "yerler": [
+      "yonetim/src/app.rs:177"
+    ]
+  },
+  "Güncelleme": {
+    "yerler": [
+      "yonetim/src/update.rs:488"
+    ]
+  },
+  "Güncelleme zaten sürüyor.": {
+    "yerler": [
+      "istemci/src/agent.rs:572"
+    ]
+  },
+  "Güncellenebilir": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:191"
+    ]
+  },
+  "Günün son dersi bitince": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:174"
+    ]
+  },
+  "Günün son dersi bitti, bilgisayar kapatılıyor": {
+    "yerler": [
+      "istemci/src/agent.rs:1405"
+    ]
+  },
+  "Güvenlik denetimi başarısız (state).": {
+    "yerler": [
+      "yonetim/src/drive.rs:663"
+    ]
+  },
+  "Güvenlik duvarı kurallarını ekle": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:349"
+    ]
+  },
+  "Güç": {
+    "yerler": [
+      "yonetim/src/win_control.rs:73"
+    ]
+  },
+  "HATA: Port {port} açılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:67"
+    ]
+  },
+  "Hakkında": {
+    "yerler": [
+      "yonetim/src/app.rs:214",
+      "yonetim/src/app.rs:692",
+      "istemci/src/transfer_ui.rs:166"
+    ]
+  },
+  "Hatalı": {
+    "yerler": [
+      "yonetim/src/win_school.rs:148"
+    ]
+  },
+  "Hatalı veya süresi geçmiş kod!": {
+    "yerler": [
+      "istemci/src/servis.rs:365"
+    ]
+  },
+  "Haziran": {
+    "yerler": [
+      "common/src/util.rs:16"
+    ]
+  },
+  "Hazırlanıyor…": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:101",
+      "yonetim/src/win_setup.rs:272"
+    ]
+  },
+  "Hedef klasör:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:165"
+    ]
+  },
+  "Hedef:": {
+    "yerler": [
+      "yonetim/src/widgets.rs:115"
+    ]
+  },
+  "Henüz bağlı bilgisayar yok": {
+    "yerler": [
+      "yonetim/src/app.rs:377"
+    ]
+  },
+  "Henüz bildirim yok.": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:147"
+    ]
+  },
+  "Henüz duyuru yok.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:449"
+    ]
+  },
+  "Henüz grup yok. Ayarlar → Gruplar bölümünden ekleyebilir veya bilgisayarlara grup atayabilirsiniz.": {
+    "yerler": [
+      "yonetim/src/widgets.rs:151"
+    ]
+  },
+  "Henüz onay yok": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:167"
+    ]
+  },
+  "Henüz resim veya video eklenmedi.": {
+    "yerler": [
+      "yonetim/src/media.rs:287"
+    ]
+  },
+  "Henüz transfer yok.": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:85"
+    ]
+  },
+  "Hepsini Kilitle": {
+    "yerler": [
+      "yonetim/src/app.rs:181"
+    ]
+  },
+  "Hepsini Uyandır": {
+    "yerler": [
+      "yonetim/src/app.rs:189"
+    ]
+  },
+  "Her ders bitiminde (teneffüste) otomatik kilitlensin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:192"
+    ]
+  },
+  "Her mobil anahtarın QR kodu, altında öğretmenin adı yazan ayrı bir PNG; dosya adları öğretmen adlarıdır, aynı adlar numaralanır": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:703"
+    ]
+  },
+  "Her öğrenci bilgisayarında kur.bat dosyasına sağ tıklayıp \"Yönetici olarak çalıştır\" seçin.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:437"
+    ]
+  },
+  "Her öğrenci bilgisayarında: sudo sh kur.sh": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:440"
+    ]
+  },
+  "Her öğretmenin QR kodu, altında adı yazan ayrı bir resim; dosya adı öğretmenin adı": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:386"
+    ]
+  },
+  "Hesap": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:411"
+    ]
+  },
+  "Hiçbiri": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:350"
+    ]
+  },
+  "Hiçbiri seçilmezse duyuru tüm sınıflarda yayınlanır.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:313"
+    ]
+  },
+  "Hiçbiri seçilmezse tüm sınıflarda gösterilir.": {
+    "yerler": [
+      "yonetim/src/media.rs:208"
+    ]
+  },
+  "JPEG hatası: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:50"
+    ]
+  },
+  "Kaldırma başlatılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:719",
+      "istemci/src/servis.rs:893"
+    ]
+  },
+  "Kaldırma betiği yazılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:700",
+      "istemci/src/servis.rs:884"
+    ]
+  },
+  "Kaldırma komutu bu bilgisayarın yönetim panelince imzalanmamış; reddedildi.": {
+    "yerler": [
+      "common/src/sign.rs:72"
+    ]
+  },
+  "Kaldırma komutunun süresi geçmiş (bilgisayarların saatini kontrol edin).": {
+    "yerler": [
+      "common/src/sign.rs:69"
+    ]
+  },
+  "Kaldırmak için kaldir.bat dosyasını aynı şekilde çalıştırın.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:438"
+    ]
+  },
+  "Kaldırmak için: sudo sh kaldir.sh": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:441"
+    ]
+  },
+  "Kaldırılamadı: beklenmeyen servis yanıtı": {
+    "yerler": [
+      "istemci/src/agent.rs:1323"
+    ]
+  },
+  "Kaldırılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/agent.rs:1322"
+    ]
+  },
+  "Kapalı bilgisayarları Wake on LAN / WLAN ile açar": {
+    "yerler": [
+      "yonetim/src/app.rs:190",
+      "yonetim/src/app.rs:349"
+    ]
+  },
+  "Kapalıyken öğrenciler yalnızca öğretmen bilgisayarına dosya gönderebilir.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:219"
+    ]
+  },
+  "Kapat": {
+    "yerler": [
+      "common/src/models.rs:470"
+    ]
+  },
+  "Kapat (Esc)": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:491"
+    ]
+  },
+  "Kapatıldı: dosyalar Drive'da kalacak.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:369"
+    ]
+  },
+  "Kartlarda uyandırma: {durum}": {
+    "yerler": [
+      "yonetim/src/app.rs:877"
+    ]
+  },
+  "Kasım": {
+    "yerler": [
+      "common/src/util.rs:21"
+    ]
+  },
+  "Kaydedildi ve bilgisayarlara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_school.rs:181"
+    ]
+  },
+  "Kaydedildi ve tüm bilgisayarlara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:111"
+    ]
+  },
+  "Kaydedilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/state.rs:264",
+      "yonetim/src/win_keys.rs:280"
+    ]
+  },
+  "Kaydet": {
+    "yerler": [
+      "yonetim/src/app.rs:571",
+      "yonetim/src/app.rs:613"
+    ]
+  },
+  "Kaydet ve devam et": {
+    "yerler": [
+      "yonetim/src/win_login.rs:270"
+    ]
+  },
+  "Kayıt doğrulanamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:402"
+    ]
+  },
+  "Kayıtlı anahtar yok.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:651"
+    ]
+  },
+  "Kayıtlı mobil anahtar yok.\nKilit yönetim panelinden açılabilir.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:544"
+    ]
+  },
+  "Keşif servisi başlatılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:25"
+    ]
+  },
+  "Keşif:": {
+    "yerler": [
+      "yonetim/src/app.rs:717"
+    ]
+  },
+  "Kilidi açmak için alttaki “Kilidi Aç” düğmesine dokunun.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:449"
+    ]
+  },
+  "Kilidi açmak için öğretmen USB anahtarını bu bilgisayara takın.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:542"
+    ]
+  },
+  "Kilidi öğretmen açar: yönetim panelinden, telefondaki 5 haneli kodla veya USB anahtarla.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:133"
+    ]
+  },
+  "Kilit": {
+    "yerler": [
+      "yonetim/src/win_control.rs:41"
+    ]
+  },
+  "Kilit Ekranı Medyası": {
+    "yerler": [
+      "yonetim/src/media.rs:151"
+    ]
+  },
+  "Kilit anahtarı tanımlı değil": {
+    "yerler": [
+      "istemci/src/agent.rs:825"
+    ]
+  },
+  "Kilit açma anahtarlarını pakete ekle (ağ bağlantısı yokken de açılabilsin)": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:178"
+    ]
+  },
+  "Kilit açma anahtarı geldi, bilgisayar kilitlendi": {
+    "yerler": [
+      "istemci/src/agent.rs:186"
+    ]
+  },
+  "Kilit açma anahtarı tanımlı değil; açılışta kilitlenmedi": {
+    "yerler": [
+      "istemci/src/agent.rs:819"
+    ]
+  },
+  "Kilit açma kodu; telefondan istediği sınıfın kilidini açar / kilitler": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:567"
+    ]
+  },
+  "Kilit açık": {
+    "yerler": [
+      "istemci/src/agent.rs:703"
+    ]
+  },
+  "Kilit açıkken ekranın köşesinde dersin bitimine kalan süre gösterilsin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:201"
+    ]
+  },
+  "Kilit açıldı: {kim}": {
+    "yerler": [
+      "istemci/src/agent.rs:459",
+      "istemci/src/agent.rs:1248"
+    ]
+  },
+  "Kilit ekranı mesajı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:224"
+    ]
+  },
+  "Kilit ekranında duyurular bu sırayla, her biri kendi süresince gösterilir; medya (resim / video) varsa her medyadan sonra tüm duyurular döner.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:452"
+    ]
+  },
+  "Kilit ekranında gösterilecek resim veya videoları seçin": {
+    "yerler": [
+      "yonetim/src/media.rs:241"
+    ]
+  },
+  "Kilit ekranında tam ekran resim / video göster": {
+    "yerler": [
+      "yonetim/src/media.rs:180"
+    ]
+  },
+  "Kilit ekranında önizleme": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:161"
+    ]
+  },
+  "Kilit: {durum}": {
+    "yerler": [
+      "istemci/src/agent.rs:717"
+    ]
+  },
+  "KilitX - Ders Sayacı": {
+    "yerler": [
+      "istemci/src/lesson_timer.rs:41"
+    ]
+  },
+  "KilitX - Yönetim": {
+    "yerler": [
+      "yonetim/src/main.rs:74"
+    ]
+  },
+  "KilitX - Öğrenci bilgisayarı kurulum paketi": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:429"
+    ]
+  },
+  "KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:514"
+    ]
+  },
+  "KilitX Yönetim  v{surum}": {
+    "yerler": [
+      "yonetim/src/app.rs:695"
+    ]
+  },
+  "KilitX Yönetim — konsol modu": {
+    "yerler": [
+      "yonetim/src/console.rs:41"
+    ]
+  },
+  "KilitX bu bilgisayardan kaldırılıyor.": {
+    "yerler": [
+      "istemci/src/agent.rs:1321"
+    ]
+  },
+  "KilitX istemcisi zaten çalışıyor.": {
+    "yerler": [
+      "istemci/src/agent.rs:733"
+    ]
+  },
+  "KilitX istemcisi çalışmıyor. Önce lab-istemci programını başlatın.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:40"
+    ]
+  },
+  "KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı.": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:42"
+    ]
+  },
+  "KilitX servisi kurulamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:740"
+    ]
+  },
+  "KilitX servisi kuruldu ve başlatıldı.": {
+    "yerler": [
+      "istemci/src/servis.rs:738"
+    ]
+  },
+  "KilitX servisi çalışmıyor": {
+    "yerler": [
+      "yonetim/src/state.rs:464",
+      "yonetim/src/win_clientupdate.rs:61",
+      "istemci/src/servis.rs:97"
+    ]
+  },
+  "KilitX servisi: çalışmıyor": {
+    "yerler": [
+      "istemci/src/agent.rs:722"
+    ]
+  },
+  "KilitX servisi: çalışıyor": {
+    "yerler": [
+      "istemci/src/agent.rs:721"
+    ]
+  },
+  "KilitX servisi: çalışıyor ({n} mobil anahtar)": {
+    "yerler": [
+      "istemci/src/agent.rs:720"
+    ]
+  },
+  "KilitX {n} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; yeniden kurmak için kurulum paketi gerekir. Emin misiniz?": {
+    "yerler": [
+      "yonetim/src/app.rs:660"
+    ]
+  },
+  "KilitX İstemci": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:52"
+    ]
+  },
+  "KilitX İstemci\n\nKullanım:\n  lab-istemci                         arka plan ajanını başlatır\n  lab-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  lab-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  lab-istemci gonder [dosyalar...]    dosya gönderme penceresini açar\n  lab-istemci kur                     oturum açılışında otomatik başlat\n  lab-istemci kaldir                  otomatik başlatmayı kaldır\n  lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                      şifre LABKILIT_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
+    "yerler": [
+      "istemci/src/main.rs:31"
+    ]
+  },
+  "KilitX İstemci  v{surum}": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:174"
+    ]
+  },
+  "KilitX'i seçilen bilgisayarlardan kaldırır": {
+    "yerler": [
+      "yonetim/src/app.rs:354"
+    ]
+  },
+  "KilitX, Google Drive hesabınıza bağlandı. Bu pencereyi kapatıp KilitX Yönetim'e dönebilirsiniz.": {
+    "yerler": [
+      "yonetim/src/drive.rs:667"
+    ]
+  },
+  "KilitX: Bilgisayar 1 dakika içinde kapanacak.": {
+    "yerler": [
+      "istemci/src/platform.rs:178",
+      "istemci/src/platform.rs:180"
+    ]
+  },
+  "KilitX: Bu klasöre yüklediğiniz dosyalar laboratuvardaki öğrenci bilgisayarlarına otomatik gönderilir.": {
+    "yerler": [
+      "yonetim/src/drive.rs:575"
+    ]
+  },
+  "Kilitleme": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:190"
+    ]
+  },
+  "Kilitli": {
+    "yerler": [
+      "yonetim/src/app.rs:764",
+      "istemci/src/agent.rs:703"
+    ]
+  },
+  "Kilitliyken Görev Yöneticisi engellensin (Windows)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:194"
+    ]
+  },
+  "Kime?": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:243"
+    ]
+  },
+  "Kimlik anahtarı okunamadı: {hata}": {
+    "yerler": [
+      "common/src/sign.rs:103"
+    ]
+  },
+  "Kimlik anahtarı üretilemedi": {
+    "yerler": [
+      "common/src/sign.rs:99"
+    ]
+  },
+  "Kimlik kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:230"
+    ]
+  },
+  "Klasör": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:184",
+      "yonetim/src/win_drive.rs:411"
+    ]
+  },
+  "Klasör bu hesapla açılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/drive.rs:747"
+    ]
+  },
+  "Klasör ekleniyor…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:262"
+    ]
+  },
+  "Klasör eşitlemeden çıkarıldı.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:239"
+    ]
+  },
+  "Klasör oluşturulamadı.": {
+    "yerler": [
+      "yonetim/src/drive.rs:483"
+    ]
+  },
+  "Klasör: {klasor}": {
+    "yerler": [
+      "istemci/src/agent.rs:1003"
+    ]
+  },
+  "Klasörler hazır, ancak bazı yetkiler verilemedi: {hatalar}": {
+    "yerler": [
+      "yonetim/src/drive.rs:883"
+    ]
+  },
+  "Klavyeden de yazabilirsiniz: rakamlar, Geri (sil), Enter (onayla), Esc (kapat).": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:609"
+    ]
+  },
+  "Kod {n} haneli olmalı.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:289"
+    ]
+  },
+  "Komut bu panelin anahtarıyla imzalanır; bilgisayardaki KilitX servisi doğrulayıp kaldırır.": {
+    "yerler": [
+      "yonetim/src/app.rs:665"
+    ]
+  },
+  "Komut gönderildi": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:117"
+    ]
+  },
+  "Komut panoya kopyalandı.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:334"
+    ]
+  },
+  "Komut {n} bilgisayarda çalıştırıldı.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:68"
+    ]
+  },
+  "Komut, öğrenci bilgisayarında oturum açmış kullanıcı yetkisiyle çalışır.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:71"
+    ]
+  },
+  "Komutlar:\n  liste                         bilgisayarları listele\n  kilitle [hepsi|ad]            kilitle\n  ac [hepsi|ad]                 kilidi aç\n  zil [hepsi|ad]                zili şimdi çal\n  mesaj <metin>                 tüm çevrimiçi bilgisayarlara mesaj\n  dosya <yol>                   dosyayı tüm çevrimiçi bilgisayarlara gönder\n  calistir <komut>              tüm çevrimiçi bilgisayarlarda program aç\n  kapat|yenidenbaslat [hepsi|ad]\n  uyandir [hepsi|ad]            kapalı bilgisayarları Wake on LAN / WLAN ile aç\n  grup <ad> <grup>              bilgisayarı gruba ata\n  mobil <öğretmen>              mobil anahtar (5 haneli kod) oluştur\n  yonetici <ad>                 yönetici mobil anahtarı oluştur (telefondan yönetim)\n  anahtarlar                    kayıtlı anahtarlar\n  yardim | cikis": {
+    "yerler": [
+      "yonetim/src/console.rs:15"
+    ]
+  },
+  "Kontrol": {
+    "yerler": [
+      "yonetim/src/app.rs:204",
+      "yonetim/src/win_control.rs:30"
+    ]
+  },
+  "Kopyalanıyor ({sira}/{toplam}): {dosya}": {
+    "yerler": [
+      "yonetim/src/media.rs:228"
+    ]
+  },
+  "Kullanılan portlar (güvenlik duvarında izin verin)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:327"
+    ]
+  },
+  "Kullanım: lab-istemci anahtar-yukle <anahtarlar.lkp>": {
+    "yerler": [
+      "istemci/src/servis.rs:284"
+    ]
+  },
+  "Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:19"
+    ]
+  },
+  "Kurulu sürüm: v{surum}": {
+    "yerler": [
+      "yonetim/src/update.rs:489"
+    ]
+  },
+  "Kurulum": {
+    "yerler": [
+      "yonetim/src/app.rs:174",
+      "yonetim/src/win_setup.rs:89"
+    ]
+  },
+  "Kurulum başarısız: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:681"
+    ]
+  },
+  "Kurulum başlatılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:344"
+    ]
+  },
+  "Kurulum dosyası yok.": {
+    "yerler": [
+      "yonetim/src/update.rs:324"
+    ]
+  },
+  "Kurulum programı ({ad}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir).": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:159"
+    ]
+  },
+  "Kurulum programı başlatılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:854"
+    ]
+  },
+  "Kurulum programıyla çok sayıda bilgisayara soru sormadan kurulum yapılabilir (ör. ağ paylaşımından veya bir dağıtım aracıyla). Yukarıdaki adres ve grup seçimine göre komutlar. Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:293"
+    ]
+  },
+  "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {kod}).": {
+    "yerler": [
+      "yonetim/src/update.rs:349"
+    ]
+  },
+  "Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
+    "yerler": [
+      "yonetim/src/update.rs:523"
+    ]
+  },
+  "Kuruluyor… Panel birazdan kapanıp yeniden açılacak.": {
+    "yerler": [
+      "yonetim/src/update.rs:542"
+    ]
+  },
+  "Köprü kapalı.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:52"
+    ]
+  },
+  "Küçük (800x600)": {
+    "yerler": [
+      "common/src/models.rs:142"
+    ]
+  },
+  "KİLİTLİ": {
+    "yerler": [
+      "yonetim/src/console.rs:63"
+    ]
+  },
+  "LSA açılamadı: hata {kod}": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:126"
+    ]
+  },
+  "Laboratuvar anahtarı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:343"
+    ]
+  },
+  "Linux 32 bit": {
+    "yerler": [
+      "common/src/release.rs:114"
+    ]
+  },
+  "Linux 32 bit: Debian 12 ve sonrası": {
+    "yerler": [
+      "common/src/release.rs:102"
+    ]
+  },
+  "Linux 64 bit": {
+    "yerler": [
+      "common/src/release.rs:113"
+    ]
+  },
+  "Linux 64 bit: Ubuntu 24.04, Debian 13 ve sonrası": {
+    "yerler": [
+      "common/src/release.rs:101"
+    ]
+  },
+  "Linux'ta elle ekleyin: sudo ufw allow {dosya_port}/tcp; sudo ufw allow {port}/tcp; sudo ufw allow {kesif_port}/udp": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:472"
+    ]
+  },
+  "Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh LabKilit-Setup-*.run --otomatik-giris": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:34"
+    ]
+  },
+  "Linux'ta servis paketle gelir: systemctl enable --now lab-kilit-servis": {
+    "yerler": [
+      "istemci/src/servis.rs:746"
+    ]
+  },
+  "Linux'ta servis paketle kaldırılır.": {
+    "yerler": [
+      "istemci/src/servis.rs:753"
+    ]
+  },
+  "Linux'ta: sudo sh LabKilit-Setup-*.run --otomatik-giris-kaldir": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:49"
+    ]
+  },
+  "Listeden bir disk seçin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:525"
+    ]
+  },
+  "Listeden en az bir öğretmen seçin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:430"
+    ]
+  },
+  "Listeye eklenen programlar öğrenci bilgisayarlarında birkaç saniyede bir kontrol edilip kapatılır.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:256"
+    ]
+  },
+  "MAC adresi bilinmiyor (1.9+ istemciyle en az bir kez bağlanmalı): {liste}": {
+    "yerler": [
+      "yonetim/src/state.rs:89"
+    ]
+  },
+  "MIT lisansıyla dağıtılır.": {
+    "yerler": [
+      "yonetim/src/app.rs:699",
+      "istemci/src/transfer_ui.rs:178"
+    ]
+  },
+  "Mart": {
+    "yerler": [
+      "common/src/util.rs:13"
+    ]
+  },
+  "Mayıs": {
+    "yerler": [
+      "common/src/util.rs:15"
+    ]
+  },
+  "Medya": {
+    "yerler": [
+      "yonetim/src/app.rs:167"
+    ]
+  },
+  "Mesaj Gönder": {
+    "yerler": [
+      "yonetim/src/app.rs:531",
+      "yonetim/src/win_control.rs:53"
+    ]
+  },
+  "Mesaj metni": {
+    "yerler": [
+      "yonetim/src/win_control.rs:55"
+    ]
+  },
+  "Mesaj {n} bilgisayara gönderildi": {
+    "yerler": [
+      "yonetim/src/app.rs:540"
+    ]
+  },
+  "Mesaj {n} bilgisayara gönderildi.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:59"
+    ]
+  },
+  "Mesaj:": {
+    "yerler": [
+      "yonetim/src/app.rs:535"
+    ]
+  },
+  "Mevcut şifre yanlış.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:379"
+    ]
+  },
+  "Mevcut şifre:": {
+    "yerler": [
+      "yonetim/src/win_login.rs:365"
+    ]
+  },
+  "Mobil Anahtar Oluştur": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:613"
+    ]
+  },
+  "Mobil Anahtar QR Kodu": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:270"
+    ]
+  },
+  "Mobil anahtar oluşturuldu ({ogretmen}). Anahtarı öğretmenin telefonundaki uygulamaya girin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:643"
+    ]
+  },
+  "Mobil anahtar: {anahtar}  (telefondaki uygulamaya girin)": {
+    "yerler": [
+      "yonetim/src/console.rs:130"
+    ]
+  },
+  "Mobil anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:712"
+    ]
+  },
+  "Mobil bulut köprüsü açık": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:26"
+    ]
+  },
+  "Mobil kod (yönetici)": {
+    "yerler": [
+      "common/src/models.rs:322"
+    ]
+  },
+  "Mobil kod (öğretmen)": {
+    "yerler": [
+      "common/src/models.rs:323"
+    ]
+  },
+  "Nisan": {
+    "yerler": [
+      "common/src/util.rs:14"
+    ]
+  },
+  "Not: Alt klasörler eşitlenmez; dosyaları doğrudan sınıf klasörüne yükleyin. Google Dokümanlar/E-Tablolar/Slaytlar Office biçiminde (docx, xlsx, pptx) gönderilir.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:280"
+    ]
+  },
+  "Ocak": {
+    "yerler": [
+      "common/src/util.rs:11"
+    ]
+  },
+  "Okul Adı:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:84"
+    ]
+  },
+  "Okul Bilgileri": {
+    "yerler": [
+      "yonetim/src/app.rs:158",
+      "yonetim/src/win_school.rs:55"
+    ]
+  },
+  "Okul adı ve il/ilçe bilgisi öğrenci bilgisayarlarının kilit ekranında gösterilir.": {
+    "yerler": [
+      "yonetim/src/win_school.rs:98"
+    ]
+  },
+  "Okul bilgileri güncellendi": {
+    "yerler": [
+      "yonetim/src/win_school.rs:180"
+    ]
+  },
+  "Okul günü: {baslangic} - {bitis}": {
+    "yerler": [
+      "yonetim/src/win_school.rs:165"
+    ]
+  },
+  "Okulunuzun adı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:85"
+    ]
+  },
+  "Olay Günlüğü": {
+    "yerler": [
+      "yonetim/src/win_control.rs:104"
+    ]
+  },
+  "Oluştur": {
+    "yerler": [
+      "yonetim/src/win_school.rs:118"
+    ]
+  },
+  "Oluşturulan anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda.\nDosya anahtarların kendisini içerir; güvenli saklayın.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:396"
+    ]
+  },
+  "Oluşturulma": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:663"
+    ]
+  },
+  "Onay": {
+    "yerler": [
+      "yonetim/src/app.rs:636",
+      "yonetim/src/win_notify.rs:83",
+      "yonetim/src/win_notify.rs:154"
+    ]
+  },
+  "Onayla": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:37"
+    ]
+  },
+  "Orta (1024x768)": {
+    "yerler": [
+      "common/src/models.rs:143"
+    ]
+  },
+  "Otomatik (işletim sisteminin dili)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:125"
+    ]
+  },
+  "Otomatik Kapanma": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:147"
+    ]
+  },
+  "Otomatik başlatma eklendi: {sonuc}": {
+    "yerler": [
+      "istemci/src/platform.rs:290",
+      "istemci/src/platform.rs:302"
+    ]
+  },
+  "Otomatik başlatma kaldırıldı.": {
+    "yerler": [
+      "istemci/src/platform.rs:320"
+    ]
+  },
+  "Otomatik giriş": {
+    "yerler": [
+      "yonetim/src/win_login.rs:350"
+    ]
+  },
+  "Otomatik giriş ayarlanamadı: {hata}": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:27"
+    ]
+  },
+  "Otomatik giriş açıldı.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:355"
+    ]
+  },
+  "Otomatik giriş açıldı: Windows '{kullanici}' hesabıyla şifre sormadan açılır.": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:25"
+    ]
+  },
+  "Otomatik giriş kapatılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:44"
+    ]
+  },
+  "Otomatik giriş kapatıldı.": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:41"
+    ]
+  },
+  "Otomatik giriş kapatıldı; panel açılırken şifre sorulur.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:355"
+    ]
+  },
+  "Otomatik oluştur": {
+    "yerler": [
+      "yonetim/src/win_school.rs:102"
+    ]
+  },
+  "Oturumu Kapat": {
+    "yerler": [
+      "common/src/models.rs:472"
+    ]
+  },
+  "PNG hatası: {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:62",
+      "istemci/src/platform.rs:63"
+    ]
+  },
+  "PNG resmi": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:277"
+    ]
+  },
+  "Paket oluşturulamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:225",
+      "yonetim/src/win_setup.rs:265"
+    ]
+  },
+  "Paket oluşturuldu: {klasor}": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:220",
+      "yonetim/src/win_setup.rs:262"
+    ]
+  },
+  "Paket yazılıyor…": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:283"
+    ]
+  },
+  "Paket yöneticisi çalıştırılamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:677"
+    ]
+  },
+  "Paketin oluşturulacağı klasör": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:171"
+    ]
+  },
+  "Paketler kurulamadı (yetki verilmemiş olabilir). {elle}": {
+    "yerler": [
+      "yonetim/src/update.rs:367"
+    ]
+  },
+  "Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
+    "yerler": [
+      "yonetim/src/update.rs:526"
+    ]
+  },
+  "Panel anahtarı kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:246"
+    ]
+  },
+  "Panel açılırken şifre sorulmaz; bilgisayarınızın oturumunu kilitli tutun.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:260"
+    ]
+  },
+  "Panel açılışında güncellemeleri denetle": {
+    "yerler": [
+      "yonetim/src/update.rs:559"
+    ]
+  },
+  "Panel her açılışta bu şifreyi sorar. Daha sonra Ayarlar'daki Panel sekmesinden değiştirebilirsiniz.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:243"
+    ]
+  },
+  "Panel ve öğrenci bilgisayarlarının (kilit ekranı, bildirimler) arayüz dili. Seçince hemen uygulanır.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:143"
+    ]
+  },
+  "Pardus 23 / Debian 12 (64 bit)": {
+    "yerler": [
+      "common/src/release.rs:103"
+    ]
+  },
+  "Pazar": {
+    "yerler": [
+      "common/src/util.rs:32"
+    ]
+  },
+  "Pazartesi": {
+    "yerler": [
+      "common/src/util.rs:26"
+    ]
+  },
+  "Perşembe": {
+    "yerler": [
+      "common/src/util.rs:29"
+    ]
+  },
+  "Platform": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:168"
+    ]
+  },
+  "PlaySound başarısız (ses aygıtı yok olabilir)": {
+    "yerler": [
+      "common/src/bell.rs:85"
+    ]
+  },
+  "Port {port} açılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:66"
+    ]
+  },
+  "PowerShell çalıştırılamadı": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:158"
+    ]
+  },
+  "PowerShell çalıştırılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:342",
+      "yonetim/src/win_setup.rs:468"
+    ]
+  },
+  "Program / Web Sayfası Aç": {
+    "yerler": [
+      "yonetim/src/win_control.rs:63"
+    ]
+  },
+  "Program klasörü bulunamadı": {
+    "yerler": [
+      "istemci/src/servis.rs:861"
+    ]
+  },
+  "Programı kaldır": {
+    "yerler": [
+      "yonetim/src/app.rs:659"
+    ]
+  },
+  "Projenin adı \"Lab Kilit\" iken \"KilitX\" olarak değiştirildi. Amaç, uygulamayı daha global ve geniş kullanıma uygun hâle getirmektir.": {
+    "yerler": [
+      "yonetim/src/app.rs:703"
+    ]
+  },
+  "QR bağlantısı: {baglanti}": {
+    "yerler": [
+      "yonetim/src/console.rs:131"
+    ]
+  },
+  "QR kod kaydedildi: {dosya}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:279"
+    ]
+  },
+  "QR kod oluşturulamadı.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:262"
+    ]
+  },
+  "QR kodlarını kaydet": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:120"
+    ]
+  },
+  "QR kodu kaydet": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:277"
+    ]
+  },
+  "Rastgele sayı üretilemedi": {
+    "yerler": [
+      "common/src/protocol.rs:255"
+    ]
+  },
+  "Resim": {
+    "yerler": [
+      "common/src/models.rs:394"
+    ]
+  },
+  "Resim / video ekle": {
+    "yerler": [
+      "yonetim/src/media.rs:198"
+    ]
+  },
+  "Resim süresi:": {
+    "yerler": [
+      "yonetim/src/media.rs:211"
+    ]
+  },
+  "Resim ve video": {
+    "yerler": [
+      "yonetim/src/media.rs:243"
+    ]
+  },
+  "Resim: PNG, JPG, GIF (hareketli), BMP, WEBP. Video: MP4, WEBM, MKV, AVI, MOV, WMV, MPG. Videolar sessiz ve sonuna kadar oynatılır; öğrenci bilgisayarında ffmpeg gerekir (Windows kurulumunda gelir, Debian/Pardus paketiyle birlikte kurulur).": {
+    "yerler": [
+      "yonetim/src/media.rs:231"
+    ]
+  },
+  "Rust + egui ile yazılmıştır.": {
+    "yerler": [
+      "yonetim/src/app.rs:697",
+      "istemci/src/transfer_ui.rs:176"
+    ]
+  },
+  "Saat ve tarih gösterilsin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:232"
+    ]
+  },
+  "Saatler, ana penceredeki ders programından alınır. Kilit ekranında da kalan süre gösterilir.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:203"
+    ]
+  },
+  "Sabit": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:485"
+    ]
+  },
+  "Sabitlenmiş panel anahtarı yok.": {
+    "yerler": [
+      "istemci/src/servis.rs:332"
+    ]
+  },
+  "Salı": {
+    "yerler": [
+      "common/src/util.rs:27"
+    ]
+  },
+  "Servis": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:169"
+    ]
+  },
+  "Servis bağlantısı koptu: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:116"
+    ]
+  },
+  "Servis klasörünün izinleri ayarlanamadı": {
+    "yerler": [
+      "istemci/src/servis.rs:210"
+    ]
+  },
+  "Servis teklifinin imzası geçersiz": {
+    "yerler": [
+      "common/src/sign.rs:148"
+    ]
+  },
+  "Servis yanıt vermedi: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:106"
+    ]
+  },
+  "Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)": {
+    "yerler": [
+      "common/src/bell.rs:97"
+    ]
+  },
+  "Seç": {
+    "yerler": [
+      "yonetim/src/app.rs:562"
+    ]
+  },
+  "Seçilen USB belleğin köküne \"{dosya}\" dosyası yazılır. Bu USB takıldığında kilitli bilgisayarların kilidi açılır.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:500"
+    ]
+  },
+  "Seçilen öğrenci bilgisayarları bu yönetim panelinin sürümüne (v{surum}) güncellenir. Dosyalar GitHub'dan bir kez indirilir, resmi imzayla doğrulanır ve yerel ağdan dağıtılır.": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:145"
+    ]
+  },
+  "Seçili bilgisayarlar ({n})": {
+    "yerler": [
+      "yonetim/src/widgets.rs:116"
+    ]
+  },
+  "Seçtiğiniz klasöre, seçilen işletim sistemine uygun istemci kurulumu, ayar dosyası ve kurulum betiği içeren bir paket oluşturur. Paketi USB belleğe kopyalayıp her öğrenci bilgisayarında çalıştırın (Windows: kur.bat, yönetici olarak; Linux: sudo sh kur.sh).": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:102"
+    ]
+  },
+  "Seç…": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:151",
+      "yonetim/src/win_setup.rs:170"
+    ]
+  },
+  "Sil": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:147"
+    ]
+  },
+  "Silinemedi (yönetici yetkisi gerekir): {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:334"
+    ]
+  },
+  "Son ders {saat}'da bitiyor (ders programından). Bilgisayarlar bunu yönetim bağlantısı olmadan da uygular.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:182"
+    ]
+  },
+  "Son değişiklik: {degisiklik}": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:62"
+    ]
+  },
+  "Son eşitlemede hata:\n{hata}": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:390"
+    ]
+  },
+  "Son kontrol: {zaman}": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:388"
+    ]
+  },
+  "Sunucu Adresi": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:321"
+    ]
+  },
+  "Sunucu adresini yazın veya otomatik bulmayı seçin.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:238"
+    ]
+  },
+  "Sunucu bağlantısı yok": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:776"
+    ]
+  },
+  "Sunucu bağlantısı yok.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:253"
+    ]
+  },
+  "Sunucu keşfi (yönetim bilgisayarı)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:333"
+    ]
+  },
+  "Sunucu {port} portunda dinliyor": {
+    "yerler": [
+      "yonetim/src/net.rs:55"
+    ]
+  },
+  "Sunucu: {adres}": {
+    "yerler": [
+      "yonetim/src/app.rs:242"
+    ]
+  },
+  "Sunucu: {sunucu}": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:433"
+    ]
+  },
+  "Sunucudan ve öğrenci bilgisayarlarından kaldırır (Drive'da zaten yok)": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:219"
+    ]
+  },
+  "Sunucudan yanıt alınamadı. Tekrar deneyin.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:640"
+    ]
+  },
+  "Sunucuya bağlı": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:776"
+    ]
+  },
+  "Süre": {
+    "yerler": [
+      "yonetim/src/media.rs:296",
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_school.rs:137"
+    ]
+  },
+  "Süre doldu: tarayıcıda 5 dakika içinde giriş yapılmadı.": {
+    "yerler": [
+      "yonetim/src/drive.rs:634"
+    ]
+  },
+  "Süresi dolanları temizle": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:500"
+    ]
+  },
+  "Süresi doldu": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:483"
+    ]
+  },
+  "Sürücü": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:471"
+    ]
+  },
+  "Sürüm": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:167"
+    ]
+  },
+  "Sürüm: {surum}": {
+    "yerler": [
+      "istemci/src/agent.rs:713"
+    ]
+  },
+  "Sürümde {dosya} dosyası yok.": {
+    "yerler": [
+      "yonetim/src/update.rs:202",
+      "yonetim/src/update.rs:272"
+    ]
+  },
+  "Sınıf hesabı bağlanıyor (tarayıcıda giriş yapın)…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:470"
+    ]
+  },
+  "Sınıf hesabı eklemek için önce Ayarlar → Gruplar bölümünden grup oluşturun.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:441"
+    ]
+  },
+  "Sınıf seçimi": {
+    "yerler": [
+      "yonetim/src/media.rs:202",
+      "yonetim/src/win_announce.rs:306",
+      "yonetim/src/win_notify.rs:88",
+      "yonetim/src/win_notify.rs:93"
+    ]
+  },
+  "Sınıflar": {
+    "yerler": [
+      "yonetim/src/media.rs:296",
+      "yonetim/src/win_announce.rs:461",
+      "yonetim/src/win_notify.rs:154"
+    ]
+  },
+  "Sınıflar / Gruplar": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:288"
+    ]
+  },
+  "Sınıflar:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:301"
+    ]
+  },
+  "Sınıfın Google hesabı:": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:455"
+    ]
+  },
+  "Sıra": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:461"
+    ]
+  },
+  "Sığmayan uzun içerikte süre, kaydırma bitene kadar uzar.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:297"
+    ]
+  },
+  "TCP {sunucu} (öğretmen), {istemci} (istemci)": {
+    "yerler": [
+      "yonetim/src/app.rs:715"
+    ]
+  },
+  "Takılı USB bellek bulunamadı. USB belleği takıp \"Yenile\"ye basın.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:489"
+    ]
+  },
+  "Tam ekran": {
+    "yerler": [
+      "common/src/models.rs:144"
+    ]
+  },
+  "Tamam": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:819",
+      "istemci/src/popup.rs:75"
+    ]
+  },
+  "Tamamlananları temizle": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:103"
+    ]
+  },
+  "Tarayıcı açılmadıysa:": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:129"
+    ]
+  },
+  "Tarayıcıda Google girişi açılır; bu hesapla giriş yapıp izin verin.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:125"
+    ]
+  },
+  "Tarayıcıda biçimli duyuru editörünü açar (başlık, renk, tablo, görsel…).": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:322"
+    ]
+  },
+  "Tarayıcıda sınıfın hesabıyla giriş yapıp izin verin. Bu hesabın OAuth izin ekranındaki test kullanıcılarına eklenmesi ya da uygulamanın \"Üretimde\" olması gerekir.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:475"
+    ]
+  },
+  "Tarayıcıda yeniden aç": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:333"
+    ]
+  },
+  "Telefon:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:88"
+    ]
+  },
+  "Telefondan gelen ve bu oturumda işlenen değişiklik: {n}": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:60"
+    ]
+  },
+  "Telefondan kilit açma ve yönetim": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:24"
+    ]
+  },
+  "Telefonlara anahtar ekleme": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:66"
+    ]
+  },
+  "Temizle": {
+    "yerler": [
+      "yonetim/src/win_school.rs:69",
+      "yonetim/src/win_transfer.rs:69",
+      "istemci/src/lock_ui.rs:146"
+    ]
+  },
+  "Temizle / Vazgeç": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:372"
+    ]
+  },
+  "Temmuz": {
+    "yerler": [
+      "common/src/util.rs:17"
+    ]
+  },
+  "Teneffüs": {
+    "yerler": [
+      "common/src/util.rs:191"
+    ]
+  },
+  "Teneffüs — {no}. ders {saat} saatinde başlayacak": {
+    "yerler": [
+      "common/src/util.rs:128"
+    ]
+  },
+  "Teneffüs:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:108"
+    ]
+  },
+  "Terminalde elle kurabilirsiniz: {komut}": {
+    "yerler": [
+      "yonetim/src/update.rs:357"
+    ]
+  },
+  "Transfer": {
+    "yerler": [
+      "yonetim/src/app.rs:207"
+    ]
+  },
+  "Transfer yarıda kesildi": {
+    "yerler": [
+      "common/src/transfer.rs:87",
+      "common/src/transfer.rs:271"
+    ]
+  },
+  "Transferler": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:83"
+    ]
+  },
+  "Tüm bilgisayarlar": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:190",
+      "yonetim/src/win_drive.rs:246",
+      "yonetim/src/win_drive.rs:248"
+    ]
+  },
+  "Tüm bilgisayarlar zaten açık": {
+    "yerler": [
+      "yonetim/src/app.rs:197"
+    ]
+  },
+  "Tüm diskleri göster": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:507"
+    ]
+  },
+  "Tüm gruplar.": {
+    "yerler": [
+      "yonetim/src/app.rs:253",
+      "yonetim/src/app.rs:255"
+    ]
+  },
+  "Tüm sınıflar": {
+    "yerler": [
+      "yonetim/src/widgets.rs:170"
+    ]
+  },
+  "Tüm çevrimiçi bilgisayarlar": {
+    "yerler": [
+      "yonetim/src/widgets.rs:117"
+    ]
+  },
+  "Tümünü seç": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:347"
+    ]
+  },
+  "Tür": {
+    "yerler": [
+      "yonetim/src/media.rs:296",
+      "yonetim/src/win_keys.rs:471",
+      "yonetim/src/win_keys.rs:663"
+    ]
+  },
+  "USB anahtar": {
+    "yerler": [
+      "istemci/src/agent.rs:175"
+    ]
+  },
+  "USB anahtar ile açıldı: {ogretmen}": {
+    "yerler": [
+      "istemci/src/agent.rs:1484"
+    ]
+  },
+  "USB anahtar oluşturuldu ve tüm bilgisayarlara gönderildi ({ogretmen}).": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:555"
+    ]
+  },
+  "USB anahtar çıkarıldı, bilgisayar kilitlendi": {
+    "yerler": [
+      "istemci/src/agent.rs:1488"
+    ]
+  },
+  "USB anahtarla açılan bilgisayar, USB çıkarılınca tekrar kilitlensin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:193"
+    ]
+  },
+  "Uyandırma: MAC adresi bilinmiyor": {
+    "yerler": [
+      "yonetim/src/app.rs:871"
+    ]
+  },
+  "Uyandırma: {mac}": {
+    "yerler": [
+      "yonetim/src/app.rs:874"
+    ]
+  },
+  "Uygulamadaki kod ile buradaki kodun aynı olduğunu kontrol edin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:602"
+    ]
+  },
+  "Uzak Masaüstü": {
+    "yerler": [
+      "yonetim/src/win_control.rs:81"
+    ]
+  },
+  "Uzak Masaüstü — {ad}": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:150"
+    ]
+  },
+  "Uzak masaüstü izleme başladı ({fps} FPS)": {
+    "yerler": [
+      "istemci/src/agent.rs:1286"
+    ]
+  },
+  "Uzak masaüstü izleme durduruldu": {
+    "yerler": [
+      "istemci/src/agent.rs:1295"
+    ]
+  },
+  "Uzak masaüstü için listeden tek bir çevrimiçi bilgisayar seçin.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:86"
+    ]
+  },
+  "Uzaktan güncelleme için öğrenci bilgisayarında 1.6.0 veya sonrası (KilitX servisiyle) kurulu olmalıdır. Daha eski bilgisayarlara yeni sürümü bir kez elle kurun. Önce paneli güncelleyin: istemciler panelden yeni olamaz.": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:150"
+    ]
+  },
+  "Var olan bir Drive klasörünü ekle:": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:242"
+    ]
+  },
+  "Varsayılan": {
+    "yerler": [
+      "yonetim/src/win_school.rs:128",
+      "yonetim/src/win_settings.rs:113"
+    ]
+  },
+  "Varsayılan değerler yüklendi (kaydetmeyi unutmayın).": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:115"
+    ]
+  },
+  "Vazgeç": {
+    "yerler": [
+      "yonetim/src/app.rs:543",
+      "yonetim/src/app.rs:580",
+      "yonetim/src/app.rs:619",
+      "yonetim/src/app.rs:645",
+      "yonetim/src/app.rs:678",
+      "yonetim/src/win_control.rs:97",
+      "istemci/src/transfer_ui.rs:153"
+    ]
+  },
+  "Veri dosyası:": {
+    "yerler": [
+      "yonetim/src/app.rs:720"
+    ]
+  },
+  "Veri dosyası: {dosya}": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:361"
+    ]
+  },
+  "Video": {
+    "yerler": [
+      "common/src/models.rs:395"
+    ]
+  },
+  "Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.": {
+    "yerler": [
+      "yonetim/src/app.rs:698",
+      "istemci/src/transfer_ui.rs:177"
+    ]
+  },
+  "Wayland oturumunda uzaktan kontrol yapılamaz; öğrenci bilgisayarını X11 oturumuna geçirin.": {
+    "yerler": [
+      "istemci/src/input.rs:45"
+    ]
+  },
+  "Windows (32 bit)": {
+    "yerler": [
+      "common/src/release.rs:100"
+    ]
+  },
+  "Windows (64 bit)": {
+    "yerler": [
+      "common/src/release.rs:99"
+    ]
+  },
+  "Windows 32 bit": {
+    "yerler": [
+      "common/src/release.rs:112"
+    ]
+  },
+  "Windows 64 bit": {
+    "yerler": [
+      "common/src/release.rs:111"
+    ]
+  },
+  "Windows'ta yönetici onayı (UAC) penceresi açılır. LabKilit-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:356"
+    ]
+  },
+  "X11 ekranı bulunamadı.": {
+    "yerler": [
+      "istemci/src/platform.rs:102"
+    ]
+  },
+  "X11 ekranına bağlanılamadı (DISPLAY ayarlı mı?): {hata}": {
+    "yerler": [
+      "istemci/src/platform.rs:100"
+    ]
+  },
+  "Yalnızca dosya gönderilebilir (klasör değil).": {
+    "yerler": [
+      "common/src/transfer.rs:104"
+    ]
+  },
+  "Yayın tarihleri:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:281"
+    ]
+  },
+  "Yayında": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:481"
+    ]
+  },
+  "Yayınlanacak sınıflar: {siniflar}": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:91"
+    ]
+  },
+  "Yeni anahtar üret": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:352"
+    ]
+  },
+  "Yeni eklenen gruplar için de klasör açar": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:174"
+    ]
+  },
+  "Yeni laboratuvar anahtarı üretildi ve dağıtıldı.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:357"
+    ]
+  },
+  "Yeni şifre (tekrar):": {
+    "yerler": [
+      "yonetim/src/win_login.rs:372"
+    ]
+  },
+  "Yeni şifre:": {
+    "yerler": [
+      "yonetim/src/win_login.rs:369"
+    ]
+  },
+  "Yeniden Başlat": {
+    "yerler": [
+      "common/src/models.rs:471"
+    ]
+  },
+  "Yenile": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:512"
+    ]
+  },
+  "Yerel port açılamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/drive.rs:612"
+    ]
+  },
+  "Yetki kaldırılıyor…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:325"
+    ]
+  },
+  "Yetki veriliyor…": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:304"
+    ]
+  },
+  "Yetkilendirme iptal edildi. Bu pencereyi kapatabilirsiniz.": {
+    "yerler": [
+      "yonetim/src/drive.rs:659"
+    ]
+  },
+  "Yoksay": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:50"
+    ]
+  },
+  "Yukarı": {
+    "yerler": [
+      "yonetim/src/media.rs:331"
+    ]
+  },
+  "Yukarı taşı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:467"
+    ]
+  },
+  "Yönetici": {
+    "yerler": [
+      "istemci/src/agent.rs:1243"
+    ]
+  },
+  "Yönetici anahtarlarını da ekle": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:720"
+    ]
+  },
+  "Yönetici onayı istendi; onaylandıysa kurallar eklendi.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:351"
+    ]
+  },
+  "Yönetici şifresi": {
+    "yerler": [
+      "yonetim/src/win_login.rs:295"
+    ]
+  },
+  "Yönetici şifresi belirleyin": {
+    "yerler": [
+      "yonetim/src/win_login.rs:241"
+    ]
+  },
+  "Yönetim Paneli": {
+    "yerler": [
+      "yonetim/src/win_login.rs:216"
+    ]
+  },
+  "Yönetim bağlantısı yok ve bu bilgisayarda çevrimdışı mobil kod anahtarı yok.": {
+    "yerler": [
+      "istemci/src/agent.rs:441"
+    ]
+  },
+  "Yönetim bağlantısı yok: kod bu bilgisayarda doğrulanır.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:611"
+    ]
+  },
+  "Yönetim bilgisayarı:": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:188"
+    ]
+  },
+  "Yönetim bilgisayarının adresi:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:120"
+    ]
+  },
+  "Yönetim paneli anahtarı kaydedildi.": {
+    "yerler": [
+      "istemci/src/servis.rs:297"
+    ]
+  },
+  "Yönetim paneli anahtarı kaydedildi. {mobil} mobil, {usb} USB anahtar kaydedildi; bilgisayar yönetime bağlanmadan da açılabilir.": {
+    "yerler": [
+      "istemci/src/servis.rs:304"
+    ]
+  },
+  "Yönetim paneli anahtarı silindi; bir sonraki bağlantıda yeniden sabitlenir.": {
+    "yerler": [
+      "istemci/src/servis.rs:330"
+    ]
+  },
+  "Yönetim paneli anahtarı yok; anahtar listesi doğrulanamaz": {
+    "yerler": [
+      "istemci/src/servis.rs:372"
+    ]
+  },
+  "Yönetim paneli başka bir IP grubunda bulundu: {ip}": {
+    "yerler": [
+      "istemci/src/agent.rs:1084"
+    ]
+  },
+  "Yönetim paneli şifresi belirlendi": {
+    "yerler": [
+      "yonetim/src/win_login.rs:278"
+    ]
+  },
+  "Yönetim paneli şifresi değiştirildi": {
+    "yerler": [
+      "yonetim/src/win_login.rs:386"
+    ]
+  },
+  "Yönetim paneli şifresi silindi. Panel bir sonraki açılışta yeni şifre belirlemenizi ister.": {
+    "yerler": [
+      "yonetim/src/main.rs:53"
+    ]
+  },
+  "Yönetim paneline bağlantı yok; kilitlenmedi.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:148"
+    ]
+  },
+  "Yönetim paneline bağlı değilken kilitlenemez: kilidi açacak bir yol (panel, mobil kod veya USB anahtar) yok.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:85"
+    ]
+  },
+  "Yönetime bağlı ({ip})": {
+    "yerler": [
+      "istemci/src/agent.rs:699"
+    ]
+  },
+  "Yönetime bağlı değil": {
+    "yerler": [
+      "istemci/src/agent.rs:700"
+    ]
+  },
+  "ZIP dosyası": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:122"
+    ]
+  },
+  "ZIP kaydedilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:139"
+    ]
+  },
+  "ZIP'e eklenecek mobil anahtar yok.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:117"
+    ]
+  },
+  "Zamanlanmış kapanma başlatıldı": {
+    "yerler": [
+      "istemci/src/agent.rs:1397"
+    ]
+  },
+  "Zamanlanmış kapanmada öğrencilere 1 dakika önceden uyarı gösterilir.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:188"
+    ]
+  },
+  "Zil {n} bilgisayarda çalındı.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:213"
+    ]
+  },
+  "adres çözümlenemedi: {adres}": {
+    "yerler": [
+      "common/src/net.rs:40"
+    ]
+  },
+  "anahtar değişikliği (panel açılınca uygulanır)": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:234"
+    ]
+  },
+  "anahtar geçersiz ya da zaten var": {
+    "yerler": [
+      "yonetim/src/bulut.rs:528"
+    ]
+  },
+  "anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış": {
+    "yerler": [
+      "common/src/bulut.rs:206"
+    ]
+  },
+  "anahtar numarası olmayan işlem atlandı": {
+    "yerler": [
+      "yonetim/src/bulut.rs:413"
+    ]
+  },
+  "anahtar silindi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:548"
+    ]
+  },
+  "anahtarı var": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:368"
+    ]
+  },
+  "ayarlar güncellendi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:465",
+      "istemci/src/agent/bulut.rs:225"
+    ]
+  },
+  "açık": {
+    "yerler": [
+      "yonetim/src/console.rs:63"
+    ]
+  },
+  "açık ({kartlar})": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:207"
+    ]
+  },
+  "açık ({kartlar}); desteklenmiyor: {desteklemeyen}": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:208"
+    ]
+  },
+  "ağ kartı desteklemiyor ({kartlar})": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:209"
+    ]
+  },
+  "ağda otomatik bulunur": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:427"
+    ]
+  },
+  "bildirim eklendi: {baslik}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:497"
+    ]
+  },
+  "bildirim silindi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:502",
+      "istemci/src/agent/bulut.rs:230"
+    ]
+  },
+  "bildirim: {baslik}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:229"
+    ]
+  },
+  "bilinmeyen anahtardan (#{no}) işlem atlandı": {
+    "yerler": [
+      "yonetim/src/bulut.rs:421"
+    ]
+  },
+  "bilinmiyor": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:322",
+      "yonetim/src/win_setup.rs:122"
+    ]
+  },
+  "bozuk imza": {
+    "yerler": [
+      "common/src/bulut.rs:204"
+    ]
+  },
+  "bozuk kayıt": {
+    "yerler": [
+      "common/src/bulut.rs:120",
+      "common/src/bulut.rs:121",
+      "istemci/src/agent/bulut.rs:114"
+    ]
+  },
+  "bu işletim sisteminde desteklenmiyor": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:200"
+    ]
+  },
+  "bulunamadı": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:149"
+    ]
+  },
+  "dakika sonra kapansın.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:177"
+    ]
+  },
+  "dakikada anahtar kullanılmazsa bilgisayar": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:150"
+    ]
+  },
+  "de bir kontrol et": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:347"
+    ]
+  },
+  "ders saatleri geçersiz": {
+    "yerler": [
+      "yonetim/src/bulut.rs:456"
+    ]
+  },
+  "ders saatleri güncellendi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:461",
+      "istemci/src/agent/bulut.rs:224"
+    ]
+  },
+  "dosya bozuk geldi": {
+    "yerler": [
+      "common/src/bulut.rs:482",
+      "common/src/bulut.rs:486"
+    ]
+  },
+  "dosya gönderildi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:594"
+    ]
+  },
+  "dosya gönderildi ({tahta} tahtasından)": {
+    "yerler": [
+      "yonetim/src/bulut.rs:593"
+    ]
+  },
+  "dosya: {ad}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:235"
+    ]
+  },
+  "doğrulanamadı (anahtar yanlış ya da veri değiştirilmiş)": {
+    "yerler": [
+      "common/src/bulut.rs:95"
+    ]
+  },
+  "duyuru eklendi: {baslik}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:486"
+    ]
+  },
+  "duyuru silindi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:490",
+      "istemci/src/agent/bulut.rs:228"
+    ]
+  },
+  "duyuru: {baslik}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:227"
+    ]
+  },
+  "geçerli bir kullanıcı hesabı verilmedi": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:182"
+    ]
+  },
+  "geçersiz anahtar listesi: {hata}": {
+    "yerler": [
+      "common/src/bulut.rs:208"
+    ]
+  },
+  "geçersiz içerik: {hata}": {
+    "yerler": [
+      "common/src/bulut.rs:126"
+    ]
+  },
+  "geçersiz kayıt atlandı": {
+    "yerler": [
+      "yonetim/src/bulut.rs:397"
+    ]
+  },
+  "geçersiz nonce": {
+    "yerler": [
+      "common/src/bulut.rs:90"
+    ]
+  },
+  "giriş sayfasını aç": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:130"
+    ]
+  },
+  "gruplar güncellendi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:469",
+      "istemci/src/agent/bulut.rs:226"
+    ]
+  },
+  "henüz yok": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:388"
+    ]
+  },
+  "istemci eski sürüm; önce güncelleyin": {
+    "yerler": [
+      "yonetim/src/state.rs:462"
+    ]
+  },
+  "kablolu": {
+    "yerler": [
+      "yonetim/src/app.rs:873"
+    ]
+  },
+  "kapansın.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:154",
+      "yonetim/src/win_settings.rs:158"
+    ]
+  },
+  "kaydedilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:649"
+    ]
+  },
+  "kayıt defteri yazılamadı ({anahtar}): hata {kod}": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:91",
+      "istemci/src/otomatik_giris.rs:98"
+    ]
+  },
+  "kendi anahtarını silemez": {
+    "yerler": [
+      "yonetim/src/bulut.rs:541"
+    ]
+  },
+  "kilit ekranı medyası düzenlendi": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:232"
+    ]
+  },
+  "kilit ekranı medyası eklendi: {dosya}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:656"
+    ]
+  },
+  "kilit ekranı medyası silindi": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:233"
+    ]
+  },
+  "kilit ekranı medyası: {baslik}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:231"
+    ]
+  },
+  "kopyalanamadı: {hata}": {
+    "yerler": [
+      "istemci/src/drive_sync.rs:172"
+    ]
+  },
+  "kullanım: grup <ad> <grup>": {
+    "yerler": [
+      "yonetim/src/console.rs:114"
+    ]
+  },
+  "kurulum dosyasının adı okunamadı": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:409"
+    ]
+  },
+  "lab-istemci programını seçin": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:152"
+    ]
+  },
+  "listede birden çok (aynı adlı iki öğretmen değilse birini kaldırın)": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:370"
+    ]
+  },
+  "medya bulunamadı": {
+    "yerler": [
+      "yonetim/src/bulut.rs:505"
+    ]
+  },
+  "medya güncellendi: {dosya}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:515"
+    ]
+  },
+  "medya silindi: {dosya}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:446"
+    ]
+  },
+  "medya sırası değişti": {
+    "yerler": [
+      "yonetim/src/bulut.rs:519"
+    ]
+  },
+  "medya zaten var: {dosya}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:638"
+    ]
+  },
+  "ogretmen@okul.k12.tr": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:292"
+    ]
+  },
+  "okul bilgileri güncellendi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:452",
+      "istemci/src/agent/bulut.rs:223"
+    ]
+  },
+  "ornek.sinif@gmail.com": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:456"
+    ]
+  },
+  "ornek@okul.k12.tr": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:116"
+    ]
+  },
+  "parça {i} doğrulanamadı": {
+    "yerler": [
+      "common/src/bulut.rs:479"
+    ]
+  },
+  "pkexec çalıştırılamadı: {hata}. {elle}": {
+    "yerler": [
+      "yonetim/src/update.rs:365"
+    ]
+  },
+  "servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)": {
+    "yerler": [
+      "yonetim/src/state.rs:471"
+    ]
+  },
+  "seçilmedi (ör. USB bellek)": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:168"
+    ]
+  },
+  "sonuna kadar": {
+    "yerler": [
+      "yonetim/src/media.rs:322"
+    ]
+  },
+  "sunucu yanıtı {kod}": {
+    "yerler": [
+      "yonetim/src/http.rs:58"
+    ]
+  },
+  "tüm sınıflar": {
+    "yerler": [
+      "yonetim/src/bulut.rs:591"
+    ]
+  },
+  "uyandırmayı destekleyen ağ kartı bulunamadı": {
+    "yerler": [
+      "istemci/src/uyandirma.rs:206"
+    ]
+  },
+  "veya öğretmen USB anahtarını takın": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:615"
+    ]
+  },
+  "v{surum} indiriliyor…": {
+    "yerler": [
+      "yonetim/src/update.rs:534"
+    ]
+  },
+  "ya da her satıra bir ad yazın / Excel'den kopyalayıp yapıştırın:": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:330"
+    ]
+  },
+  "yönetici anahtarı bozuk": {
+    "yerler": [
+      "yonetim/src/bulut.rs:212"
+    ]
+  },
+  "yönetici anahtarı telefondan eklenemez (yalnızca yönetim panelinden)": {
+    "yerler": [
+      "yonetim/src/bulut.rs:524"
+    ]
+  },
+  "yönetici anahtarı telefondan silinemez (yalnızca yönetim panelinden)": {
+    "yerler": [
+      "yonetim/src/bulut.rs:545"
+    ]
+  },
+  "{ad}\nIP: {ip}\nSistem: {sistem}\nSürüm: {surum}\nGrup: {grup}\n{uyandirma}": {
+    "yerler": [
+      "yonetim/src/app.rs:857"
+    ]
+  },
+  "{baslik} (biçimli)": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:474"
+    ]
+  },
+  "{baslik}: boyut uyuşmuyor ({gelen} / {beklenen})": {
+    "yerler": [
+      "istemci/src/media_sync.rs:52"
+    ]
+  },
+  "{bilgisayar} ({ip}) bağlandı": {
+    "yerler": [
+      "yonetim/src/net.rs:150"
+    ]
+  },
+  "{bilgisayar} bağlantısı koptu": {
+    "yerler": [
+      "yonetim/src/net.rs:318"
+    ]
+  },
+  "{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).": {
+    "yerler": [
+      "istemci/src/servis.rs:620"
+    ]
+  },
+  "{dosya} dosya {n} bilgisayara gönderiliyor.": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:76"
+    ]
+  },
+  "{dosya} doğrulama listesinde yok.": {
+    "yerler": [
+      "yonetim/src/update.rs:208",
+      "yonetim/src/update.rs:291"
+    ]
+  },
+  "{dosya} doğrulanamadı (SHA-256 uyuşmuyor).": {
+    "yerler": [
+      "yonetim/src/update.rs:221"
+    ]
+  },
+  "{dosya} doğrulanamadı (SHA-256 uyuşmuyor). Dosya silindi.": {
+    "yerler": [
+      "yonetim/src/update.rs:313"
+    ]
+  },
+  "{dosya} imzalı listede yok.": {
+    "yerler": [
+      "istemci/src/servis.rs:617"
+    ]
+  },
+  "{dosya} imzası doğrulanamadı.": {
+    "yerler": [
+      "yonetim/src/update.rs:206"
+    ]
+  },
+  "{dosya} indirilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:166",
+      "yonetim/src/update.rs:213",
+      "yonetim/src/update.rs:293",
+      "istemci/src/servis.rs:649"
+    ]
+  },
+  "{dosya} indirilirken bağlantı kesildi: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:216",
+      "yonetim/src/update.rs:299"
+    ]
+  },
+  "{dosya} indiriliyor ({boyut})…": {
+    "yerler": [
+      "yonetim/src/update.rs:212"
+    ]
+  },
+  "{dosya} okunamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/update.rs:170",
+      "istemci/src/servis.rs:288"
+    ]
+  },
+  "{dosya}: desteklenmeyen dosya türü": {
+    "yerler": [
+      "common/src/bulut.rs:334",
+      "yonetim/src/media.rs:41"
+    ]
+  },
+  "{dosya}: kaydedilemedi: {hata}": {
+    "yerler": [
+      "yonetim/src/media.rs:54"
+    ]
+  },
+  "{dosya}: kopyalanamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/media.rs:51"
+    ]
+  },
+  "{eposta} artık paylaşım klasörüne dosya yükleyebilir.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:310"
+    ]
+  },
+  "{eposta} hesabına bağlanıldı. {mesaj}": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:161"
+    ]
+  },
+  "{eposta} yetkisi kaldırıldı.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:333"
+    ]
+  },
+  "{gonderen} size bir dosya gönderdi:\n\n{dosya}\n\nKonum: {konum}": {
+    "yerler": [
+      "istemci/src/agent.rs:867"
+    ]
+  },
+  "{gonderildi}: {dosya} → Drive: {klasorler}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:626"
+    ]
+  },
+  "{gonderildi}: {dosya} → {hedef} (Drive'da bu sınıfların klasörü yok)": {
+    "yerler": [
+      "yonetim/src/bulut.rs:607"
+    ]
+  },
+  "{gonderildi}: {dosya} → {hedef} (Google Drive bağlı değil; bilgisayarlar buluttan indirir)": {
+    "yerler": [
+      "yonetim/src/bulut.rs:598"
+    ]
+  },
+  "{grup}: sınıf hesabı kaldırıldı.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:437"
+    ]
+  },
+  "{grup}: {eposta} hesabı bağlandı; \"{klasor}\" klasörü bilgisayarlarda doğrudan eşitlenecek.": {
+    "yerler": [
+      "yonetim/src/drive.rs:768"
+    ]
+  },
+  "{gun} {ay} {yil} {hafta_gunu}": {
+    "yerler": [
+      "common/src/util.rs:99"
+    ]
+  },
+  "{hata}\nAğınızdaki HTTPS denetimi (filtre, proxy ya da antivirüs) bilinmeyen bir sertifika kullanıyor. Ağ yöneticisinden bu sertifikayı bilgisayara (Windows: Güvenilen Kök Sertifika Yetkilileri) yüklemesini isteyin ya da bu adresi denetimden muaf tutturun.": {
+    "yerler": [
+      "yonetim/src/http.rs:44"
+    ]
+  },
+  "{hata} (imzalı sürümler 1.6.0 ile başlar)": {
+    "yerler": [
+      "yonetim/src/update.rs:204"
+    ]
+  },
+  "{kim} bu bilgisayara dosya gönderdi:\n\n• {dosya}\n\nKlasör: {klasor}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:442"
+    ]
+  },
+  "{kim} kilitlemek istedi, ancak kilit açma anahtarı olmadığı için kilitlenmedi": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:259"
+    ]
+  },
+  "{klasor} klasörüne konamadı: {hata}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:622"
+    ]
+  },
+  "{klasor} kök kullanıcıya ait değil; servis root olarak çalışmalı.": {
+    "yerler": [
+      "istemci/src/servis.rs:199"
+    ]
+  },
+  "{klasor} oluşturulamadı (yönetici yetkisi gerekir): {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:190"
+    ]
+  },
+  "{klasor}: klasör oluşturulamadı: {hata}": {
+    "yerler": [
+      "istemci/src/drive_sync.rs:80"
+    ]
+  },
+  "{komut} hata kodu: {kod}": {
+    "yerler": [
+      "common/src/bell.rs:111"
+    ]
+  },
+  "{komut} komutu alındı": {
+    "yerler": [
+      "istemci/src/agent.rs:1255"
+    ]
+  },
+  "{komut} komutu alındı ({kim})": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:278"
+    ]
+  },
+  "{no}. Ders": {
+    "yerler": [
+      "common/src/util.rs:185"
+    ]
+  },
+  "{no}. Ders  ({baslangic} - {bitis})": {
+    "yerler": [
+      "common/src/util.rs:125"
+    ]
+  },
+  "{no}. derse": {
+    "yerler": [
+      "common/src/util.rs:192"
+    ]
+  },
+  "{n} QR kod kaydedildi: {dosya}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:137"
+    ]
+  },
+  "{n} ad okundu. Listeyi kontrol edip \"Anahtarları Oluştur\"a basın.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:211",
+      "yonetim/src/win_keys.rs:322"
+    ]
+  },
+  "{n} anahtar Excel'e aktarıldı: {dosya}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:159"
+    ]
+  },
+  "{n} bilgisayar": {
+    "yerler": [
+      "yonetim/src/app.rs:403"
+    ]
+  },
+  "{n} bilgisayar '{grup}' grubuna atandı": {
+    "yerler": [
+      "yonetim/src/console.rs:112"
+    ]
+  },
+  "{n} bilgisayar için \"{islem}\" onaylıyor musunuz?": {
+    "yerler": [
+      "yonetim/src/win_control.rs:91"
+    ]
+  },
+  "{n} bilgisayar için sınıf/grup adı:": {
+    "yerler": [
+      "yonetim/src/app.rs:559"
+    ]
+  },
+  "{n} bilgisayar kapatılıyor": {
+    "yerler": [
+      "yonetim/src/console.rs:79"
+    ]
+  },
+  "{n} bilgisayar kilitleniyor": {
+    "yerler": [
+      "yonetim/src/app.rs:187",
+      "yonetim/src/console.rs:68"
+    ]
+  },
+  "{n} bilgisayar kilitleniyor.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:45"
+    ]
+  },
+  "{n} bilgisayar yeniden başlatılıyor": {
+    "yerler": [
+      "yonetim/src/console.rs:81"
+    ]
+  },
+  "{n} bilgisayara \"{komut}\" gönderildi": {
+    "yerler": [
+      "yonetim/src/app.rs:642"
+    ]
+  },
+  "{n} bilgisayara \"{komut}\" komutu gönderilecek. Emin misiniz?": {
+    "yerler": [
+      "yonetim/src/app.rs:637"
+    ]
+  },
+  "{n} bilgisayara gönderildi": {
+    "yerler": [
+      "yonetim/src/console.rs:73"
+    ]
+  },
+  "{n} bilgisayara gönderim başladı": {
+    "yerler": [
+      "yonetim/src/console.rs:103"
+    ]
+  },
+  "{n} bilgisayara kaldırma komutu gönderildi": {
+    "yerler": [
+      "yonetim/src/app.rs:671"
+    ]
+  },
+  "{n} bilgisayara kaldırma komutu gönderildi. Gönderilemedi: {liste}": {
+    "yerler": [
+      "yonetim/src/app.rs:673"
+    ]
+  },
+  "{n} bilgisayara mesaj gönderilecek.": {
+    "yerler": [
+      "yonetim/src/app.rs:532"
+    ]
+  },
+  "{n} bilgisayarda zil çalıyor": {
+    "yerler": [
+      "yonetim/src/console.rs:70"
+    ]
+  },
+  "{n} bilgisayarda çalıştırıldı": {
+    "yerler": [
+      "yonetim/src/console.rs:78"
+    ]
+  },
+  "{n} bilgisayarın kilidi açılıyor": {
+    "yerler": [
+      "yonetim/src/console.rs:69"
+    ]
+  },
+  "{n} bilgisayarın kilidi açılıyor.": {
+    "yerler": [
+      "yonetim/src/win_control.rs:49"
+    ]
+  },
+  "{n} dakika anahtar kullanılmadı, bilgisayar kapatılıyor": {
+    "yerler": [
+      "istemci/src/agent.rs:1431"
+    ]
+  },
+  "{n} dk": {
+    "yerler": [
+      "yonetim/src/win_school.rs:146"
+    ]
+  },
+  "{n} dosya eklendi ve bilgisayarlara gönderildi.": {
+    "yerler": [
+      "yonetim/src/media.rs:170"
+    ]
+  },
+  "{n} dosya eklendi. Hatalar: {hatalar}": {
+    "yerler": [
+      "yonetim/src/media.rs:172"
+    ]
+  },
+  "{n} onay": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:166"
+    ]
+  },
+  "{n} sn": {
+    "yerler": [
+      "yonetim/src/media.rs:363",
+      "yonetim/src/media.rs:365",
+      "yonetim/src/win_announce.rs:479"
+    ]
+  },
+  "{n} çevrimiçi bilgisayar etkilenecek": {
+    "yerler": [
+      "yonetim/src/win_control.rs:36"
+    ]
+  },
+  "{n} çevrimiçi bilgisayara gönderilecek": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:39"
+    ]
+  },
+  "{n} öğretmen için mobil anahtar oluşturuldu. QR kodlarını ZIP olarak indirebilir ya da listeyi Excel'e aktarabilirsiniz.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:454"
+    ]
+  },
+  "{n}. Ders": {
+    "yerler": [
+      "yonetim/src/win_school.rs:142"
+    ]
+  },
+  "{ogretmen} (USB)": {
+    "yerler": [
+      "istemci/src/agent.rs:1482"
+    ]
+  },
+  "{ogretmen} (mobil kod)": {
+    "yerler": [
+      "istemci/src/agent.rs:1246"
+    ]
+  },
+  "{ogretmen} (mobil kod, çevrimdışı)": {
+    "yerler": [
+      "istemci/src/agent.rs:457"
+    ]
+  },
+  "{ogretmen} (telefon)": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:251"
+    ]
+  },
+  "{ogretmen} (telefon): uygulanamadı — {hata}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:431"
+    ]
+  },
+  "{ogretmen} (telefon): {islem}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:430"
+    ]
+  },
+  "{ogretmen} ({tahta} tahtasından)": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:438"
+    ]
+  },
+  "{ogretmen} anahtarı yönetim panelinde silinmiş (#{no})": {
+    "yerler": [
+      "istemci/src/servis.rs:398"
+    ]
+  },
+  "{ogretmen} için QR kod oluşturulamadı.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:129"
+    ]
+  },
+  "{ogretmen} için yönetici mobil anahtarı:": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:588"
+    ]
+  },
+  "{ogretmen} için öğretmen mobil anahtarı:": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:590"
+    ]
+  },
+  "{ogretmen}: işlem doğrulanamadı ({hata})": {
+    "yerler": [
+      "yonetim/src/bulut.rs:424"
+    ]
+  },
+  "{ogretmen}: yönetici olmayan anahtarın işlemi reddedildi": {
+    "yerler": [
+      "yonetim/src/bulut.rs:427"
+    ]
+  },
+  "{online}/{total} çevrimiçi": {
+    "yerler": [
+      "yonetim/src/app.rs:246"
+    ]
+  },
+  "{platform} için uzaktan güncelleme yok.": {
+    "yerler": [
+      "istemci/src/servis.rs:630"
+    ]
+  },
+  "{sunucu} (bağlı değil)": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:191"
+    ]
+  },
+  "{sunucu} (bağlı)": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:190"
+    ]
+  },
+  "{surum} kurulumu başladı; bilgisayar kısa süre içinde yeni sürümle yeniden bağlanacak.": {
+    "yerler": [
+      "istemci/src/servis.rs:730"
+    ]
+  },
+  "{surum} sürümü kuruldu.": {
+    "yerler": [
+      "istemci/src/servis.rs:683"
+    ]
+  },
+  "{toplam} ad, {n} seçili": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:346"
+    ]
+  },
+  "Çalıştırılıyor: {komut}": {
+    "yerler": [
+      "istemci/src/agent.rs:1259"
+    ]
+  },
+  "Çarşamba": {
+    "yerler": [
+      "common/src/util.rs:28"
+    ]
+  },
+  "Çevrimdışı": {
+    "yerler": [
+      "yonetim/src/app.rs:762",
+      "yonetim/src/win_clientupdate.rs:55"
+    ]
+  },
+  "Çevrimiçi bilgisayar yok.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:253"
+    ]
+  },
+  "Çok fazla hatalı deneme. 30 saniye bekleyin.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:250"
+    ]
+  },
+  "Çok fazla hatalı deneme. {n} saniye bekleyin.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:303"
+    ]
+  },
+  "Çok fazla hatalı deneme. {w} sn bekleyin.": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:574"
+    ]
+  },
+  "Çok fazla hatalı kod. Bir dakika sonra tekrar deneyin.": {
+    "yerler": [
+      "istemci/src/servis.rs:351"
+    ]
+  },
+  "Çıkarılabilir": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:485"
+    ]
+  },
+  "Önce \"Klasörleri oluştur\" düğmesine basın.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:301"
+    ]
+  },
+  "Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin.": {
+    "yerler": [
+      "yonetim/src/drive.rs:737",
+      "yonetim/src/win_drive.rs:405"
+    ]
+  },
+  "Önizleme için istemciyi güncelleyin": {
+    "yerler": [
+      "yonetim/src/app.rs:824"
+    ]
+  },
+  "Önizleme:": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:236"
+    ]
+  },
+  "Öğle arası:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:114"
+    ]
+  },
+  "Öğrenci Bilgisayarlarını Güncelle": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:144"
+    ]
+  },
+  "Öğrenci bilgisayarları komutları Google Firebase üzerinden doğrudan alır; bu panelin açık olması gerekmez. Telefondan yapılan ayar değişiklikleri bilgisayarlara hemen uygulanır, panel açılınca buraya da işlenir. Bilgisayarların internete çıkabilmesi ve bu panele köprü açıldıktan sonra en az bir kez bağlanmış olması gerekir. Tüm veri mobil anahtarlarla şifrelidir; Firebase içeriği okuyamaz. Uzak masaüstü, dosya transferi, güncelleme ve kurulum telefondan yapılmaz.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:40"
+    ]
+  },
+  "Öğrenci bilgisayarlarında lab-istemci programını çalıştırın. İstemciler bu bilgisayarı\nağda otomatik bulur; bulamazsa:  lab-istemci --sunucu {ip}": {
+    "yerler": [
+      "yonetim/src/app.rs:378"
+    ]
+  },
+  "Öğrenci bilgisayarındaki görünüm:": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:352"
+    ]
+  },
+  "Öğrenciden öğretmene dosya (yönetim bilgisayarı)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:336"
+    ]
+  },
+  "Öğrenciler \"lab-istemci gonder\" ile öğretmen bilgisayarına dosya gönderebilir.": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:111"
+    ]
+  },
+  "Öğrenciler kendi aralarında dosya gönderebilsin": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:218"
+    ]
+  },
+  "Öğrencilerden gelen dosyalar": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:109"
+    ]
+  },
+  "Öğretmen": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:663"
+    ]
+  },
+  "Öğretmen Mesajı": {
+    "yerler": [
+      "yonetim/src/app.rs:481",
+      "yonetim/src/console.rs:75",
+      "yonetim/src/win_control.rs:57"
+    ]
+  },
+  "Öğretmen adlarını Excel (.xlsx), CSV ya da metin dosyasından okuyun veya aşağıya yapıştırın; seçilen her öğretmen için bir öğretmen mobil anahtarı oluşturulur. Ad sütunu başlıktan bulunur (\"Adı Soyadı\", \"Öğretmen\", ayrı \"Ad\" ve \"Soyad\"); başlık yoksa adların yazdığı sütun alınır.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:303"
+    ]
+  },
+  "Öğretmen adı:": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:497",
+      "yonetim/src/win_keys.rs:561"
+    ]
+  },
+  "Öğretmen adını girin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:522",
+      "yonetim/src/win_keys.rs:622"
+    ]
+  },
+  "Öğretmen listesi": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:312"
+    ]
+  },
+  "Öğretmen telefonuna okutarak anahtarı ekler": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:682"
+    ]
+  },
+  "Öğretmen yetkilerine ek olarak telefondan duyuru, bildirim, resim/video gönderir ve panelin ayarlarını değiştirir": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:568"
+    ]
+  },
+  "Öğretmen, KilitX Mobil uygulamasında \"Anahtar ekle → QR kodu okut\" ile bu kodu okutur ya da kaydedilen resmi \"QR kod resmi yükle\" ile seçer; anahtar telefona kaydedilir.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:285"
+    ]
+  },
+  "Öğretmen, öğrenciler arası dosya gönderimini kapatmış; yalnızca öğretmene gönderebilirsiniz.": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:268"
+    ]
+  },
+  "Öğretmenden yeni dosya": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:448"
+    ]
+  },
+  "Öğretmenden yeni dosyalar": {
+    "yerler": [
+      "istemci/src/agent.rs:1006"
+    ]
+  },
+  "Öğretmene özel bir mobil anahtar (şifre) üretilir. Öğretmen bu anahtarı telefonundaki \"KilitX Mobil\" uygulamasına bir kez girer; uygulama her 30 saniyede değişen 5 haneli bir kod gösterir. Kilit ekranındaki \"Mobil Kod\" alanına bu kod yazılınca kilit açılır.\nAnahtarı elle yazmak yerine \"QR kodu göster\" ile telefona okutabilirsiniz.\nKod, yönetim bilgisayarına bağlı olmayan öğrenci bilgisayarlarında da çalışır. Telefonun, bu bilgisayarın ve öğrenci bilgisayarlarının saati doğru olmalıdır.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:573"
+    ]
+  },
+  "Öğretmenin Google Drive'dan ya da telefondan sınıfa gönderdiği dosyalar": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:102"
+    ]
+  },
+  "Öğretmenin telefonundaki {n} haneli kodu girin": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:580"
+    ]
+  },
+  "Öğretmenin ve arkadaşlarınızın bu bilgisayara gönderdiği dosyalar": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:94"
+    ]
+  },
+  "Öğretmenler Drive'daki sınıf klasörlerine dosya yükler; yönetim bilgisayarı bu dosyaları indirip öğrenci bilgisayarlarına gönderir. Öğrenci bilgisayarlarında dosyalar LabKilit\\Drive\\<klasör> altında eşitlenir. Google hesabına yalnızca bu bilgisayar bağlanır.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:52"
+    ]
+  },
+  "çalışmaya devam etsin.": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:153",
+      "yonetim/src/win_settings.rs:157"
+    ]
+  },
+  "çerçeve çok büyük": {
+    "yerler": [
+      "common/src/net.rs:14",
+      "common/src/net.rs:26"
+    ]
+  },
+  "çevrimdışı": {
+    "yerler": [
+      "yonetim/src/console.rs:63",
+      "yonetim/src/state.rs:460"
+    ]
+  },
+  "ör: 10-A": {
+    "yerler": [
+      "yonetim/src/app.rs:561"
+    ]
+  },
+  "ör: 9-A, Bilişim Lab 1": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:291"
+    ]
+  },
+  "ör: Bilim Fuarı": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:279"
+    ]
+  },
+  "ör: Tahta 10-A": {
+    "yerler": [
+      "yonetim/src/app.rs:599"
+    ]
+  },
+  "ör: notepad  |  https://eba.gov.tr  |  calc": {
+    "yerler": [
+      "yonetim/src/win_control.rs:65"
+    ]
+  },
+  "ör: steam.exe veya chrome": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:258"
+    ]
+  },
+  "öğretmen anahtarı eklendi: {ogretmen}": {
+    "yerler": [
+      "yonetim/src/bulut.rs:537"
+    ]
+  },
+  "İl:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:85"
+    ]
+  },
+  "İlk ders {saat} saatinde başlayacak": {
+    "yerler": [
+      "common/src/util.rs:130"
+    ]
+  },
+  "İlk ders:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:104"
+    ]
+  },
+  "İlçe:": {
+    "yerler": [
+      "yonetim/src/win_school.rs:86"
+    ]
+  },
+  "İmza doğrulandı, {surum} kuruluyor…": {
+    "yerler": [
+      "istemci/src/servis.rs:655"
+    ]
+  },
+  "İmza geçersiz: dosyalar resmi bir KilitX sürümüne ait değil.": {
+    "yerler": [
+      "istemci/src/servis.rs:614"
+    ]
+  },
+  "İndiriliyor: {dosya}": {
+    "yerler": [
+      "istemci/src/servis.rs:647"
+    ]
+  },
+  "İndirme hatası: {hata}": {
+    "yerler": [
+      "yonetim/src/drive.rs:564"
+    ]
+  },
+  "İnternet bağlantı hatası: {hata}": {
+    "yerler": [
+      "common/src/bulut.rs:511",
+      "common/src/gdrive.rs:139",
+      "yonetim/src/drive.rs:241"
+    ]
+  },
+  "İstemci bağlantıları (yönetim bilgisayarı)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:330"
+    ]
+  },
+  "İstemci kimliği (Client ID):": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:106"
+    ]
+  },
+  "İstemci portu:": {
+    "yerler": [
+      "yonetim/src/app.rs:711"
+    ]
+  },
+  "İstemci programı:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:146"
+    ]
+  },
+  "İstemci çalışmıyor": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:193"
+    ]
+  },
+  "İstemciden ilk ekran görüntüsü bekleniyor…": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:200"
+    ]
+  },
+  "İstemciler sunucuyu ağda otomatik bulur. Farklı bir alt ağdaysalar istemciyi şu şekilde başlatın:": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:324"
+    ]
+  },
+  "İstenirse her sınıf (grup) kendi Google hesabıyla bağlanır. O gruptaki bilgisayarların KilitX servisi klasörü yönetim bilgisayarına gerek kalmadan doğrudan Drive'dan eşitler; yönetim kapalıyken de çalışır. Hesaba yalnızca okuma izni verilir. Yetki öğrenci bilgisayarına şifreli gider ve yalnızca servisin okuyabildiği klasörde saklanır. Yönetim üzerinden gelen dosyalar da gelmeye devam eder.": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:398"
+    ]
+  },
+  "İzinler ayarlanamadı: {hata}": {
+    "yerler": [
+      "istemci/src/servis.rs:194"
+    ]
+  },
+  "İçerik boyutu: {boyut} / {sinir} MB (görseller dahil)": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:359"
+    ]
+  },
+  "İçerik çok büyük (en fazla {sinir} MB). Görselleri küçültün ya da azaltın.": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:388"
+    ]
+  },
+  "İçerik çok büyük (en fazla {sinir} MB). Resimleri küçültün ya da azaltın.": {
+    "yerler": [
+      "yonetim/src/html_editor.rs:144"
+    ]
+  },
+  "İçerik çok büyük ({boyut} MB; en fazla {sinir} MB). Resimleri küçültün ya da azaltın.": {
+    "yerler": [
+      "yonetim/src/html_editor.rs:155"
+    ]
+  },
+  "İşletim sistemi:": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:109"
+    ]
+  },
+  "İşletim sistemi: {os}": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:431"
+    ]
+  },
+  "Şifre": {
+    "yerler": [
+      "common/src/models.rs:320",
+      "yonetim/src/win_login.rs:249"
+    ]
+  },
+  "Şifre (tekrar)": {
+    "yerler": [
+      "yonetim/src/win_login.rs:254"
+    ]
+  },
+  "Şifre belirle": {
+    "yerler": [
+      "yonetim/src/win_login.rs:362"
+    ]
+  },
+  "Şifre değiştirildi.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:387"
+    ]
+  },
+  "Şifre en az {n} karakter olmalı.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:57"
+    ]
+  },
+  "Şifre yanlış.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:318"
+    ]
+  },
+  "Şifreleme hatası": {
+    "yerler": [
+      "common/src/protocol.rs:259",
+      "common/src/sign.rs:135",
+      "common/src/sign.rs:159"
+    ]
+  },
+  "Şifreler aynı değil.": {
+    "yerler": [
+      "yonetim/src/win_login.rs:60"
+    ]
+  },
+  "Şifreli paket açılamadı": {
+    "yerler": [
+      "common/src/sign.rs:172"
+    ]
+  },
+  "Şifrenizi yazın": {
+    "yerler": [
+      "yonetim/src/win_login.rs:296"
+    ]
+  },
+  "Şifreyi değiştir": {
+    "yerler": [
+      "yonetim/src/win_login.rs:362"
+    ]
+  },
+  "Şifreyi kaydet": {
+    "yerler": [
+      "yonetim/src/win_login.rs:376"
+    ]
+  },
+  "Şifreyi unuttuysanız: lab-yonetim --sifre-sifirla": {
+    "yerler": [
+      "yonetim/src/win_login.rs:329"
+    ]
+  },
+  "Şifreyi yeniden yazın": {
+    "yerler": [
+      "yonetim/src/win_login.rs:255"
+    ]
+  },
+  "Şu anki kod: {kod}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:600"
+    ]
+  },
+  "Şubat": {
+    "yerler": [
+      "common/src/util.rs:12"
+    ]
+  },
+  "şifre saklanamadı: hata {kod}": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:146"
+    ]
+  },
+  "… ve {n} dosya daha": {
+    "yerler": [
+      "istemci/src/agent.rs:1001"
+    ]
+  },
+  "ℹ KilitX durumu": {
+    "yerler": [
+      "istemci/src/tray.rs:72"
+    ]
+  },
+  "⊞ Başlat": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:165"
+    ]
+  },
+  "⏰ Uyandır": {
+    "yerler": [
+      "yonetim/src/app.rs:349"
+    ]
+  },
+  "⏰ Uyandır (Wake on LAN)": {
+    "yerler": [
+      "yonetim/src/app.rs:437"
+    ]
+  },
+  "⏰ {n} bilgisayara uyandırma paketi gönderildi": {
+    "yerler": [
+      "yonetim/src/state.rs:85"
+    ]
+  },
+  "⏰ {n} bilgisayara uyandırma paketi gönderildi ({araci} bilgisayar aracılık etti)": {
+    "yerler": [
+      "yonetim/src/state.rs:79"
+    ]
+  },
+  "▶ Bu bilgisayarda dinle": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:205"
+    ]
+  },
+  "▶ Çalıştır": {
+    "yerler": [
+      "yonetim/src/win_control.rs:66"
+    ]
+  },
+  "☁ Drive eşitleme hatası ({n} dosya): {hata}": {
+    "yerler": [
+      "istemci/src/agent.rs:995"
+    ]
+  },
+  "☁ Drive hatası: {hata}": {
+    "yerler": [
+      "yonetim/src/drive.rs:836"
+    ]
+  },
+  "☁ Drive: \"{dosya}\" sunucudan ve öğrenci bilgisayarlarından kaldırıldı": {
+    "yerler": [
+      "yonetim/src/drive.rs:1041"
+    ]
+  },
+  "☁ Drive: {n} dosya değişikliği bilgisayarlara gönderildi": {
+    "yerler": [
+      "yonetim/src/drive.rs:954"
+    ]
+  },
+  "☁ Drive: {n} dosya eşitlendi": {
+    "yerler": [
+      "istemci/src/agent.rs:989"
+    ]
+  },
+  "☁ Drive: {n} dosya kaldırıldı": {
+    "yerler": [
+      "istemci/src/agent.rs:992"
+    ]
+  },
+  "☁ Google Drive bağlantısı kesildi": {
+    "yerler": [
+      "yonetim/src/drive.rs:802"
+    ]
+  },
+  "☁ Sınıf Drive hesabı servise kaydedildi (doğrudan eşitleme)": {
+    "yerler": [
+      "istemci/src/agent.rs:521"
+    ]
+  },
+  "☁ Sınıf Drive hesabı servise kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/agent.rs:523"
+    ]
+  },
+  "☁ Sınıf klasörleri (Drive)": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:101"
+    ]
+  },
+  "☁ {bilgisayar}: sınıf Drive hesabı ({klasor}) servise gönderildi": {
+    "yerler": [
+      "yonetim/src/net.rs:409"
+    ]
+  },
+  "☁ {bilgisayar}: sınıf Drive hesabı servisten kaldırılıyor": {
+    "yerler": [
+      "yonetim/src/net.rs:407"
+    ]
+  },
+  "☁ {grup}: sınıf Drive hesabı kaldırıldı": {
+    "yerler": [
+      "yonetim/src/drive.rs:784"
+    ]
+  },
+  "☐ Seçimi Temizle": {
+    "yerler": [
+      "yonetim/src/app.rs:322"
+    ]
+  },
+  "☐ Seçimi temizle": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:159"
+    ]
+  },
+  "☑ Güncellenebilenleri seç": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:156"
+    ]
+  },
+  "☑ Tümünü Seç": {
+    "yerler": [
+      "yonetim/src/app.rs:317"
+    ]
+  },
+  "⚙ Genel": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "⚠ Paket tüm öğretmenlerin mobil anahtarlarını içerir (anahtarlar.lkp, şifreli: açılınca okunmaz). Şifre programın içinde olduğundan kararlı birine karşı tam koruma değildir; paketi öğrencilerin erişemeyeceği bir yerde saklayın. Bilgisayar yönetime bağlanınca güncel anahtarlar panelden gelir.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:183"
+    ]
+  },
+  "⚠ QR kod anahtarın kendisidir. Projeksiyonda veya öğrencilerin görebileceği bir ekranda göstermeyin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:289"
+    ]
+  },
+  "⚠ QR kodlar ve Excel listesi anahtarların kendisidir: dosyaları yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin.": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:725"
+    ]
+  },
+  "⚠ {bilgisayar}: Drive teklifi reddedildi: {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:412"
+    ]
+  },
+  "⚠ {bilgisayar}: mobil anahtar teklifi reddedildi: {hata}": {
+    "yerler": [
+      "yonetim/src/net.rs:367"
+    ]
+  },
+  "⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:29"
+    ]
+  },
+  "⚡ Kurulum programıyla sessiz kurulum": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:292"
+    ]
+  },
+  "⛔ Engellenenler": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "✉ Gönder": {
+    "yerler": [
+      "yonetim/src/app.rs:538",
+      "yonetim/src/win_control.rs:56"
+    ]
+  },
+  "✉ Mesaj": {
+    "yerler": [
+      "yonetim/src/app.rs:334"
+    ]
+  },
+  "✉ Mesaj Gönder…": {
+    "yerler": [
+      "yonetim/src/app.rs:420"
+    ]
+  },
+  "✏ Adını Değiştir…": {
+    "yerler": [
+      "yonetim/src/app.rs:432"
+    ]
+  },
+  "✏ Bilgisayarın kendi adı kullanılacak": {
+    "yerler": [
+      "yonetim/src/app.rs:616"
+    ]
+  },
+  "✏ Duyuruyu Düzenle": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:145"
+    ]
+  },
+  "✏ Düzenle": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:488"
+    ]
+  },
+  "✏ Görsel Editörde Düzenle": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:321"
+    ]
+  },
+  "✏ Yeni ad: {ad}": {
+    "yerler": [
+      "yonetim/src/app.rs:616"
+    ]
+  },
+  "✔  Onayla": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:599"
+    ]
+  },
+  "✔ Bağlı — son eşitleme {saat}": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:56"
+    ]
+  },
+  "✔ Bağlı:": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:83"
+    ]
+  },
+  "✔ Güncel": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:186"
+    ]
+  },
+  "✔ Kilit açılıyor…": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:534"
+    ]
+  },
+  "✔ KilitX güncel.": {
+    "yerler": [
+      "yonetim/src/update.rs:499"
+    ]
+  },
+  "✔ Okudum, onaylıyorum": {
+    "yerler": [
+      "istemci/src/popup.rs:65"
+    ]
+  },
+  "✔ Tamamlandı": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:96"
+    ]
+  },
+  "✔ {bilgisayar} bildirimi onayladı (#{no})": {
+    "yerler": [
+      "yonetim/src/net.rs:239"
+    ]
+  },
+  "✖ Hata": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:97"
+    ]
+  },
+  "✖ Kaldır": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:196",
+      "yonetim/src/win_drive.rs:424"
+    ]
+  },
+  "✖ Yetkiyi kaldır": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:318"
+    ]
+  },
+  "❓ Hakkında": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:116"
+    ]
+  },
+  "➕ Bildirim Ekle": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:54"
+    ]
+  },
+  "➕ Bildirim Listesine Ekle": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:108"
+    ]
+  },
+  "➕ Ders Ekle": {
+    "yerler": [
+      "yonetim/src/win_school.rs:160"
+    ]
+  },
+  "➕ Duyuru Ekle": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:145"
+    ]
+  },
+  "➕ Duyuruyu Yayınla": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:368"
+    ]
+  },
+  "➕ Ekle": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:253",
+      "yonetim/src/win_settings.rs:260",
+      "yonetim/src/win_settings.rs:292"
+    ]
+  },
+  "➕ Resim / Video Ekle…": {
+    "yerler": [
+      "yonetim/src/media.rs:217"
+    ]
+  },
+  "➕ Yetki ver": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:294"
+    ]
+  },
+  "⬆ KilitX {surum} kuruluyor, panel yeniden başlatılacak": {
+    "yerler": [
+      "yonetim/src/update.rs:459"
+    ]
+  },
+  "⬆ {n} bilgisayara v{surum} güncellemesi gönderildi": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:122"
+    ]
+  },
+  "⬆ {n} bilgisayarı güncelle": {
+    "yerler": [
+      "yonetim/src/win_clientupdate.rs:217"
+    ]
+  },
+  "⬆ {surum} sürümüne güncelleniyor": {
+    "yerler": [
+      "istemci/src/agent.rs:591"
+    ]
+  },
+  "⬇ İndir ve Kur": {
+    "yerler": [
+      "yonetim/src/update.rs:514"
+    ]
+  },
+  "🆕 Yeni sürüm: v{surum}": {
+    "yerler": [
+      "yonetim/src/update.rs:475",
+      "yonetim/src/update.rs:505"
+    ]
+  },
+  "🌐 Ana klasörü Drive'da aç": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:177"
+    ]
+  },
+  "🌐 Aç": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:193",
+      "yonetim/src/win_drive.rs:420"
+    ]
+  },
+  "🌐 Ağ": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "🌐 Sürüm sayfasını aç": {
+    "yerler": [
+      "yonetim/src/update.rs:517",
+      "yonetim/src/update.rs:551"
+    ]
+  },
+  "🏫 Okul Bilgileri": {
+    "yerler": [
+      "yonetim/src/win_school.rs:56"
+    ]
+  },
+  "🏫 Öğretmen Bilgisayarı": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:257"
+    ]
+  },
+  "🏷 Grup Ata": {
+    "yerler": [
+      "yonetim/src/app.rs:340"
+    ]
+  },
+  "🏷 Grup Ata…": {
+    "yerler": [
+      "yonetim/src/app.rs:428"
+    ]
+  },
+  "👁 Göster": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:679",
+      "yonetim/src/win_login.rs:232"
+    ]
+  },
+  "👥 Gruplar": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "👩‍🏫 Öğretmen": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:566"
+    ]
+  },
+  "💬 {kim} mesaj gönderdi": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:270"
+    ]
+  },
+  "💾 Değişiklikleri Kaydet": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:368"
+    ]
+  },
+  "💾 Kaydet": {
+    "yerler": [
+      "yonetim/src/win_school.rs:66",
+      "yonetim/src/win_settings.rs:103"
+    ]
+  },
+  "💾 PNG olarak kaydet": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:275"
+    ]
+  },
+  "📁 Dosya Gönder": {
+    "yerler": [
+      "yonetim/src/app.rs:337"
+    ]
+  },
+  "📁 Dosya Gönder…": {
+    "yerler": [
+      "yonetim/src/app.rs:424"
+    ]
+  },
+  "📁 Klasörleri oluştur / güncelle": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:174"
+    ]
+  },
+  "📁 Klasörü Aç": {
+    "yerler": [
+      "istemci/src/popup.rs:79"
+    ]
+  },
+  "📁 Öğretmene dosya gönder": {
+    "yerler": [
+      "istemci/src/tray.rs:73"
+    ]
+  },
+  "📂 Dosya Ekle": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:60"
+    ]
+  },
+  "📂 Dosya Seç": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:291"
+    ]
+  },
+  "📂 Dosyalarım": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:91"
+    ]
+  },
+  "📂 Excel / CSV dosyası seç…": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:310"
+    ]
+  },
+  "📂 Klasörü aç": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:202"
+    ]
+  },
+  "📂 Önbellek klasörü": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:384"
+    ]
+  },
+  "📊 Excel'e aktar": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:395"
+    ]
+  },
+  "📊 Excel'e aktar ({n})": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:711"
+    ]
+  },
+  "📊 {n} mobil anahtar Excel dosyasına aktarıldı": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:158"
+    ]
+  },
+  "📋 Adresi kopyala": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:133"
+    ]
+  },
+  "📋 Duyurular ve Sıra": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:145"
+    ]
+  },
+  "📋 Kayıtlı Anahtarlar": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:241"
+    ]
+  },
+  "📋 Kopyala": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:594",
+      "yonetim/src/win_setup.rs:332"
+    ]
+  },
+  "📋 Mevcut Bildirimler": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:54"
+    ]
+  },
+  "📤 Dosya Gönder": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:224"
+    ]
+  },
+  "📤 Gönder": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:74",
+      "istemci/src/transfer_ui.rs:306"
+    ]
+  },
+  "📥 Dosya alındı: {dosya}  ({gonderen})": {
+    "yerler": [
+      "yonetim/src/net.rs:34"
+    ]
+  },
+  "📥 Dosya alındı: {dosya} ({gonderen})": {
+    "yerler": [
+      "istemci/src/agent.rs:858"
+    ]
+  },
+  "📥 Gelen dosyalar": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:93"
+    ]
+  },
+  "📥 Gelen dosyalar klasörünü aç": {
+    "yerler": [
+      "yonetim/src/app.rs:725",
+      "istemci/src/transfer_ui.rs:203",
+      "istemci/src/transfer_ui.rs:350"
+    ]
+  },
+  "📥 Gelen klasörünü aç": {
+    "yerler": [
+      "yonetim/src/win_transfer.rs:121"
+    ]
+  },
+  "📥 Toplu Ekle (Excel)": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:241"
+    ]
+  },
+  "📥 {n} gelen dosya": {
+    "yerler": [
+      "yonetim/src/app.rs:249"
+    ]
+  },
+  "📦 Oluşturulan {n} anahtarın QR kodlarını ZIP indir": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:385"
+    ]
+  },
+  "📦 Paketi oluştur": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:195"
+    ]
+  },
+  "📦 QR kodlarını ZIP indir ({n})": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:702"
+    ]
+  },
+  "📦 Öğrenci bilgisayarı kurulum paketi": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:101"
+    ]
+  },
+  "📰 Duyuru eklendi: {baslik}": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:433"
+    ]
+  },
+  "📰 Duyuru güncellendi: {baslik}": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:431"
+    ]
+  },
+  "📱 Mobil": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "📱 Mobil Anahtar": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:241"
+    ]
+  },
+  "📱 Mobil anahtar oluşturuldu: {ogretmen}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:639"
+    ]
+  },
+  "📱 Mobil anahtar oluşturuldu: {ogretmen} (yönetici)": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:637"
+    ]
+  },
+  "📱 Mobil anahtarlar servise kaydedilemedi: {hata}": {
+    "yerler": [
+      "istemci/src/agent.rs:562"
+    ]
+  },
+  "📱 Mobil bulut köprüsü açıldı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:33"
+    ]
+  },
+  "📱 Mobil bulut köprüsü kapatıldı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:33"
+    ]
+  },
+  "📱 Telefon komutu reddedildi: {hata}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:149"
+    ]
+  },
+  "📱 Telefondan gelen dosya indirilemedi ({dosya}): {hata}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:456"
+    ]
+  },
+  "📱 Telefonla okutun": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:511"
+    ]
+  },
+  "📱 Toplu mobil anahtar oluşturuldu: {n} öğretmen": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:447"
+    ]
+  },
+  "📱 {bilgisayar}: hatalı mobil kod": {
+    "yerler": [
+      "yonetim/src/net.rs:206"
+    ]
+  },
+  "📱 {bilgisayar}: mobil kod kabul edildi — {ogretmen}": {
+    "yerler": [
+      "yonetim/src/net.rs:196"
+    ]
+  },
+  "📱 {bilgisayar}: çevrimdışı mobil kod anahtarları gönderildi": {
+    "yerler": [
+      "yonetim/src/net.rs:365"
+    ]
+  },
+  "📱 {dosya}: buluttaki dosya artık yok ({hata})": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:453"
+    ]
+  },
+  "📱 {kim} dosya gönderdi: {dosya}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:441"
+    ]
+  },
+  "📱 {ogretmen} (telefon): {islem}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:207"
+    ]
+  },
+  "📱 {ogretmen}: yönetici olmayan anahtarın değişikliği reddedildi (öğretmen yalnızca tek bir sınıfa dosya gönderir)": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:181"
+    ]
+  },
+  "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar)": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:242"
+    ]
+  },
+  "📱 Çevrimdışı mobil kod anahtarları güncellendi ({n} anahtar)": {
+    "yerler": [
+      "istemci/src/agent.rs:560"
+    ]
+  },
+  "🔄 Güncellemeleri denetle": {
+    "yerler": [
+      "yonetim/src/app.rs:728"
+    ]
+  },
+  "🔄 Yeniden Başlat": {
+    "yerler": [
+      "yonetim/src/app.rs:343"
+    ]
+  },
+  "🔄 Yeniden dene": {
+    "yerler": [
+      "yonetim/src/update.rs:548",
+      "istemci/src/transfer_ui.rs:230"
+    ]
+  },
+  "🔄 Yeniden denetle": {
+    "yerler": [
+      "yonetim/src/update.rs:500"
+    ]
+  },
+  "🔄 Yenile": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:244"
+    ]
+  },
+  "🔄 Şimdi eşitle": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:380"
+    ]
+  },
+  "🔌 Kapat": {
+    "yerler": [
+      "yonetim/src/app.rs:346"
+    ]
+  },
+  "🔌 USB Anahtar": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:241"
+    ]
+  },
+  "🔍 Büyük önizleme": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:326"
+    ]
+  },
+  "🔐 Panel": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "🔑 Anahtarlar penceresinde öğretmen ya da yönetici mobil anahtarı oluşturun ve \"QR kodu göster\" ile telefona okutun. Bu sürümden önce eklenen anahtarlarda QR kodu bir kez yeniden okutulmalıdır (eski QR kodunda okul kimliği yoktur; 5 haneli kod yine çalışır).": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:67"
+    ]
+  },
+  "🔑 USB anahtar oluşturuldu: {ogretmen}": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:553"
+    ]
+  },
+  "🔑 {ad}: yeni servis kimliği onaylandı": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:42"
+    ]
+  },
+  "🔒  Kilidi Aç": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:785"
+    ]
+  },
+  "🔒 Bilgisayar, istemci penceresinden kilitlendi": {
+    "yerler": [
+      "istemci/src/agent.rs:1042"
+    ]
+  },
+  "🔒 Bu bilgisayar kilitli": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:244"
+    ]
+  },
+  "🔒 Kilidi Aç": {
+    "yerler": [
+      "yonetim/src/win_announce.rs:125"
+    ]
+  },
+  "🔒 Kilit Ekranı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:90"
+    ]
+  },
+  "🔒 Kilitle": {
+    "yerler": [
+      "yonetim/src/app.rs:328",
+      "yonetim/src/app.rs:412",
+      "yonetim/src/win_control.rs:43",
+      "istemci/src/transfer_ui.rs:82",
+      "istemci/src/transfer_ui.rs:139"
+    ]
+  },
+  "🔒 Paneli şimdi kilitle": {
+    "yerler": [
+      "yonetim/src/win_login.rs:358"
+    ]
+  },
+  "🔒 {bilgisayar} kilitlendi": {
+    "yerler": [
+      "yonetim/src/net.rs:225"
+    ]
+  },
+  "🔒 {kim} kilitledi": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:257"
+    ]
+  },
+  "🔒 {n} bilgisayara kilitleme komutu gönderildi": {
+    "yerler": [
+      "yonetim/src/app.rs:474"
+    ]
+  },
+  "🔓  Kilidi Aç": {
+    "yerler": [
+      "istemci/src/lock_ui.rs:485"
+    ]
+  },
+  "🔓 Kilidi Aç": {
+    "yerler": [
+      "yonetim/src/app.rs:331",
+      "yonetim/src/app.rs:416",
+      "yonetim/src/win_control.rs:47"
+    ]
+  },
+  "🔓 Kilit açıldı: {kim}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:266"
+    ]
+  },
+  "🔓 {bilgisayar} kilidi açıldı": {
+    "yerler": [
+      "yonetim/src/net.rs:228"
+    ]
+  },
+  "🔓 {bilgisayar} kilidi açıldı — {ogretmen}": {
+    "yerler": [
+      "yonetim/src/net.rs:227"
+    ]
+  },
+  "🔓 {n} bilgisayarın kilidi açılıyor": {
+    "yerler": [
+      "yonetim/src/app.rs:478"
+    ]
+  },
+  "🔔 Bildirim eklendi: {baslik}": {
+    "yerler": [
+      "yonetim/src/win_notify.rs:134"
+    ]
+  },
+  "🔔 Ders Saatleri": {
+    "yerler": [
+      "yonetim/src/win_school.rs:56"
+    ]
+  },
+  "🔔 Tüm öğrenci bilgisayarlarında şimdi çal": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:208"
+    ]
+  },
+  "🔔 Zil {n} bilgisayarda çalındı": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:212"
+    ]
+  },
+  "🔔 Zil çalındı (yönetim panelinden)": {
+    "yerler": [
+      "istemci/src/agent.rs:1289"
+    ]
+  },
+  "🔔 Zil çalındı ({kim})": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:274"
+    ]
+  },
+  "🔗 Google ile bağlan": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:122",
+      "yonetim/src/win_drive.rs:463"
+    ]
+  },
+  "🔗 Hesabı değiştir (Google ile bağlan)": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:463"
+    ]
+  },
+  "🔳 QR kodu göster": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:597",
+      "yonetim/src/win_keys.rs:682"
+    ]
+  },
+  "🔳 {n} mobil anahtarın QR kodu ZIP olarak kaydedildi": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:136"
+    ]
+  },
+  "🖥 Uzak Masaüstü": {
+    "yerler": [
+      "yonetim/src/app.rs:408",
+      "yonetim/src/win_control.rs:82"
+    ]
+  },
+  "🖥 {bilgisayar}: ekran yakalama hatası": {
+    "yerler": [
+      "yonetim/src/net.rs:256"
+    ]
+  },
+  "🖱 Fare ve klavye ile kontrol et": {
+    "yerler": [
+      "yonetim/src/win_desktop.rs:157"
+    ]
+  },
+  "🖼 Buluttan medya indirilemedi ({baslik}): {hata}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:317"
+    ]
+  },
+  "🖼 Ekran önizlemesi": {
+    "yerler": [
+      "yonetim/src/app.rs:365"
+    ]
+  },
+  "🖼 Kilit ekranı medyası buluttan indirildi: {baslik}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:314"
+    ]
+  },
+  "🖼 Kilit ekranı medyası eklendi: {dosya} ({boyut})": {
+    "yerler": [
+      "yonetim/src/media.rs:69"
+    ]
+  },
+  "🖼 Kilit ekranı medyası silindi: {dosya}": {
+    "yerler": [
+      "yonetim/src/media.rs:81"
+    ]
+  },
+  "🖼 Kilit ekranı medyası: {indirilen} indirildi, {silinen} silindi": {
+    "yerler": [
+      "istemci/src/agent.rs:1205"
+    ]
+  },
+  "🖼 Medya indirme hatası ({n} dosya): {hata}": {
+    "yerler": [
+      "istemci/src/agent.rs:1209"
+    ]
+  },
+  "🗂 Tüm KilitX dosyaları": {
+    "yerler": [
+      "istemci/src/transfer_ui.rs:109"
+    ]
+  },
+  "🗄 {klasor}: yalnızca sunucuda {n} dosya": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:210"
+    ]
+  },
+  "🗑 Kaldır": {
+    "yerler": [
+      "yonetim/src/win_drive.rs:218"
+    ]
+  },
+  "🗑 Listeden Kaldır": {
+    "yerler": [
+      "yonetim/src/app.rs:449"
+    ]
+  },
+  "🗑 Programı Kaldır": {
+    "yerler": [
+      "yonetim/src/app.rs:353"
+    ]
+  },
+  "🗑 Sil": {
+    "yerler": [
+      "yonetim/src/media.rs:337",
+      "yonetim/src/win_announce.rs:491",
+      "yonetim/src/win_keys.rs:686",
+      "yonetim/src/win_notify.rs:171"
+    ]
+  },
+  "🗑 {bilgisayar}: KilitX kaldırma komutu gönderildi": {
+    "yerler": [
+      "yonetim/src/state.rs:483"
+    ]
+  },
+  "🙈 Gizle": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:679",
+      "yonetim/src/win_login.rs:232"
+    ]
+  },
+  "🛡 Bu bilgisayar (yönetim)": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:341"
+    ]
+  },
+  "🛡 Yönetici": {
+    "yerler": [
+      "yonetim/src/win_keys.rs:568"
+    ]
+  }
+}

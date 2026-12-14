@@ -30,6 +30,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/ikon/lab-kilit-256.png
+    # Arayüz çevirileri (bkz. lib/i18n.dart, ../araclar/ceviri.py)
+    - assets/locales/
 
 # Uygulama simgesi (penguen ve asma kilit). Kaynak: ../assets/ikon/ciz.ps1
 # Android, iOS ve web simgeleri `sh hazirla.sh` içinde `dart run flutter_launcher_icons` ile üretilir.

@@ -28,7 +28,7 @@ mod tray;
 mod uyandirma;
 mod yayin;
 
-const HELP: &str = "KilitX İstemci
+const HELP: &str = kilitx_common::tr_noop!("KilitX İstemci
 
 Kullanım:
   lab-istemci                         arka plan ajanını başlatır
@@ -42,10 +42,16 @@ Kullanım:
   lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
   lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;
                                       şifre LABKILIT_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)
-  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır";
+  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır");
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Arayüz dili: panelin gönderdiği ayar (boşsa işletim sisteminin dili).
+    // (Yan etkisiz okuma: `ClientConfig::load` eksik kimlikte dosya yazar.)
+    let dil = kilitx_common::util::load_json::<config::ClientConfig>(&config::ClientConfig::path())
+        .map(|c| c.settings().dil)
+        .unwrap_or_default();
+    kilitx_common::i18n::set_language(&dil);
     match args.first().map(String::as_str) {
         Some("lock-ui") => lock_ui::run(),
         Some("popup") => popup::run(),
@@ -60,7 +66,7 @@ fn main() {
         Some("panel-sifirla") => servis::reset_panel(),
         Some("otomatik-giris-kur") => otomatik_giris::install(&args[1..]),
         Some("otomatik-giris-kaldir") => otomatik_giris::uninstall(),
-        Some("-h") | Some("--help") | Some("yardim") => println!("{HELP}"),
+        Some("-h") | Some("--help") | Some("yardim") => println!("{}", kilitx_common::i18n::t(HELP)),
         _ => {
             let mut server = None;
             let mut group = None;

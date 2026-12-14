@@ -14,6 +14,7 @@ use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, PeerInfo, Setting
 use kilitx_common::net::{connect, read_frame, write_frame};
 use kilitx_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOCOL_V2};
 use kilitx_common::release;
+use kilitx_common::tr;
 use kilitx_common::transfer::{self, SecretFn};
 use kilitx_common::util::{countdown, incoming_dir};
 use kilitx_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, VERSION};
@@ -171,7 +172,7 @@ impl Agent {
             .unwrap_or_default();
         for h in self.svc.iter().flat_map(|s| s.usb.iter()) {
             if !v.iter().any(|(x, _)| x == h) {
-                v.push((h.clone(), "USB anahtar".into()));
+                v.push((h.clone(), tr!("USB anahtar").into()));
             }
         }
         v
@@ -182,7 +183,7 @@ impl Agent {
         if self.start_lock_pending && self.has_unlock_key() {
             self.start_lock_pending = false;
             if !self.locked {
-                self.log("Kilit açma anahtarı geldi, bilgisayar kilitlendi");
+                self.log(tr!("Kilit açma anahtarı geldi, bilgisayar kilitlendi"));
                 self.set_locked(me, true, None);
             }
         }
@@ -389,6 +390,7 @@ impl Agent {
             }
             None => self.cloud_ops.clear(),
         }
+        kilitx_common::i18n::set_language(&b.settings.dil);
         self.cfg.bundle = Some(b);
         self.cfg.save();
         self.push_lock_state();
@@ -436,7 +438,7 @@ fn read_lock_ui(me: AgentRef, stdout: ChildStdout) {
                     thread::spawn(move || verify_offline(me, code));
                 } else {
                     a.send_lock(&LockIn::CodeRejected {
-                        message: "Yönetim bağlantısı yok ve bu bilgisayarda çevrimdışı mobil kod anahtarı yok.".into(),
+                        message: tr!("Yönetim bağlantısı yok ve bu bilgisayarda çevrimdışı mobil kod anahtarı yok.").into(),
                     });
                 }
             }
@@ -452,14 +454,14 @@ fn verify_offline(me: AgentRef, code: String) {
     let message = match resp {
         Ok(SvcResp::Verified { teacher: Some(t), .. }) => {
             if a.locked {
-                let by = format!("{t} (mobil kod, çevrimdışı)");
+                let by = tr!("{ogretmen} (mobil kod, çevrimdışı)", ogretmen = t);
                 a.set_locked(&me, false, Some(by.clone()));
-                a.log(format!("Kilit açıldı: {by}"));
+                a.log(tr!("Kilit açıldı: {kim}", kim = by));
             }
             return;
         }
         Ok(SvcResp::Verified { message, .. }) => message,
-        Ok(_) => "Beklenmeyen servis yanıtı".to_string(),
+        Ok(_) => tr!("Beklenmeyen servis yanıtı").to_string(),
         Err(e) => e,
     };
     a.send_lock(&LockIn::CodeRejected { message });
@@ -516,9 +518,9 @@ fn install_drive_account(me: AgentRef, sealed: SealedKeys) {
     match servis::call(&SvcReq::DriveInstall(sealed)) {
         Ok(SvcResp::Ok) => {
             refresh_service(&me);
-            lock(&me).log("☁ Sınıf Drive hesabı servise kaydedildi (doğrudan eşitleme)".to_string());
+            lock(&me).log(tr!("☁ Sınıf Drive hesabı servise kaydedildi (doğrudan eşitleme)"));
         }
-        Ok(SvcResp::Error(e)) | Err(e) => lock(&me).log(format!("☁ Sınıf Drive hesabı servise kaydedilemedi: {e}")),
+        Ok(SvcResp::Error(e)) | Err(e) => lock(&me).log(tr!("☁ Sınıf Drive hesabı servise kaydedilemedi: {hata}", hata = e)),
         Ok(_) => {}
     }
 }
@@ -555,9 +557,9 @@ fn install_mobile_keys(me: AgentRef, sealed: SealedKeys) {
             refresh_service(&me);
             let a = lock(&me);
             let n = a.svc.as_ref().map_or(0, |s| s.keys);
-            a.log(format!("📱 Çevrimdışı mobil kod anahtarları güncellendi ({n} anahtar)"));
+            a.log(tr!("📱 Çevrimdışı mobil kod anahtarları güncellendi ({n} anahtar)", n = n));
         }
-        Ok(SvcResp::Error(e)) | Err(e) => lock(&me).log(format!("📱 Mobil anahtarlar servise kaydedilemedi: {e}")),
+        Ok(SvcResp::Error(e)) | Err(e) => lock(&me).log(tr!("📱 Mobil anahtarlar servise kaydedilemedi: {hata}", hata = e)),
         Ok(_) => {}
     }
 }
@@ -567,7 +569,7 @@ fn start_update(me: &AgentRef, version: String) {
     let job = {
         let mut a = lock(me);
         if a.updating {
-            a.send(ToServer::UpdateStatus { done: true, ok: false, message: "Güncelleme zaten sürüyor.".into() });
+            a.send(ToServer::UpdateStatus { done: true, ok: false, message: tr!("Güncelleme zaten sürüyor.").into() });
             return;
         }
         match (a.server_ip, a.cfg.bundle.as_ref()) {
@@ -586,7 +588,7 @@ fn start_update(me: &AgentRef, version: String) {
     let me = me.clone();
     thread::spawn(move || {
         let status = |done: bool, ok: bool, message: String| lock(&me).send(ToServer::UpdateStatus { done, ok, message });
-        lock(&me).log(format!("⬆ {version} sürümüne güncelleniyor"));
+        lock(&me).log(tr!("⬆ {surum} sürümüne güncelleniyor", surum = version));
         let (ok, message, restart) = servis::update(&server, &secret, &version, |m| status(false, true, m.to_string()));
         status(true, ok, message);
         {
@@ -694,34 +696,32 @@ fn spawn_popup(me: &AgentRef, data: PopupData, ack_id: Option<u64>) {
 fn status_text(me: &AgentRef, short: bool) -> String {
     let a = lock(me);
     let conn = match a.server_ip {
-        Some(ip) if a.to_server.is_some() => format!("Yönetime bağlı ({ip})"),
-        _ => "Yönetime bağlı değil".to_string(),
+        Some(ip) if a.to_server.is_some() => tr!("Yönetime bağlı ({ip})", ip = ip),
+        _ => tr!("Yönetime bağlı değil").to_string(),
     };
     let group = a.cfg.bundle.as_ref().map(|b| b.group.clone()).filter(|g| !g.is_empty()).unwrap_or_else(|| a.cfg.group.clone());
-    let lock_state = if a.locked { "Kilitli" } else { "Kilit açık" };
+    let lock_state = if a.locked { tr!("Kilitli") } else { tr!("Kilit açık") };
     if short {
         let mut t = format!("KilitX {VERSION}\n{conn}");
         if !group.is_empty() {
-            t.push_str(&format!("\nGrup: {group}"));
+            t.push('\n');
+            t.push_str(&tr!("Grup: {grup}", grup = group));
         }
         return t;
     }
     let mut lines = vec![
-        format!("Sürüm: {VERSION}"),
-        format!("Bilgisayar: {}", a.hostname),
-        format!("Durum: {conn}"),
-        format!("Grup: {}", if group.is_empty() { "-" } else { group.as_str() }),
-        format!("Kilit: {lock_state}"),
+        tr!("Sürüm: {surum}", surum = VERSION),
+        tr!("Bilgisayar: {ad}", ad = a.hostname),
+        tr!("Durum: {durum}", durum = conn),
+        tr!("Grup: {grup}", grup = if group.is_empty() { "-" } else { group.as_str() }),
+        tr!("Kilit: {durum}", durum = lock_state),
     ];
-    lines.push(format!(
-        "KilitX servisi: {}",
-        match &a.svc {
-            Some(s) if s.keys > 0 => format!("çalışıyor ({} mobil anahtar)", s.keys),
-            Some(_) => "çalışıyor".to_string(),
-            None => "çalışmıyor".to_string(),
-        }
-    ));
-    lines.push(format!("Drive klasörü: {}", kilitx_common::util::drive_dir().display()));
+    lines.push(match &a.svc {
+        Some(s) if s.keys > 0 => tr!("KilitX servisi: çalışıyor ({n} mobil anahtar)", n = s.keys),
+        Some(_) => tr!("KilitX servisi: çalışıyor").to_string(),
+        None => tr!("KilitX servisi: çalışmıyor").to_string(),
+    });
+    lines.push(tr!("Drive klasörü: {klasor}", klasor = kilitx_common::util::drive_dir().display()));
     lines.join("\n")
 }
 
@@ -730,7 +730,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
     let ctrl = match TcpListener::bind(("127.0.0.1", LOCAL_CTRL_PORT)) {
         Ok(l) => l,
         Err(_) => {
-            eprintln!("KilitX istemcisi zaten çalışıyor.");
+            eprintln!("{}", tr!("KilitX istemcisi zaten çalışıyor."));
             return;
         }
     };
@@ -816,16 +816,16 @@ pub fn run(server: Option<String>, group: Option<String>) {
         } else {
             // Kilidi açacak anahtar yok: kilitlenirse bilgisayar yalnızca yönetim panelinden açılabilirdi.
             a.start_lock_pending = true;
-            a.log("Kilit açma anahtarı tanımlı değil; açılışta kilitlenmedi");
+            a.log(tr!("Kilit açma anahtarı tanımlı değil; açılışta kilitlenmedi"));
             drop(a);
             spawn_popup(
                 &me,
                 PopupData {
                     kind: "message".into(),
-                    title: "Kilit anahtarı tanımlı değil".into(),
-                    body: "Bu bilgisayar için kilit açma anahtarı tanımlı değil, bu yüzden kilit ekranı devreye girmedi.\n\n\
+                    title: tr!("Kilit anahtarı tanımlı değil").into(),
+                    body: tr!("Bu bilgisayar için kilit açma anahtarı tanımlı değil, bu yüzden kilit ekranı devreye girmedi.\n\n\
                            Yönetim panelinde Anahtarlar bölümünden bir mobil anahtar ya da USB anahtar oluşturun. \
-                           Anahtar bu bilgisayara ulaşınca kilit kendiliğinden devreye girer."
+                           Anahtar bu bilgisayara ulaşınca kilit kendiliğinden devreye girer.")
                         .into(),
                     size: None,
                     require_approval: false,
@@ -855,7 +855,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
             let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             let locked = {
                 let a = lock(&m2);
-                a.log(format!("📥 Dosya alındı: {name} ({sender})"));
+                a.log(tr!("📥 Dosya alındı: {dosya} ({gonderen})", dosya = name, gonderen = sender));
                 a.locked
             };
             if !locked {
@@ -863,8 +863,13 @@ pub fn run(server: Option<String>, group: Option<String>) {
                     &m2,
                     PopupData {
                         kind: "file".into(),
-                        title: "Dosya alındı".into(),
-                        body: format!("{sender} size bir dosya gönderdi:\n\n{name}\n\nKonum: {}", incoming_dir().display()),
+                        title: tr!("Dosya alındı").into(),
+                        body: tr!(
+                            "{gonderen} size bir dosya gönderdi:\n\n{dosya}\n\nKonum: {konum}",
+                            gonderen = sender,
+                            dosya = name,
+                            konum = incoming_dir().display()
+                        ),
                         size: None,
                         require_approval: false,
                     },
@@ -981,24 +986,24 @@ fn start_drive_sync(me: &AgentRef) {
             let res = crate::drive_sync::sync(server.as_deref(), &secret, &folders, direct.as_ref());
             let mut a = lock(&me);
             if !res.updated.is_empty() {
-                a.log(format!("☁ Drive: {} dosya eşitlendi", res.updated.len()));
+                a.log(tr!("☁ Drive: {n} dosya eşitlendi", n = res.updated.len()));
             }
             if res.removed > 0 {
-                a.log(format!("☁ Drive: {} dosya kaldırıldı", res.removed));
+                a.log(tr!("☁ Drive: {n} dosya kaldırıldı", n = res.removed));
             }
             if let Some(e) = res.errors.first() {
-                a.log(format!("☁ Drive eşitleme hatası ({} dosya): {e}", res.errors.len()));
+                a.log(tr!("☁ Drive eşitleme hatası ({n} dosya): {hata}", n = res.errors.len(), hata = e));
             }
             if !res.updated.is_empty() && !a.locked {
                 let mut body: Vec<String> =
                     res.updated.iter().take(10).map(|(folder, name)| format!("• {folder} / {name}")).collect();
                 if res.updated.len() > 10 {
-                    body.push(format!("… ve {} dosya daha", res.updated.len() - 10));
+                    body.push(tr!("… ve {n} dosya daha", n = res.updated.len() - 10));
                 }
-                body.push(format!("\nKlasör: {}", kilitx_common::util::drive_dir().display()));
+                body.push(format!("\n{}", tr!("Klasör: {klasor}", klasor = kilitx_common::util::drive_dir().display())));
                 let data = PopupData {
                     kind: "message".into(),
-                    title: "Öğretmenden yeni dosyalar".into(),
+                    title: tr!("Öğretmenden yeni dosyalar").into(),
                     body: body.join("\n"),
                     size: None,
                     require_approval: false,
@@ -1034,7 +1039,7 @@ fn handle_ctrl(me: AgentRef, mut stream: TcpStream) {
             // Açılamayacak bir kilide girilmesin: sunucu bağlantısı ya da USB anahtar gerekir.
             if a.can_unlock_later() && !a.locked {
                 a.set_locked(&me, true, None);
-                a.log("🔒 Bilgisayar, istemci penceresinden kilitlendi");
+                a.log(tr!("🔒 Bilgisayar, istemci penceresinden kilitlendi"));
             }
         }
         CtrlResp {
@@ -1076,7 +1081,7 @@ fn find_server(me: &AgentRef, next_wide: &mut Instant) -> Option<String> {
     eprintln!("[lab-istemci] Yönetim paneli yerel ağda bulunamadı; diğer IP grupları taranıyor ({} ağ)", nets.len());
     let found = discovery::scan(&nets);
     if let Some(ip) = found {
-        lock(me).log(format!("Yönetim paneli başka bir IP grubunda bulundu: {ip}"));
+        lock(me).log(tr!("Yönetim paneli başka bir IP grubunda bulundu: {ip}", ip = ip));
     }
     found.map(|ip| ip.to_string())
 }
@@ -1197,11 +1202,11 @@ fn start_media_sync(me: &AgentRef) {
             let res = crate::media_sync::sync(&server, &secret, &items);
             let mut a = lock(&me);
             if res.downloaded > 0 || res.removed > 0 {
-                a.log(format!("🖼 Kilit ekranı medyası: {} indirildi, {} silindi", res.downloaded, res.removed));
+                a.log(tr!("🖼 Kilit ekranı medyası: {indirilen} indirildi, {silinen} silindi", indirilen = res.downloaded, silinen = res.removed));
                 a.push_lock_state();
             }
             if let Some(e) = res.errors.first() {
-                a.log(format!("🖼 Medya indirme hatası ({} dosya): {e}", res.errors.len()));
+                a.log(tr!("🖼 Medya indirme hatası ({n} dosya): {hata}", n = res.errors.len(), hata = e));
             }
             if a.media_again {
                 a.media_again = false;
@@ -1235,23 +1240,23 @@ fn handle(me: &AgentRef, msg: ToClient) {
             bulut::start_media(me);
         }
         ToClient::Lock => a.set_locked(me, true, None),
-        ToClient::Unlock => a.set_locked(me, false, Some("Yönetici".into())),
+        ToClient::Unlock => a.set_locked(me, false, Some(tr!("Yönetici").into())),
         ToClient::MobileCodeResult { ok, teacher, message } => {
             if ok && a.locked {
-                let by = format!("{} (mobil kod)", teacher.unwrap_or_default());
+                let by = tr!("{ogretmen} (mobil kod)", ogretmen = teacher.unwrap_or_default());
                 a.set_locked(me, false, Some(by.clone()));
-                a.log(format!("Kilit açıldı: {by}"));
+                a.log(tr!("Kilit açıldı: {kim}", kim = by));
             } else if !ok {
                 a.send_lock(&LockIn::CodeRejected { message });
             }
         }
         ToClient::Message { title, body } => show_message(me, a, title, body),
         ToClient::Power(p) => {
-            a.log(format!("{} komutu alındı", p.label()));
+            a.log(tr!("{komut} komutu alındı", komut = p.label()));
             platform::power(p);
         }
         ToClient::Run(cmd) => {
-            a.log(format!("Çalıştırılıyor: {cmd}"));
+            a.log(tr!("Çalıştırılıyor: {komut}", komut = cmd));
             platform::run_command(&cmd);
         }
         ToClient::SetGroup(g) => {
@@ -1267,7 +1272,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
             }
             let name = display_name(&a.cfg.name);
             if a.hostname != name {
-                a.log(format!("Bilgisayarın adı: {name}"));
+                a.log(tr!("Bilgisayarın adı: {ad}", ad = name));
                 a.hostname = name;
                 a.push_lock_state();
             }
@@ -1278,16 +1283,16 @@ fn handle(me: &AgentRef, msg: ToClient) {
         ToClient::StartDesktop { fps } => {
             a.desktop_fps = fps.clamp(1, 10);
             a.last_desktop_frame = None;
-            a.log(format!("Uzak masaüstü izleme başladı ({} FPS)", a.desktop_fps));
+            a.log(tr!("Uzak masaüstü izleme başladı ({fps} FPS)", fps = a.desktop_fps));
         }
         ToClient::Bell => {
-            a.log("🔔 Zil çalındı (yönetim panelinden)");
+            a.log(tr!("🔔 Zil çalındı (yönetim panelinden)"));
             kilitx_common::bell::play();
         }
         ToClient::StopDesktop => {
             a.desktop_fps = 0;
             a.last_desktop_frame = None;
-            a.log("Uzak masaüstü izleme durduruldu");
+            a.log(tr!("Uzak masaüstü izleme durduruldu"));
         }
         ToClient::Screen { interval_ms, max_width, quality } => {
             a.screen = (interval_ms, max_width, quality);
@@ -1313,9 +1318,9 @@ fn handle(me: &AgentRef, msg: ToClient) {
             // Servis imzayı doğrular ve kaldırmayı başlatır; sonuç panele bildirilir.
             thread::spawn(move || {
                 let (ok, message) = match servis::call(&SvcReq::Uninstall { unix, sig }) {
-                    Ok(SvcResp::Ok) => (true, "KilitX bu bilgisayardan kaldırılıyor.".to_string()),
-                    Ok(SvcResp::Error(e)) | Err(e) => (false, format!("Kaldırılamadı: {e}")),
-                    Ok(_) => (false, "Kaldırılamadı: beklenmeyen servis yanıtı".to_string()),
+                    Ok(SvcResp::Ok) => (true, tr!("KilitX bu bilgisayardan kaldırılıyor.").to_string()),
+                    Ok(SvcResp::Error(e)) | Err(e) => (false, tr!("Kaldırılamadı: {hata}", hata = e)),
+                    Ok(_) => (false, tr!("Kaldırılamadı: beklenmeyen servis yanıtı").to_string()),
                 };
                 let a = lock(&me);
                 a.log(format!("🗑 {message}"));
@@ -1389,7 +1394,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
             if !first {
                 for st in &settings.shutdown_times {
                     if st.enabled && st.hour * 60 + st.minute == minute {
-                        a.log("Zamanlanmış kapanma başlatıldı");
+                        a.log(tr!("Zamanlanmış kapanma başlatıldı"));
                         platform::scheduled_shutdown();
                     }
                 }
@@ -1397,7 +1402,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                 // Son ders bitince kapanma: ders programı ve ayar istemcide saklıdır, yönetim
                 // bağlantısı olmadan da uygulanır.
                 if settings.last_lesson_shutdown_minute(&lessons) == Some(minute) {
-                    a.log("Günün son dersi bitti, bilgisayar kapatılıyor");
+                    a.log(tr!("Günün son dersi bitti, bilgisayar kapatılıyor"));
                     platform::scheduled_shutdown();
                 }
                 let ends = lessons.iter().any(|l| l.end_min == minute);
@@ -1407,10 +1412,10 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                 }
                 if settings.lock_at_lesson_end && !a.locked && ends {
                     if a.can_unlock_later() {
-                        a.log("Ders bitti, bilgisayar kilitlendi");
+                        a.log(tr!("Ders bitti, bilgisayar kilitlendi"));
                         a.set_locked(me, true, None);
                     } else {
-                        a.log("Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi");
+                        a.log(tr!("Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi"));
                     }
                 }
             }
@@ -1423,7 +1428,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
             && a.locked_since.elapsed() >= Duration::from_secs(settings.idle_minutes.max(1) as u64 * 60)
         {
             a.idle_action_done = true;
-            a.log(format!("{} dakika anahtar kullanılmadı, bilgisayar kapatılıyor", settings.idle_minutes));
+            a.log(tr!("{n} dakika anahtar kullanılmadı, bilgisayar kapatılıyor", n = settings.idle_minutes));
             platform::power(kilitx_common::models::PowerAction::Shutdown);
         }
 
@@ -1474,13 +1479,13 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
         let mut a = lock(me);
         if a.locked {
             if let Some((h, teacher)) = usb_keys.iter().find(|(h, _)| found.contains(h)) {
-                a.set_locked(me, false, Some(format!("{teacher} (USB)")));
+                a.set_locked(me, false, Some(tr!("{ogretmen} (USB)", ogretmen = teacher)));
                 a.usb_unlocked_hash = Some(h.clone());
-                a.log(format!("USB anahtar ile açıldı: {teacher}"));
+                a.log(tr!("USB anahtar ile açıldı: {ogretmen}", ogretmen = teacher));
             }
         } else if let Some(h) = &a.usb_unlocked_hash {
             if !found.contains(h) {
-                a.log("USB anahtar çıkarıldı, bilgisayar kilitlendi");
+                a.log(tr!("USB anahtar çıkarıldı, bilgisayar kilitlendi"));
                 a.set_locked(me, true, None);
             }
         }
@@ -1490,7 +1495,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
     if counter.is_multiple_of(3) && !blocked.is_empty() {
         let killed = platform::kill_blocked(sys, &blocked);
         if !killed.is_empty() {
-            lock(me).log(format!("Engellenen program kapatıldı: {}", killed.join(", ")));
+            lock(me).log(tr!("Engellenen program kapatıldı: {programlar}", programlar = killed.join(", ")));
         }
     }
 }

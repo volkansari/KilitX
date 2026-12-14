@@ -139,9 +139,9 @@ impl PopupSize {
     pub const ALL: [PopupSize; 3] = [PopupSize::Small, PopupSize::Medium, PopupSize::Full];
     pub fn label(&self) -> &'static str {
         match self {
-            PopupSize::Small => "Küçük (800x600)",
-            PopupSize::Medium => "Orta (1024x768)",
-            PopupSize::Full => "Tam ekran",
+            PopupSize::Small => crate::tr!("Küçük (800x600)"),
+            PopupSize::Medium => crate::tr!("Orta (1024x768)"),
+            PopupSize::Full => crate::tr!("Tam ekran"),
         }
     }
     pub fn dims(&self) -> Option<[f32; 2]> {
@@ -228,6 +228,9 @@ pub struct Settings {
     pub blocked_processes: Vec<String>,
     /// Kilit ekranında tam ekran resim / video gösterisi (medya listesi boş değilse).
     pub show_media: bool,
+    /// Arayüz dili (ör. "en"). Boş: işletim sisteminin dili. Panel ve öğrenci bilgisayarları
+    /// (kilit ekranı, bildirimler) bu dili kullanır; bkz. [`crate::i18n`].
+    pub dil: String,
 }
 
 /// 1.5 ve öncesinin varsayılan kilit mesajı (artık olmayan öğretmen şifresinden söz eder).
@@ -282,6 +285,7 @@ impl Default for Settings {
             show_lesson_timer: true,
             blocked_processes: Vec::new(),
             show_media: true,
+            dil: String::new(),
         }
     }
 }
@@ -313,10 +317,10 @@ pub struct KeyEntry {
 impl KeyEntry {
     pub fn kind_label(&self) -> String {
         match &self.kind {
-            KeyKind::Password { .. } => "Şifre".into(),
+            KeyKind::Password { .. } => crate::tr!("Şifre").into(),
             KeyKind::Usb { disk, .. } => format!("USB ({disk})"),
-            KeyKind::Mobile { .. } if self.admin => "Mobil kod (yönetici)".into(),
-            KeyKind::Mobile { .. } => "Mobil kod (öğretmen)".into(),
+            KeyKind::Mobile { .. } if self.admin => crate::tr!("Mobil kod (yönetici)").into(),
+            KeyKind::Mobile { .. } => crate::tr!("Mobil kod (öğretmen)").into(),
         }
     }
 }
@@ -387,8 +391,8 @@ impl MediaKind {
     }
     pub fn label(&self) -> &'static str {
         match self {
-            MediaKind::Image => "Resim",
-            MediaKind::Video => "Video",
+            MediaKind::Image => crate::tr!("Resim"),
+            MediaKind::Video => crate::tr!("Video"),
         }
     }
 }
@@ -463,9 +467,9 @@ pub enum PowerAction {
 impl PowerAction {
     pub fn label(&self) -> &'static str {
         match self {
-            PowerAction::Shutdown => "Kapat",
-            PowerAction::Restart => "Yeniden Başlat",
-            PowerAction::Logoff => "Oturumu Kapat",
+            PowerAction::Shutdown => crate::tr!("Kapat"),
+            PowerAction::Restart => crate::tr!("Yeniden Başlat"),
+            PowerAction::Logoff => crate::tr!("Oturumu Kapat"),
         }
     }
 }

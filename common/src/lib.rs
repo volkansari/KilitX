@@ -9,6 +9,7 @@ pub mod crypto;
 pub mod discovery;
 pub mod gdrive;
 pub mod html;
+pub mod i18n;
 #[cfg(feature = "ui")]
 pub mod html_view;
 pub mod ikon;

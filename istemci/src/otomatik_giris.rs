@@ -12,39 +12,41 @@
 /// Kurulumun şifreyi verdiği ortam değişkeni (komut satırında görünmesin diye).
 pub const PASSWORD_ENV: &str = "LABKILIT_OTOMATIK_GIRIS_SIFRE";
 
+use kilitx_common::tr;
+
 pub fn install(args: &[String]) {
     let Some(user) = args.first().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) else {
-        eprintln!("Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {PASSWORD_ENV})");
+        eprintln!("{}", tr!("Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})", degisken = PASSWORD_ENV));
         std::process::exit(2);
     };
     let password = std::env::var(PASSWORD_ENV).unwrap_or_default();
     #[cfg(windows)]
     match win::enable(&user, &password) {
-        Ok(()) => println!("Otomatik giriş açıldı: Windows '{user}' hesabıyla şifre sormadan açılır."),
+        Ok(()) => println!("{}", tr!("Otomatik giriş açıldı: Windows '{kullanici}' hesabıyla şifre sormadan açılır.", kullanici = user)),
         Err(e) => {
-            eprintln!("Otomatik giriş ayarlanamadı: {e}");
+            eprintln!("{}", tr!("Otomatik giriş ayarlanamadı: {hata}", hata = e));
             std::process::exit(1);
         }
     }
     #[cfg(not(windows))]
     {
         let _ = (user, password);
-        println!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh LabKilit-Setup-*.run --otomatik-giris");
+        println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh LabKilit-Setup-*.run --otomatik-giris"));
     }
 }
 
 pub fn uninstall() {
     #[cfg(windows)]
     match win::disable() {
-        Ok(true) => println!("Otomatik giriş kapatıldı."),
-        Ok(false) => println!("KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı."),
+        Ok(true) => println!("{}", tr!("Otomatik giriş kapatıldı.")),
+        Ok(false) => println!("{}", tr!("KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı.")),
         Err(e) => {
-            eprintln!("Otomatik giriş kapatılamadı: {e}");
+            eprintln!("{}", tr!("Otomatik giriş kapatılamadı: {hata}", hata = e));
             std::process::exit(1);
         }
     }
     #[cfg(not(windows))]
-    println!("Linux'ta: sudo sh LabKilit-Setup-*.run --otomatik-giris-kaldir");
+    println!("{}", tr!("Linux'ta: sudo sh LabKilit-Setup-*.run --otomatik-giris-kaldir"));
 }
 
 /// "ALAN\kullanıcı" ise (kullanıcı, ALAN); değilse alan boş (yerel hesap).
@@ -86,14 +88,14 @@ mod win {
         let r = unsafe {
             RegSetKeyValueW(HKEY_LOCAL_MACHINE, w(key).as_ptr(), w(name).as_ptr(), REG_SZ, data.as_ptr().cast(), (data.len() * 2) as u32)
         };
-        if r == 0 { Ok(()) } else { Err(format!("kayıt defteri yazılamadı ({key}\\{name}): hata {r}")) }
+        if r == 0 { Ok(()) } else { Err(kilitx_common::tr!("kayıt defteri yazılamadı ({anahtar}): hata {kod}", anahtar = format!("{key}\\{name}"), kod = r)) }
     }
 
     fn set_dword(key: &str, name: &str, value: u32) -> Result<(), String> {
         let r = unsafe {
             RegSetKeyValueW(HKEY_LOCAL_MACHINE, w(key).as_ptr(), w(name).as_ptr(), REG_DWORD, (&value as *const u32).cast(), 4)
         };
-        if r == 0 { Ok(()) } else { Err(format!("kayıt defteri yazılamadı ({key}\\{name}): hata {r}")) }
+        if r == 0 { Ok(()) } else { Err(kilitx_common::tr!("kayıt defteri yazılamadı ({anahtar}): hata {kod}", anahtar = format!("{key}\\{name}"), kod = r)) }
     }
 
     fn get_sz(key: &str, name: &str) -> Option<String> {
@@ -121,7 +123,7 @@ mod win {
             let mut policy = 0isize as _;
             let st = LsaOpenPolicy(null(), &attrs, POLICY_CREATE_SECRET as u32, &mut policy);
             if st != 0 {
-                return Err(format!("LSA açılamadı: hata {}", LsaNtStatusToWinError(st)));
+                return Err(kilitx_common::tr!("LSA açılamadı: hata {kod}", kod = LsaNtStatusToWinError(st)));
             }
             let mut name = "DefaultPassword".encode_utf16().collect::<Vec<u16>>();
             let key = LSA_UNICODE_STRING {
@@ -141,7 +143,7 @@ mod win {
             LsaClose(policy);
             // Silinecek gizli değer yoksa (STATUS_OBJECT_NAME_NOT_FOUND) sorun değil.
             if st != 0 && !(password.is_none() && LsaNtStatusToWinError(st) == 2) {
-                return Err(format!("şifre saklanamadı: hata {}", LsaNtStatusToWinError(st)));
+                return Err(kilitx_common::tr!("şifre saklanamadı: hata {kod}", kod = LsaNtStatusToWinError(st)));
             }
         }
         Ok(())
@@ -169,15 +171,15 @@ mod win {
             return Ok(());
         }
         Err(match err {
-            1326 => format!("'{user}' hesabının şifresi yanlış ya da böyle bir hesap yok"),
-            _ => format!("'{user}' hesabı doğrulanamadı (hata {err})"),
+            1326 => kilitx_common::tr!("'{kullanici}' hesabının şifresi yanlış ya da böyle bir hesap yok", kullanici = user),
+            _ => kilitx_common::tr!("'{kullanici}' hesabı doğrulanamadı (hata {kod})", kullanici = user, kod = err),
         })
     }
 
     pub fn enable(user_arg: &str, password: &str) -> Result<(), String> {
         let (user, mut domain) = super::split_user(user_arg);
         if user.eq_ignore_ascii_case("SYSTEM") || user.is_empty() {
-            return Err("geçerli bir kullanıcı hesabı verilmedi".into());
+            return Err(kilitx_common::tr!("geçerli bir kullanıcı hesabı verilmedi").into());
         }
         if domain.is_empty() || domain == "." {
             domain = std::env::var("COMPUTERNAME").unwrap_or_default();

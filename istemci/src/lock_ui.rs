@@ -15,6 +15,7 @@ use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Se
 use kilitx_common::html::Block;
 use kilitx_common::html_view::{HtmlView, Theme};
 use kilitx_common::models::{Announcement, KeyKind};
+use kilitx_common::tr;
 use kilitx_common::util::{countdown, lesson_status, now_min, now_secs, tr_date};
 
 use crate::ipc::{LockIn, LockOut, LockScreenData};
@@ -142,8 +143,8 @@ fn keypad(ui: &mut egui::Ui, enabled: bool, key: egui::Vec2) -> Option<Pad> {
                     None => (Color32::from_gray(242), Color32::from_gray(25)),
                 };
                 let tip = match special {
-                    Some(Pad::Clear) => "Temizle",
-                    Some(_) => "Sil",
+                    Some(Pad::Clear) => tr!("Temizle"),
+                    Some(_) => tr!("Sil"),
                     None => "",
                 };
                 let btn = egui::Button::new(RichText::new(label).size(key.y * 0.45).color(color))
@@ -199,7 +200,11 @@ pub fn run() {
                 for line in stdin.lock().lines() {
                     let Ok(line) = line else { break };
                     match serde_json::from_str::<LockIn>(line.trim_start_matches('\u{feff}')) {
-                        Ok(LockIn::State(d)) => sh3.lock().unwrap().data = Some(*d),
+                        Ok(LockIn::State(d)) => {
+                            // Panelde dil değişince açık kilit ekranı da hemen yeni dile geçer.
+                            kilitx_common::i18n::set_language(&d.settings.dil);
+                            sh3.lock().unwrap().data = Some(*d);
+                        }
                         Ok(LockIn::AdminMessage { title, body }) => sh3.lock().unwrap().admin_msg = Some((title, body)),
                         Ok(LockIn::CodeRejected { message }) => sh3.lock().unwrap().code_rejected = Some(message),
                         Err(e) => eprintln!("[lab-istemci] Kilit ekranı durumu okunamadı: {e}"),
@@ -242,7 +247,7 @@ impl LockApp {
         if self.fails >= 5 {
             self.cooldown_until = Some(Instant::now() + Duration::from_secs(30));
             self.fails = 0;
-            self.error = Some("Çok fazla hatalı deneme. 30 saniye bekleyin.".into());
+            self.error = Some(tr!("Çok fazla hatalı deneme. 30 saniye bekleyin.").into());
         } else {
             self.error = Some(msg);
         }
@@ -281,7 +286,7 @@ impl LockApp {
         }
         let code: String = self.code.chars().filter(|c| c.is_ascii_digit()).collect();
         if code.len() != CODE_LEN {
-            self.error = Some(format!("Kod {CODE_LEN} haneli olmalı."));
+            self.error = Some(tr!("Kod {n} haneli olmalı.", n = CODE_LEN));
             return;
         }
         let line = serde_json::to_string(&LockOut::MobileCode { code }).unwrap_or_default();
@@ -431,7 +436,7 @@ impl LockApp {
                 let h = rect.height();
                 ui.add_space(h * 0.08);
                 ui.label(RichText::new("🔒").size((h * 0.1).clamp(40.0, 96.0)).color(Color32::WHITE));
-                ui.label(RichText::new("Bu bilgisayar kilitli").size((h * 0.05).clamp(24.0, 48.0)).strong().color(Color32::WHITE));
+                ui.label(RichText::new(tr!("Bu bilgisayar kilitli")).size((h * 0.05).clamp(24.0, 48.0)).strong().color(Color32::WHITE));
                 if d.settings.show_clock {
                     let now = Local::now();
                     ui.add_space(h * 0.02);
@@ -441,7 +446,7 @@ impl LockApp {
                 ui.add_space(h * 0.03);
                 ui.add(egui::Label::new(RichText::new(&d.settings.lock_message).size((h * 0.028).clamp(15.0, 24.0)).color(light)).wrap());
                 ui.add_space(8.0);
-                ui.label(RichText::new("Kilidi açmak için alttaki “Kilidi Aç” düğmesine dokunun.").size(15.0).color(light));
+                ui.label(RichText::new(tr!("Kilidi açmak için alttaki “Kilidi Aç” düğmesine dokunun.")).size(15.0).color(light));
             });
         });
     }
@@ -477,13 +482,13 @@ impl LockApp {
                     let total_w = col_w + if show_qr { 260.0 } else { 0.0 };
                     ui.set_width(total_w);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("🔓  Kilidi Aç").size(24.0).strong().color(Color32::from_gray(25)));
+                        ui.label(RichText::new(tr!("🔓  Kilidi Aç")).size(24.0).strong().color(Color32::from_gray(25)));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let x = egui::Button::new(RichText::new("×").size(28.0).color(Color32::from_gray(60)))
                                 .fill(Color32::from_gray(240))
                                 .corner_radius(20.0)
                                 .min_size(vec2(40.0, 40.0));
-                            if ui.add(x).on_hover_text("Kapat (Esc)").clicked() {
+                            if ui.add(x).on_hover_text(tr!("Kapat (Esc)")).clicked() {
                                 close = true;
                             }
                         });
@@ -503,10 +508,10 @@ impl LockApp {
                                     ui.set_width(220.0);
                                     ui.add_space(20.0);
                                     ui.add(egui::Image::new(tex).fit_to_exact_size(vec2(200.0, 200.0)));
-                                    ui.label(RichText::new("📱 Telefonla okutun").size(16.0).strong().color(Color32::from_gray(35)));
+                                    ui.label(RichText::new(tr!("📱 Telefonla okutun")).size(16.0).strong().color(Color32::from_gray(35)));
                                     ui.add(
                                         egui::Label::new(
-                                            RichText::new("KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.")
+                                            RichText::new(tr!("KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir."))
                                                 .size(13.0)
                                                 .color(Color32::from_gray(100)),
                                         )
@@ -526,7 +531,7 @@ impl LockApp {
     #[allow(clippy::too_many_arguments)]
     fn panel_body(&mut self, ui: &mut egui::Ui, d: &LockScreenData, has_mobile: bool, has_usb: bool, bg: Color32, key: egui::Vec2, col_w: f32) {
         if self.unlocked_at.is_some() {
-            ui.label(RichText::new("✔ Kilit açılıyor…").size(20.0).color(Color32::from_rgb(30, 140, 60)));
+            ui.label(RichText::new(tr!("✔ Kilit açılıyor…")).size(20.0).color(Color32::from_rgb(30, 140, 60)));
             return;
         }
         if !has_mobile {
@@ -534,9 +539,9 @@ impl LockApp {
             ui.add(
                 egui::Label::new(
                     RichText::new(if has_usb {
-                        "Kilidi açmak için öğretmen USB anahtarını bu bilgisayara takın."
+                        tr!("Kilidi açmak için öğretmen USB anahtarını bu bilgisayara takın.")
                     } else {
-                        "Kayıtlı mobil anahtar yok.\nKilit yönetim panelinden açılabilir."
+                        tr!("Kayıtlı mobil anahtar yok.\nKilit yönetim panelinden açılabilir.")
                     })
                     .size(17.0)
                     .color(Color32::from_gray(50)),
@@ -566,13 +571,13 @@ impl LockApp {
 
         // Durum satırı (yüksekliği sabit: tuşlar kaymasın)
         let (text, color) = if let Some(w) = waiting {
-            (format!("Çok fazla hatalı deneme. {w} sn bekleyin."), Color32::from_rgb(190, 40, 40))
+            (tr!("Çok fazla hatalı deneme. {w} sn bekleyin.", w = w), Color32::from_rgb(190, 40, 40))
         } else if pending {
-            ("Doğrulanıyor…".to_string(), bg)
+            (tr!("Doğrulanıyor…").to_string(), bg)
         } else if let Some(e) = &self.error {
             (format!("⚠ {e}"), Color32::from_rgb(190, 40, 40))
         } else {
-            (format!("Öğretmenin telefonundaki {CODE_LEN} haneli kodu girin"), Color32::from_gray(110))
+            (tr!("Öğretmenin telefonundaki {n} haneli kodu girin", n = CODE_LEN), Color32::from_gray(110))
         };
         let (rect, _) = ui.allocate_exact_size(vec2(col_w, 24.0), Sense::hover());
         ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, FontId::proportional(15.0), color);
@@ -591,7 +596,7 @@ impl LockApp {
                 }
             }
         }
-        let label = if pending { "Doğrulanıyor…" } else { "✔  Onayla" };
+        let label = if pending { tr!("Doğrulanıyor…") } else { tr!("✔  Onayla") };
         let ok = egui::Button::new(RichText::new(label).size(20.0).color(Color32::WHITE))
             .fill(if self.code.len() == CODE_LEN { Color32::from_rgb(30, 140, 70) } else { bg })
             .corner_radius(12.0)
@@ -601,13 +606,13 @@ impl LockApp {
             self.submit_code();
         }
         let hint = if d.connected {
-            "Klavyeden de yazabilirsiniz: rakamlar, Geri (sil), Enter (onayla), Esc (kapat)."
+            tr!("Klavyeden de yazabilirsiniz: rakamlar, Geri (sil), Enter (onayla), Esc (kapat).")
         } else {
-            "Yönetim bağlantısı yok: kod bu bilgisayarda doğrulanır."
+            tr!("Yönetim bağlantısı yok: kod bu bilgisayarda doğrulanır.")
         };
         ui.add(egui::Label::new(RichText::new(hint).size(12.0).color(Color32::from_gray(120))).wrap());
         if has_usb {
-            ui.label(RichText::new("veya öğretmen USB anahtarını takın").size(12.0).color(Color32::from_gray(120)));
+            ui.label(RichText::new(tr!("veya öğretmen USB anahtarını takın")).size(12.0).color(Color32::from_gray(120)));
         }
     }
 }
@@ -632,7 +637,7 @@ impl eframe::App for LockApp {
         }
         if self.code_pending.is_some_and(|t| t.elapsed() > Duration::from_secs(10)) {
             self.code_pending = None;
-            self.error = Some("Sunucudan yanıt alınamadı. Tekrar deneyin.".into());
+            self.error = Some(tr!("Sunucudan yanıt alınamadı. Tekrar deneyin.").into());
         }
 
         // Ajan yoksa ve açacak anahtar da yoksa ekranda kalmanın anlamı yok.
@@ -768,7 +773,7 @@ impl eframe::App for LockApp {
                 "{}{}   •   {}",
                 d.hostname,
                 if d.group.is_empty() { String::new() } else { format!("  •  {}", d.group) },
-                if d.connected { "Sunucuya bağlı" } else { "Sunucu bağlantısı yok" }
+                if d.connected { tr!("Sunucuya bağlı") } else { tr!("Sunucu bağlantısı yok") }
             );
             let dot = if d.connected { Color32::from_rgb(80, 210, 120) } else { Color32::from_rgb(240, 90, 90) };
             painter.circle_filled(pos2(bottom.left() + 22.0, bottom.center().y), 5.0, dot);
@@ -777,7 +782,7 @@ impl eframe::App for LockApp {
             if !self.panel && self.unlocked_at.is_none() {
                 let size = vec2((screen.width() * 0.14).clamp(190.0, 300.0), (bot_h * 0.62).clamp(40.0, 60.0));
                 let btn_rect = Rect::from_center_size(bottom.center(), size);
-                let label = if self.code_pending.is_some() { "Doğrulanıyor…" } else { "🔒  Kilidi Aç" };
+                let label = if self.code_pending.is_some() { tr!("Doğrulanıyor…") } else { tr!("🔒  Kilidi Aç") };
                 let btn = egui::Button::new(RichText::new(label).size(size.y * 0.4).strong().color(bg))
                     .fill(Color32::WHITE)
                     .stroke(Stroke::new(2.0_f32, Color32::from_white_alpha(200)))
@@ -811,7 +816,7 @@ impl eframe::App for LockApp {
                             ui.label(RichText::new(format!("✉ {title}")).size(18.0).strong().color(Color32::from_gray(30)));
                             ui.label(RichText::new(body).size(16.0).color(Color32::from_gray(30)));
                             ui.add_space(6.0);
-                            if ui.add(egui::Button::new(RichText::new("Tamam").size(15.0)).min_size(vec2(100.0, 30.0))).clicked() {
+                            if ui.add(egui::Button::new(RichText::new(tr!("Tamam")).size(15.0)).min_size(vec2(100.0, 30.0))).clicked() {
                                 self.sh.lock().unwrap().admin_msg = None;
                             }
                         });

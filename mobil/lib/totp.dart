@@ -11,6 +11,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'i18n.dart';
+
 const int stepSecs = 30;
 const int codeDigits = 5;
 
@@ -33,13 +35,15 @@ String? secretProblem(String s) {
   final n = upperInput(s);
   final bad = n.split('').where((c) => !secretAlphabet.contains(c)).toSet().toList()..sort();
   if (bad.isNotEmpty) {
-    return 'Anahtarda şu karakter(ler) bulunmaz: ${bad.join(', ')}. '
+    return tr(
+        'Anahtarda şu karakter(ler) bulunmaz: {karakterler}. '
         'KilitX anahtarlarında 0 (sıfır), 1 (bir), I ve O kullanılmaz; '
         'büyük olasılıkla benzer bir harf/rakam yanlış okundu (ör. 0 yerine D veya Q, 1 yerine L). '
-        'Anahtarı yönetim panelinde tekrar kontrol edin.';
+        'Anahtarı yönetim panelinde tekrar kontrol edin.',
+        {'karakterler': bad.join(', ')});
   }
   if (n.length != 16) {
-    return 'Anahtar 16 karakter olmalı, şu an ${n.length} karakter var.';
+    return tr('Anahtar 16 karakter olmalı, şu an {n} karakter var.', {'n': n.length});
   }
   return null;
 }

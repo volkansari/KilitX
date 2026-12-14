@@ -155,7 +155,7 @@ foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-
 Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -Type DWord -ErrorAction SilentlyContinue
 'OK:' + ($ok -join ', ')
 'YOK:' + ($bad -join ', ')"#;
-    let Some(out) = powershell(SCRIPT) else { return "PowerShell çalıştırılamadı".into() };
+    let Some(out) = powershell(SCRIPT) else { return kilitx_common::tr!("PowerShell çalıştırılamadı").into() };
     let field = |p: &str| out.lines().find_map(|l| l.trim().strip_prefix(p).map(|s| s.trim().to_string())).unwrap_or_default();
     summary(&field("OK:"), &field("YOK:"))
 }
@@ -197,15 +197,15 @@ fn enable() -> String {
 
 #[cfg(not(any(windows, target_os = "linux")))]
 fn enable() -> String {
-    "bu işletim sisteminde desteklenmiyor".into()
+    kilitx_common::tr!("bu işletim sisteminde desteklenmiyor").into()
 }
 
 #[cfg(any(windows, target_os = "linux"))]
 fn summary(ok: &str, bad: &str) -> String {
     match (ok.is_empty(), bad.is_empty()) {
-        (true, true) => "uyandırmayı destekleyen ağ kartı bulunamadı".into(),
-        (false, true) => format!("açık ({ok})"),
-        (false, false) => format!("açık ({ok}); desteklenmiyor: {bad}"),
-        (true, false) => format!("ağ kartı desteklemiyor ({bad})"),
+        (true, true) => kilitx_common::tr!("uyandırmayı destekleyen ağ kartı bulunamadı").into(),
+        (false, true) => kilitx_common::tr!("açık ({kartlar})", kartlar = ok),
+        (false, false) => kilitx_common::tr!("açık ({kartlar}); desteklenmiyor: {desteklemeyen}", kartlar = ok, desteklemeyen = bad),
+        (true, false) => kilitx_common::tr!("ağ kartı desteklemiyor ({kartlar})", kartlar = bad),
     }
 }

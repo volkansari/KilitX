@@ -5,6 +5,7 @@ use eframe::egui::{self, Align, Color32, Layout, RichText};
 use kilitx_common::crypto::{random_token, sha256_hex};
 use kilitx_common::models::{KeyEntry, KeyKind};
 use kilitx_common::totp;
+use kilitx_common::tr;
 use kilitx_common::util::human_size;
 use kilitx_common::USB_KEY_FILE;
 
@@ -25,20 +26,20 @@ fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
         return;
     }
     ui.separator();
-    ui.colored_label(Color32::from_rgb(190, 110, 0), RichText::new("⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar").strong());
-    ui.weak(
+    ui.colored_label(Color32::from_rgb(190, 110, 0), RichText::new(tr!("⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar")).strong());
+    ui.weak(tr!(
         "Bu bilgisayarların KilitX servisi farklı bir kimlikle bağlandı; mobil kod anahtarları gönderilmedi. \
-         Bilgisayar yeniden kurulduysa onaylayın. Beklemediğiniz bir değişiklikse onaylamayın.",
-    );
+         Bilgisayar yeniden kurulduysa onaylayın. Beklemediğiniz bir değişiklikse onaylamayın."
+    ));
     for (id, name) in list {
         ui.horizontal(|ui| {
             ui.label(&name);
-            if ui.button("Onayla").clicked() {
+            if ui.button(tr!("Onayla")).clicked() {
                 let mut s = lock(sh);
                 if let Some(key) = s.key_conflicts.remove(&id) {
                     s.data.service_keys.insert(id.clone(), key);
                     s.save();
-                    s.log(format!("🔑 {name}: yeni servis kimliği onaylandı"));
+                    s.log(tr!("🔑 {ad}: yeni servis kimliği onaylandı", ad = name));
                     // İstemci bir sonraki pakette anahtarları yeniden ister.
                     if let Some(c) = s.clients.get(&id) {
                         let bundle = s.bundle_for(&c.group);
@@ -46,7 +47,7 @@ fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
                     }
                 }
             }
-            if ui.button("Yoksay").clicked() {
+            if ui.button(tr!("Yoksay")).clicked() {
                 lock(sh).key_conflicts.remove(&id);
             }
         });
@@ -113,51 +114,51 @@ fn key_link(sh: &SharedRef, teacher: &str, secret: &str, id: u64, admin: bool) -
 /// Anahtarların QR kod resimlerini (altında öğretmen adı) tek ZIP olarak kaydeder.
 fn save_qr_zip(sh: &SharedRef, keys: &[MobileRow], default_name: &str) -> Option<(bool, String)> {
     if keys.is_empty() {
-        return Some((false, "ZIP'e eklenecek mobil anahtar yok.".into()));
+        return Some((false, tr!("ZIP'e eklenecek mobil anahtar yok.").into()));
     }
     let path = rfd::FileDialog::new()
-        .set_title("QR kodlarını kaydet")
+        .set_title(tr!("QR kodlarını kaydet"))
         .set_file_name(default_name)
-        .add_filter("ZIP dosyası", &["zip"])
+        .add_filter(tr!("ZIP dosyası"), &["zip"])
         .save_file()?;
     let names = crate::qr_resim::file_names(&keys.iter().map(|k| k.0.clone()).collect::<Vec<_>>(), "png");
     let mut files = Vec::new();
     for ((teacher, secret, id, admin), name) in keys.iter().zip(names) {
         let uri = key_link(sh, teacher, secret, *id, *admin);
         let Some(png) = crate::qr_resim::card(&uri, teacher).and_then(|img| crate::qr_resim::png_bytes(&img)) else {
-            return Some((false, format!("{teacher} için QR kod oluşturulamadı.")));
+            return Some((false, tr!("{ogretmen} için QR kod oluşturulamadı.", ogretmen = teacher)));
         };
         files.push((name, png));
     }
     let n = files.len();
     Some(match std::fs::write(&path, crate::qr_resim::zip(&files)) {
         Ok(()) => {
-            lock(sh).log(format!("🔳 {n} mobil anahtarın QR kodu ZIP olarak kaydedildi"));
-            (true, format!("{n} QR kod kaydedildi: {}", path.display()))
+            lock(sh).log(tr!("🔳 {n} mobil anahtarın QR kodu ZIP olarak kaydedildi", n = n));
+            (true, tr!("{n} QR kod kaydedildi: {dosya}", n = n, dosya = path.display()))
         }
-        Err(e) => (false, format!("ZIP kaydedilemedi: {e}")),
+        Err(e) => (false, tr!("ZIP kaydedilemedi: {hata}", hata = e)),
     })
 }
 
 /// Anahtarları Excel dosyası olarak kaydeder: "Öğretmen Adı Soyadı" ve "Anahtar" sütunları.
 fn save_keys_xlsx(sh: &SharedRef, keys: &[MobileRow]) -> Option<(bool, String)> {
     if keys.is_empty() {
-        return Some((false, "Dışa aktarılacak mobil anahtar yok.".into()));
+        return Some((false, tr!("Dışa aktarılacak mobil anahtar yok.").into()));
     }
     let path = rfd::FileDialog::new()
-        .set_title("Anahtar listesini kaydet")
+        .set_title(tr!("Anahtar listesini kaydet"))
         .set_file_name(format!("LabKilit-anahtarlar-{}.xlsx", Local::now().format("%Y-%m-%d")))
-        .add_filter("Excel dosyası", &["xlsx"])
+        .add_filter(tr!("Excel dosyası"), &["xlsx"])
         .save_file()?;
     let rows: Vec<Vec<String>> = keys.iter().map(|(teacher, secret, _, _)| vec![teacher.clone(), secret.clone()]).collect();
     let bytes = crate::tablo::xlsx_write("Anahtarlar", &["Öğretmen Adı Soyadı", "Anahtar"], &rows, &[34.0, 44.0]);
     let n = rows.len();
     Some(match std::fs::write(&path, bytes) {
         Ok(()) => {
-            lock(sh).log(format!("📊 {n} mobil anahtar Excel dosyasına aktarıldı"));
-            (true, format!("{n} anahtar Excel'e aktarıldı: {}", path.display()))
+            lock(sh).log(tr!("📊 {n} mobil anahtar Excel dosyasına aktarıldı", n = n));
+            (true, tr!("{n} anahtar Excel'e aktarıldı: {dosya}", n = n, dosya = path.display()))
         }
-        Err(e) => (false, format!("Excel dosyası kaydedilemedi: {e}")),
+        Err(e) => (false, tr!("Excel dosyası kaydedilemedi: {hata}", hata = e)),
     })
 }
 
@@ -207,7 +208,7 @@ impl KeysWin {
             self.tab = 1;
             let names = ["Ali Can", "Mehmet Demir", "Elif Şahin", "İsmail Öztürk", "Gülşen Çelik", "Ali Can", "Hüseyin Ağaoğlu"];
             self.set_bulk(sh, names.iter().map(|s| s.to_string()).collect());
-            self.msg = Some((true, "7 ad okundu. Listeyi kontrol edip \"Anahtarları Oluştur\"a basın.".into()));
+            self.msg = Some((true, tr!("{n} ad okundu. Listeyi kontrol edip \"Anahtarları Oluştur\"a basın.", n = 7)));
         }
     }
 
@@ -236,8 +237,8 @@ impl KeysWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, "Anahtar Ekle", &mut open, [620.0, 500.0]).show(ctx, |ui| {
-            tab_bar(ui, &mut self.tab, &["📱 Mobil Anahtar", "📥 Toplu Ekle (Excel)", "🔌 USB Anahtar", "📋 Kayıtlı Anahtarlar"]);
+        dialog(ctx, tr!("Anahtar Ekle"), &mut open, [620.0, 500.0]).show(ctx, |ui| {
+            tab_bar(ui, &mut self.tab, &[tr!("📱 Mobil Anahtar"), tr!("📥 Toplu Ekle (Excel)"), tr!("🔌 USB Anahtar"), tr!("📋 Kayıtlı Anahtarlar")]);
             match self.tab {
                 0 => self.mobile_tab(ui, sh),
                 1 => self.bulk_tab(ui, sh),
@@ -258,7 +259,7 @@ impl KeysWin {
         let uri = key_link(sh, teacher, secret, id, admin);
         match qr_texture(ctx, &uri, teacher) {
             Some((tex, png)) => self.qr = Some((teacher.to_string(), tex, png)),
-            None => self.msg = Some((false, "QR kod oluşturulamadı.".into())),
+            None => self.msg = Some((false, tr!("QR kod oluşturulamadı.").into())),
         }
     }
 
@@ -266,26 +267,26 @@ impl KeysWin {
         let Some((teacher, tex, png)) = &self.qr else { return };
         let mut open = true;
         let mut saved = None;
-        dialog(ctx, "Mobil Anahtar QR Kodu", &mut open, [380.0, 560.0]).resizable(false).show(ctx, |ui| {
+        dialog(ctx, tr!("Mobil Anahtar QR Kodu"), &mut open, [380.0, 560.0]).resizable(false).show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 let [w, h] = tex.size();
                 ui.add(egui::Image::new(tex).fit_to_exact_size(egui::vec2(300.0, 300.0 * h as f32 / w.max(1) as f32)));
                 ui.add_space(6.0);
-                if ui.button("💾 PNG olarak kaydet").clicked() {
+                if ui.button(tr!("💾 PNG olarak kaydet")).clicked() {
                     let name = crate::qr_resim::file_names(std::slice::from_ref(teacher), "png").remove(0);
-                    if let Some(p) = rfd::FileDialog::new().set_title("QR kodu kaydet").set_file_name(&name).add_filter("PNG resmi", &["png"]).save_file() {
+                    if let Some(p) = rfd::FileDialog::new().set_title(tr!("QR kodu kaydet")).set_file_name(&name).add_filter(tr!("PNG resmi"), &["png"]).save_file() {
                         saved = Some(match std::fs::write(&p, png) {
-                            Ok(()) => (true, format!("QR kod kaydedildi: {}", p.display())),
-                            Err(e) => (false, format!("Kaydedilemedi: {e}")),
+                            Ok(()) => (true, tr!("QR kod kaydedildi: {dosya}", dosya = p.display())),
+                            Err(e) => (false, tr!("Kaydedilemedi: {hata}", hata = e)),
                         });
                     }
                 }
                 ui.add_space(6.0);
-                ui.label("Öğretmen, KilitX Mobil uygulamasında \"Anahtar ekle → QR kodu okut\" ile bu kodu okutur ya da kaydedilen resmi \"QR kod resmi yükle\" ile seçer; anahtar telefona kaydedilir.");
+                ui.label(tr!("Öğretmen, KilitX Mobil uygulamasında \"Anahtar ekle → QR kodu okut\" ile bu kodu okutur ya da kaydedilen resmi \"QR kod resmi yükle\" ile seçer; anahtar telefona kaydedilir."));
                 ui.add_space(4.0);
                 ui.colored_label(
                     Color32::from_rgb(190, 110, 20),
-                    "⚠ QR kod anahtarın kendisidir. Projeksiyonda veya öğrencilerin görebileceği bir ekranda göstermeyin.",
+                    tr!("⚠ QR kod anahtarın kendisidir. Projeksiyonda veya öğrencilerin görebileceği bir ekranda göstermeyin."),
                 );
             });
         });
@@ -299,26 +300,26 @@ impl KeysWin {
 
     fn bulk_tab(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         ui.add_space(4.0);
-        ui.label(
+        ui.label(tr!(
             "Öğretmen adlarını Excel (.xlsx), CSV ya da metin dosyasından okuyun veya aşağıya yapıştırın; seçilen her öğretmen \
              için bir öğretmen mobil anahtarı oluşturulur. Ad sütunu başlıktan bulunur (\"Adı Soyadı\", \"Öğretmen\", ayrı \"Ad\" ve \"Soyad\"); \
-             başlık yoksa adların yazdığı sütun alınır.",
-        );
+             başlık yoksa adların yazdığı sütun alınır."
+        ));
         ui.add_space(4.0);
         ui.horizontal(|ui| {
-            if ui.button("📂 Excel / CSV dosyası seç…").clicked() {
+            if ui.button(tr!("📂 Excel / CSV dosyası seç…")).clicked() {
                 if let Some(p) = rfd::FileDialog::new()
-                    .set_title("Öğretmen listesi")
-                    .add_filter("Excel ya da CSV", &["xlsx", "xlsm", "csv", "txt", "xls"])
+                    .set_title(tr!("Öğretmen listesi"))
+                    .add_filter(tr!("Excel ya da CSV"), &["xlsx", "xlsm", "csv", "txt", "xls"])
                     .pick_file()
                 {
                     match crate::tablo::read_rows(&p) {
                         Ok(rows) => {
                             let names = crate::tablo::teacher_names(&rows);
                             self.msg = Some(if names.is_empty() {
-                                (false, "Dosyada öğretmen adı bulunamadı.".into())
+                                (false, tr!("Dosyada öğretmen adı bulunamadı.").into())
                             } else {
-                                (true, format!("{} ad okundu. Listeyi kontrol edip \"Anahtarları Oluştur\"a basın.", names.len()))
+                                (true, tr!("{n} ad okundu. Listeyi kontrol edip \"Anahtarları Oluştur\"a basın.", n = names.len()))
                             });
                             self.set_bulk(sh, names);
                         }
@@ -326,11 +327,11 @@ impl KeysWin {
                     }
                 }
             }
-            ui.weak("ya da her satıra bir ad yazın / Excel'den kopyalayıp yapıştırın:");
+            ui.weak(tr!("ya da her satıra bir ad yazın / Excel'den kopyalayıp yapıştırın:"));
         });
         let resp = ui.add(
             egui::TextEdit::multiline(&mut self.bulk_text)
-                .hint_text("Ayşe Yılmaz\nAli Can\n…")
+                .hint_text(tr!("Ayşe Yılmaz\nAli Can\n…"))
                 .desired_rows(3)
                 .desired_width(f32::INFINITY),
         );
@@ -342,14 +343,14 @@ impl KeysWin {
             let existing: std::collections::HashSet<String> = lock(sh).data.keys.iter().map(|k| k.teacher.trim().to_lowercase()).collect();
             ui.horizontal(|ui| {
                 let n = self.bulk.iter().filter(|b| b.1).count();
-                ui.label(RichText::new(format!("{} ad, {n} seçili", self.bulk.len())).strong());
-                if ui.small_button("Tümünü seç").clicked() {
+                ui.label(RichText::new(tr!("{toplam} ad, {n} seçili", toplam = self.bulk.len(), n = n)).strong());
+                if ui.small_button(tr!("Tümünü seç")).clicked() {
                     self.bulk.iter_mut().for_each(|b| b.1 = true);
                 }
-                if ui.small_button("Hiçbiri").clicked() {
+                if ui.small_button(tr!("Hiçbiri")).clicked() {
                     self.bulk.iter_mut().for_each(|b| b.1 = false);
                 }
-                if ui.checkbox(&mut self.bulk_dups, "Anahtarı olanlara da yeni anahtar oluştur").changed() {
+                if ui.checkbox(&mut self.bulk_dups, tr!("Anahtarı olanlara da yeni anahtar oluştur")).changed() {
                     let dups = self.bulk_dups;
                     self.bulk.iter_mut().for_each(|b| b.1 = dups || !existing.contains(&b.0.trim().to_lowercase()));
                 }
@@ -364,9 +365,9 @@ impl KeysWin {
                         let key = name.trim().to_lowercase();
                         ui.checkbox(on, name.as_str());
                         if existing.contains(&key) {
-                            ui.colored_label(Color32::from_rgb(190, 110, 20), "anahtarı var");
+                            ui.colored_label(Color32::from_rgb(190, 110, 20), tr!("anahtarı var"));
                         } else if counts.get(&key).copied().unwrap_or(0) > 1 {
-                            ui.colored_label(Color32::from_rgb(190, 110, 20), "listede birden çok (aynı adlı iki öğretmen değilse birini kaldırın)");
+                            ui.colored_label(Color32::from_rgb(190, 110, 20), tr!("listede birden çok (aynı adlı iki öğretmen değilse birini kaldırın)"));
                         } else {
                             ui.label("");
                         }
@@ -381,8 +382,8 @@ impl KeysWin {
             if !self.bulk_created.is_empty() {
                 let ids = self.bulk_created.clone();
                 if ui
-                    .button(format!("📦 Oluşturulan {} anahtarın QR kodlarını ZIP indir", ids.len()))
-                    .on_hover_text("Her öğretmenin QR kodu, altında adı yazan ayrı bir resim; dosya adı öğretmenin adı")
+                    .button(tr!("📦 Oluşturulan {n} anahtarın QR kodlarını ZIP indir", n = ids.len()))
+                    .on_hover_text(tr!("Her öğretmenin QR kodu, altında adı yazan ayrı bir resim; dosya adı öğretmenin adı"))
                     .clicked()
                 {
                     let keys: Vec<MobileRow> = mobile_keys(sh).into_iter().filter(|k| ids.contains(&k.2)).collect();
@@ -391,8 +392,8 @@ impl KeysWin {
                     }
                 }
                 if ui
-                    .button("📊 Excel'e aktar")
-                    .on_hover_text("Oluşturulan anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda.\nDosya anahtarların kendisini içerir; güvenli saklayın.")
+                    .button(tr!("📊 Excel'e aktar"))
+                    .on_hover_text(tr!("Oluşturulan anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda.\nDosya anahtarların kendisini içerir; güvenli saklayın."))
                     .clicked()
                 {
                     let keys: Vec<MobileRow> = mobile_keys(sh).into_iter().filter(|k| ids.contains(&k.2)).collect();
@@ -403,7 +404,7 @@ impl KeysWin {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let n = self.bulk.iter().filter(|b| b.1).count();
-                if ui.add_enabled(n > 0, egui::Button::new(format!("Anahtarları Oluştur ({n})"))).clicked() {
+                if ui.add_enabled(n > 0, egui::Button::new(tr!("Anahtarları Oluştur ({n})", n = n))).clicked() {
                     self.msg = Some(self.create_bulk(sh));
                 }
             });
@@ -426,7 +427,7 @@ impl KeysWin {
     fn create_bulk(&mut self, sh: &SharedRef) -> (bool, String) {
         let names: Vec<String> = self.bulk.iter().filter(|b| b.1).map(|b| b.0.trim().to_string()).filter(|n| !n.is_empty()).collect();
         if names.is_empty() {
-            return (false, "Listeden en az bir öğretmen seçin.".into());
+            return (false, tr!("Listeden en az bir öğretmen seçin.").into());
         }
         let mut s = lock(sh);
         let mut ids = Vec::new();
@@ -443,16 +444,16 @@ impl KeysWin {
         }
         s.save();
         s.push_bundles();
-        s.log(format!("📱 Toplu mobil anahtar oluşturuldu: {} öğretmen", names.len()));
+        s.log(tr!("📱 Toplu mobil anahtar oluşturuldu: {n} öğretmen", n = names.len()));
         drop(s);
         self.bulk.clear();
         self.bulk_text.clear();
         self.bulk_created = ids;
         (
             true,
-            format!(
-                "{} öğretmen için mobil anahtar oluşturuldu. QR kodlarını ZIP olarak indirebilir ya da listeyi Excel'e aktarabilirsiniz.",
-                names.len()
+            tr!(
+                "{n} öğretmen için mobil anahtar oluşturuldu. QR kodlarını ZIP olarak indirebilir ya da listeyi Excel'e aktarabilirsiniz.",
+                n = names.len()
             ),
         )
     }
@@ -467,7 +468,7 @@ impl KeysWin {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().max_height(230.0).show(ui, |ui| {
                     egui::Grid::new("disks").striped(true).num_columns(5).min_col_width(60.0).show(ui, |ui| {
-                        for h in ["Sürücü", "Disk Adı", "Dosya Sistemi", "Boyut", "Tür"] {
+                        for h in [tr!("Sürücü"), tr!("Disk Adı"), tr!("Dosya Sistemi"), tr!("Boyut"), tr!("Tür")] {
                             ui.label(RichText::new(h).strong());
                         }
                         ui.end_row();
@@ -481,11 +482,11 @@ impl KeysWin {
                             ui.label(&d.name);
                             ui.label(&d.fs);
                             ui.label(human_size(d.total));
-                            ui.label(if d.removable { "Çıkarılabilir" } else { "Sabit" });
+                            ui.label(if d.removable { tr!("Çıkarılabilir") } else { tr!("Sabit") });
                             ui.end_row();
                         }
                         if !any {
-                            ui.weak("Takılı USB bellek bulunamadı. USB belleği takıp \"Yenile\"ye basın.");
+                            ui.weak(tr!("Takılı USB bellek bulunamadı. USB belleği takıp \"Yenile\"ye basın."));
                             ui.end_row();
                         }
                     });
@@ -493,21 +494,22 @@ impl KeysWin {
             });
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label("Öğretmen adı:");
+            ui.label(tr!("Öğretmen adı:"));
             ui.add(egui::TextEdit::singleline(&mut self.teacher).desired_width(f32::INFINITY));
         });
-        ui.weak(format!(
-            "Seçilen USB belleğin köküne \"{USB_KEY_FILE}\" dosyası yazılır. Bu USB takıldığında kilitli bilgisayarların kilidi açılır."
+        ui.weak(tr!(
+            "Seçilen USB belleğin köküne \"{dosya}\" dosyası yazılır. Bu USB takıldığında kilitli bilgisayarların kilidi açılır.",
+            dosya = USB_KEY_FILE
         ));
         status_line(ui, &self.msg);
         ui.separator();
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.show_all, "Tüm diskleri göster");
+            ui.checkbox(&mut self.show_all, tr!("Tüm diskleri göster"));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button("Anahtar Oluştur").clicked() {
+                if ui.button(tr!("Anahtar Oluştur")).clicked() {
                     self.msg = Some(self.create_usb(sh));
                 }
-                if ui.button("Yenile").clicked() {
+                if ui.button(tr!("Yenile")).clicked() {
                     self.refresh_disks();
                 }
             });
@@ -517,16 +519,16 @@ impl KeysWin {
     fn create_usb(&mut self, sh: &SharedRef) -> (bool, String) {
         let teacher = self.teacher.trim().to_string();
         if teacher.is_empty() {
-            return (false, "Öğretmen adını girin.".into());
+            return (false, tr!("Öğretmen adını girin.").into());
         }
         let Some(mount) = self.sel_disk.clone() else {
-            return (false, "Listeden bir disk seçin.".into());
+            return (false, tr!("Listeden bir disk seçin.").into());
         };
         let path = mount.join(USB_KEY_FILE);
         let old_hash = std::fs::read_to_string(&path).ok().map(|t| sha256_hex(t.trim().as_bytes()));
         let token = random_token(32);
         if let Err(e) = std::fs::write(&path, &token) {
-            return (false, format!("Anahtar dosyası yazılamadı: {e}"));
+            return (false, tr!("Anahtar dosyası yazılamadı: {hata}", hata = e));
         }
         let disk = self
             .disks
@@ -548,52 +550,56 @@ impl KeysWin {
         });
         s.save();
         s.push_bundles();
-        s.log(format!("🔑 USB anahtar oluşturuldu: {teacher}"));
+        s.log(tr!("🔑 USB anahtar oluşturuldu: {ogretmen}", ogretmen = teacher));
         self.teacher.clear();
-        (true, format!("USB anahtar oluşturuldu ve tüm bilgisayarlara gönderildi ({teacher})."))
+        (true, tr!("USB anahtar oluşturuldu ve tüm bilgisayarlara gönderildi ({ogretmen}).", ogretmen = teacher))
     }
 
     fn mobile_tab(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.label("Öğretmen adı:");
+            ui.label(tr!("Öğretmen adı:"));
             ui.add(egui::TextEdit::singleline(&mut self.teacher).desired_width(320.0));
         });
         ui.horizontal(|ui| {
-            ui.label("Anahtar türü:");
-            ui.radio_value(&mut self.admin, false, "👩‍🏫 Öğretmen")
-                .on_hover_text("Kilit açma kodu; telefondan istediği sınıfın kilidini açar / kilitler");
-            ui.radio_value(&mut self.admin, true, "🛡 Yönetici").on_hover_text(
-                "Öğretmen yetkilerine ek olarak telefondan duyuru, bildirim, resim/video gönderir ve panelin ayarlarını değiştirir",
-            );
+            ui.label(tr!("Anahtar türü:"));
+            ui.radio_value(&mut self.admin, false, tr!("👩‍🏫 Öğretmen"))
+                .on_hover_text(tr!("Kilit açma kodu; telefondan istediği sınıfın kilidini açar / kilitler"));
+            ui.radio_value(&mut self.admin, true, tr!("🛡 Yönetici")).on_hover_text(tr!(
+                "Öğretmen yetkilerine ek olarak telefondan duyuru, bildirim, resim/video gönderir ve panelin ayarlarını değiştirir"
+            ));
         });
         ui.add_space(6.0);
-        ui.weak(
+        ui.weak(tr!(
             "Öğretmene özel bir mobil anahtar (şifre) üretilir. Öğretmen bu anahtarı telefonundaki \
              \"KilitX Mobil\" uygulamasına bir kez girer; uygulama her 30 saniyede değişen 5 haneli bir kod gösterir. \
              Kilit ekranındaki \"Mobil Kod\" alanına bu kod yazılınca kilit açılır.\n\
              Anahtarı elle yazmak yerine \"QR kodu göster\" ile telefona okutabilirsiniz.\n\
              Kod, yönetim bilgisayarına bağlı olmayan öğrenci bilgisayarlarında da çalışır. \
-             Telefonun, bu bilgisayarın ve öğrenci bilgisayarlarının saati doğru olmalıdır.",
-        );
+             Telefonun, bu bilgisayarın ve öğrenci bilgisayarlarının saati doğru olmalıdır."
+        ));
         let mut want_qr = None;
         if let Some((teacher, secret, id, admin)) = &self.new_mobile {
             ui.add_space(8.0);
             egui::Frame::group(ui.style()).inner_margin(12.0).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.vertical_centered(|ui| {
-                    ui.label(format!("{teacher} için {} mobil anahtarı:", if *admin { "yönetici" } else { "öğretmen" }));
+                    ui.label(if *admin {
+                        tr!("{ogretmen} için yönetici mobil anahtarı:", ogretmen = teacher)
+                    } else {
+                        tr!("{ogretmen} için öğretmen mobil anahtarı:", ogretmen = teacher)
+                    });
                     ui.label(RichText::new(secret).monospace().size(28.0).strong().color(Color32::from_rgb(30, 90, 170)));
                     ui.horizontal(|ui| {
-                        if ui.button("📋 Kopyala").clicked() {
+                        if ui.button(tr!("📋 Kopyala")).clicked() {
                             ui.ctx().copy_text(secret.clone());
                         }
-                        if ui.button("🔳 QR kodu göster").clicked() {
+                        if ui.button(tr!("🔳 QR kodu göster")).clicked() {
                             want_qr = Some((teacher.clone(), secret.clone(), *id, *admin));
                         }
-                        ui.label(format!("Şu anki kod: {}", totp::code_at(secret, totp::step_of(totp::unix_now()))));
+                        ui.label(tr!("Şu anki kod: {kod}", kod = totp::code_at(secret, totp::step_of(totp::unix_now()))));
                     });
-                    ui.weak("Uygulamadaki kod ile buradaki kodun aynı olduğunu kontrol edin.");
+                    ui.weak(tr!("Uygulamadaki kod ile buradaki kodun aynı olduğunu kontrol edin."));
                 });
             });
             ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
@@ -604,7 +610,7 @@ impl KeysWin {
         status_line(ui, &self.msg);
         ui.separator();
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if ui.button("Mobil Anahtar Oluştur").clicked() {
+            if ui.button(tr!("Mobil Anahtar Oluştur")).clicked() {
                 self.msg = Some(self.create_mobile(sh));
             }
         });
@@ -613,7 +619,7 @@ impl KeysWin {
     fn create_mobile(&mut self, sh: &SharedRef) -> (bool, String) {
         let teacher = self.teacher.trim().to_string();
         if teacher.is_empty() {
-            return (false, "Öğretmen adını girin.".into());
+            return (false, tr!("Öğretmen adını girin.").into());
         }
         let secret = totp::generate_secret();
         let mut s = lock(sh);
@@ -627,10 +633,14 @@ impl KeysWin {
         });
         s.save();
         s.push_bundles();
-        s.log(format!("📱 Mobil anahtar oluşturuldu: {teacher}{}", if self.admin { " (yönetici)" } else { "" }));
+        s.log(if self.admin {
+            tr!("📱 Mobil anahtar oluşturuldu: {ogretmen} (yönetici)", ogretmen = teacher)
+        } else {
+            tr!("📱 Mobil anahtar oluşturuldu: {ogretmen}", ogretmen = teacher)
+        });
         self.teacher.clear();
         self.new_mobile = Some((teacher.clone(), secret, id, self.admin));
-        (true, format!("Mobil anahtar oluşturuldu ({teacher}). Anahtarı öğretmenin telefonundaki uygulamaya girin."))
+        (true, tr!("Mobil anahtar oluşturuldu ({ogretmen}). Anahtarı öğretmenin telefonundaki uygulamaya girin.", ogretmen = teacher))
     }
 
     fn list_tab(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
@@ -638,8 +648,8 @@ impl KeysWin {
         if keys.is_empty() {
             ui.add_space(20.0);
             ui.vertical_centered(|ui| {
-                ui.label("Kayıtlı anahtar yok.");
-                ui.weak("Anahtar eklemeden kilitli bilgisayarlar yalnızca bu panelden açılabilir.");
+                ui.label(tr!("Kayıtlı anahtar yok."));
+                ui.weak(tr!("Anahtar eklemeden kilitli bilgisayarlar yalnızca bu panelden açılabilir."));
             });
             return;
         }
@@ -650,7 +660,7 @@ impl KeysWin {
         let list_h = (ui.available_height() - 120.0).max(120.0);
         egui::ScrollArea::vertical().max_height(list_h).id_salt("keylist_scroll").show(ui, |ui| {
             egui::Grid::new("keylist").striped(true).num_columns(4).min_col_width(90.0).show(ui, |ui| {
-                for h in ["Öğretmen", "Tür", "Oluşturulma", ""] {
+                for h in [tr!("Öğretmen"), tr!("Tür"), tr!("Oluşturulma"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
@@ -666,14 +676,14 @@ impl KeysWin {
                     ui.horizontal(|ui| {
                         if let KeyKind::Mobile { secret } = &k.kind {
                             let showing = self.reveal == Some(k.id);
-                            if ui.button(if showing { "🙈 Gizle" } else { "👁 Göster" }).clicked() {
+                            if ui.button(if showing { tr!("🙈 Gizle") } else { tr!("👁 Göster") }).clicked() {
                                 self.reveal = if showing { None } else { Some(k.id) };
                             }
-                            if ui.button("🔳 QR kodu göster").on_hover_text("Öğretmen telefonuna okutarak anahtarı ekler").clicked() {
+                            if ui.button(tr!("🔳 QR kodu göster")).on_hover_text(tr!("Öğretmen telefonuna okutarak anahtarı ekler")).clicked() {
                                 want_qr = Some((k.teacher.clone(), secret.clone(), k.id, k.admin));
                             }
                         }
-                        if ui.button("🗑 Sil").clicked() {
+                        if ui.button(tr!("🗑 Sil")).clicked() {
                             delete = Some(k.id);
                         }
                     });
@@ -689,8 +699,8 @@ impl KeysWin {
             let all = mobile_keys(sh);
             let keys: Vec<MobileRow> = all.iter().filter(|k| self.zip_admins || !k.3).cloned().collect();
             if ui
-                .add_enabled(!keys.is_empty(), egui::Button::new(format!("📦 QR kodlarını ZIP indir ({})", keys.len())))
-                .on_hover_text("Her mobil anahtarın QR kodu, altında öğretmenin adı yazan ayrı bir PNG; dosya adları öğretmen adlarıdır, aynı adlar numaralanır")
+                .add_enabled(!keys.is_empty(), egui::Button::new(tr!("📦 QR kodlarını ZIP indir ({n})", n = keys.len())))
+                .on_hover_text(tr!("Her mobil anahtarın QR kodu, altında öğretmenin adı yazan ayrı bir PNG; dosya adları öğretmen adlarıdır, aynı adlar numaralanır"))
                 .clicked()
             {
                 if let Some(m) = save_qr_zip(sh, &keys, &zip_file_name()) {
@@ -698,8 +708,8 @@ impl KeysWin {
                 }
             }
             if ui
-                .add_enabled(!keys.is_empty(), egui::Button::new(format!("📊 Excel'e aktar ({})", keys.len())))
-                .on_hover_text("Mobil anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda")
+                .add_enabled(!keys.is_empty(), egui::Button::new(tr!("📊 Excel'e aktar ({n})", n = keys.len())))
+                .on_hover_text(tr!("Mobil anahtarlar .xlsx dosyasına yazılır: öğretmen adı soyadı ve anahtar ayrı sütunlarda"))
                 .clicked()
             {
                 if let Some(m) = save_keys_xlsx(sh, &keys) {
@@ -707,12 +717,12 @@ impl KeysWin {
                 }
             }
             if all.iter().any(|k| k.3) {
-                ui.checkbox(&mut self.zip_admins, "Yönetici anahtarlarını da ekle");
+                ui.checkbox(&mut self.zip_admins, tr!("Yönetici anahtarlarını da ekle"));
             }
         });
         ui.colored_label(
             Color32::from_rgb(190, 110, 20),
-            "⚠ QR kodlar ve Excel listesi anahtarların kendisidir: dosyaları yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin.",
+            tr!("⚠ QR kodlar ve Excel listesi anahtarların kendisidir: dosyaları yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin."),
         );
         if let Some(id) = delete {
             let mut s = lock(sh);
@@ -720,7 +730,7 @@ impl KeysWin {
             self.qr = None;
             s.save();
             s.push_bundles();
-            self.msg = Some((true, "Anahtar silindi.".into()));
+            self.msg = Some((true, tr!("Anahtar silindi.").into()));
         }
         status_line(ui, &self.msg);
     }

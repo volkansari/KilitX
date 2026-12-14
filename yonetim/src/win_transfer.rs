@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
+use kilitx_common::tr;
 use kilitx_common::util::{human_size, incoming_dir, open_path};
 
 use crate::net::send_files;
@@ -29,18 +30,18 @@ impl TransferWin {
             }
         }
         let mut open = self.open;
-        dialog(ctx, "Dosya Transferi", &mut open, [640.0, 620.0]).show(ctx, |ui| {
+        dialog(ctx, tr!("Dosya Transferi"), &mut open, [640.0, 620.0]).show(ctx, |ui| {
             let (groups, ids, jobs, received) = {
                 let s = lock(sh);
                 (s.all_groups(), resolve(&s, &self.target, selected), s.transfers.clone(), s.received.clone())
             };
             target_picker(ui, "tr", &mut self.target, &groups, selected.len());
-            ui.label(RichText::new(format!("{} çevrimiçi bilgisayara gönderilecek", ids.len())).strong());
+            ui.label(RichText::new(tr!("{n} çevrimiçi bilgisayara gönderilecek", n = ids.len())).strong());
 
-            section(ui, "Gönderilecek dosyalar", |ui| {
+            section(ui, tr!("Gönderilecek dosyalar"), |ui| {
                 let mut remove = None;
                 if self.files.is_empty() {
-                    ui.weak("Dosya eklemek için \"Dosya Ekle\"ye basın veya dosyaları bu pencereye sürükleyin.");
+                    ui.weak(tr!("Dosya eklemek için \"Dosya Ekle\"ye basın veya dosyaları bu pencereye sürükleyin."));
                 }
                 for (i, f) in self.files.iter().enumerate() {
                     ui.horizontal(|ui| {
@@ -56,8 +57,8 @@ impl TransferWin {
                     self.files.remove(i);
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("📂 Dosya Ekle").clicked() {
-                        if let Some(paths) = rfd::FileDialog::new().set_title("Gönderilecek dosyaları seçin").pick_files() {
+                    if ui.button(tr!("📂 Dosya Ekle")).clicked() {
+                        if let Some(paths) = rfd::FileDialog::new().set_title(tr!("Gönderilecek dosyaları seçin")).pick_files() {
                             for p in paths {
                                 if !self.files.contains(&p) {
                                     self.files.push(p);
@@ -65,23 +66,23 @@ impl TransferWin {
                             }
                         }
                     }
-                    if ui.button("Temizle").clicked() {
+                    if ui.button(tr!("Temizle")).clicked() {
                         self.files.clear();
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let enabled = !ids.is_empty() && !self.files.is_empty();
-                        if ui.add_enabled(enabled, egui::Button::new(RichText::new("📤 Gönder").strong())).clicked() {
+                        if ui.add_enabled(enabled, egui::Button::new(RichText::new(tr!("📤 Gönder")).strong())).clicked() {
                             let n = send_files(sh, ids.clone(), self.files.clone());
-                            self.msg = Some((true, format!("{} dosya {n} bilgisayara gönderiliyor.", self.files.len())));
+                            self.msg = Some((true, tr!("{dosya} dosya {n} bilgisayara gönderiliyor.", dosya = self.files.len(), n = n)));
                         }
                     });
                 });
             });
             status_line(ui, &self.msg);
 
-            section(ui, "Transferler", |ui| {
+            section(ui, tr!("Transferler"), |ui| {
                 if jobs.is_empty() {
-                    ui.weak("Henüz transfer yok.");
+                    ui.weak(tr!("Henüz transfer yok."));
                 } else {
                     egui::ScrollArea::vertical().id_salt("jobs").max_height(170.0).show(ui, |ui| {
                         egui::Grid::new("jobs").striped(true).num_columns(4).show(ui, |ui| {
@@ -91,23 +92,23 @@ impl TransferWin {
                                 let frac = if j.total == 0 { 1.0 } else { j.sent as f32 / j.total as f32 };
                                 ui.add(egui::ProgressBar::new(frac).desired_width(150.0).text(format!("{}/{}", human_size(j.sent), human_size(j.total))));
                                 match &j.status {
-                                    TStatus::Running => ui.label("Gönderiliyor…"),
-                                    TStatus::Done => ui.colored_label(Color32::from_rgb(30, 140, 60), "✔ Tamamlandı"),
-                                    TStatus::Failed(e) => ui.colored_label(Color32::RED, "✖ Hata").on_hover_text(e),
+                                    TStatus::Running => ui.label(tr!("Gönderiliyor…")),
+                                    TStatus::Done => ui.colored_label(Color32::from_rgb(30, 140, 60), tr!("✔ Tamamlandı")),
+                                    TStatus::Failed(e) => ui.colored_label(Color32::RED, tr!("✖ Hata")).on_hover_text(e),
                                 };
                                 ui.end_row();
                             }
                         });
                     });
-                    if ui.button("Tamamlananları temizle").clicked() {
+                    if ui.button(tr!("Tamamlananları temizle")).clicked() {
                         lock(sh).transfers.retain(|j| matches!(j.status, TStatus::Running));
                     }
                 }
             });
 
-            section(ui, "Öğrencilerden gelen dosyalar", |ui| {
+            section(ui, tr!("Öğrencilerden gelen dosyalar"), |ui| {
                 if received.is_empty() {
-                    ui.weak("Öğrenciler \"lab-istemci gonder\" ile öğretmen bilgisayarına dosya gönderebilir.");
+                    ui.weak(tr!("Öğrenciler \"lab-istemci gonder\" ile öğretmen bilgisayarına dosya gönderebilir."));
                 }
                 egui::ScrollArea::vertical().id_salt("recv").max_height(120.0).show(ui, |ui| {
                     for (sender, path) in received.iter().rev() {
@@ -117,7 +118,7 @@ impl TransferWin {
                         });
                     }
                 });
-                if ui.button("📥 Gelen klasörünü aç").clicked() {
+                if ui.button(tr!("📥 Gelen klasörünü aç")).clicked() {
                     open_path(&incoming_dir());
                 }
             });

@@ -26,12 +26,17 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'i18n.dart';
 import 'qr_resim.dart';
 import 'tahta.dart';
 import 'totp.dart';
 import 'yonetim.dart';
 
-void main() => runApp(const LabKilitApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await I18n.init();
+  runApp(const LabKilitApp());
+}
 
 /// Sürüm, derlemede `--dart-define=APP_VERSION=x.y.z` ile verilir.
 const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.17.0');
@@ -47,36 +52,92 @@ class AboutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Hakkında')),
+      appBar: AppBar(title: Text(tr('Hakkında'))),
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
           Center(child: Image.asset('assets/ikon/lab-kilit-256.png', width: 112, height: 112)),
           const SizedBox(height: 12),
           Text('KilitX Mobil', style: t.headlineSmall, textAlign: TextAlign.center),
-          Text('Sürüm $appVersion', style: t.bodyMedium, textAlign: TextAlign.center),
+          Text(tr('Sürüm {surum}', {'surum': appVersion}), style: t.bodyMedium, textAlign: TextAlign.center),
           const SizedBox(height: 24),
-          const Text(
-            'Öğretmene yönetim panelinde verilen mobil anahtarla her 30 saniyede değişen '
-            '5 haneli kilit açma kodunu üretir. Kod telefonda üretilir, internet bağlantısı gerekmez; '
-            'telefonun saatinin doğru olması yeterlidir.',
+          Text(
+            tr('Öğretmene yönetim panelinde verilen mobil anahtarla her 30 saniyede değişen '
+                '5 haneli kilit açma kodunu üretir. Kod telefonda üretilir, internet bağlantısı gerekmez; '
+                'telefonun saatinin doğru olması yeterlidir.'),
             textAlign: TextAlign.center,
           ),
           if (kIsWeb) ...[
             const SizedBox(height: 16),
-            const Text(
-              'Web sürümü: anahtarlar yalnızca bu tarayıcıda saklanır, hiçbir sunucuya gönderilmez. '
-              'Tarayıcı verilerini silerseniz anahtarları yeniden eklemeniz gerekir. '
-              'Sayfayı "Ana ekrana ekle" ile uygulama gibi kullanabilirsiniz; bir kez açıldıktan sonra çevrimdışı da çalışır.',
+            Text(
+              tr('Web sürümü: anahtarlar yalnızca bu tarayıcıda saklanır, hiçbir sunucuya gönderilmez. '
+                  'Tarayıcı verilerini silerseniz anahtarları yeniden eklemeniz gerekir. '
+                  'Sayfayı "Ana ekrana ekle" ile uygulama gibi kullanabilirsiniz; bir kez açıldıktan sonra çevrimdışı da çalışır.'),
               textAlign: TextAlign.center,
             ),
           ],
+          const SizedBox(height: 24),
+          const LanguagePicker(),
           const SizedBox(height: 32),
-          const Text('Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.', textAlign: TextAlign.center),
+          Text(tr('Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.'), textAlign: TextAlign.center),
           const SizedBox(height: 4),
-          const Text('MIT lisansıyla dağıtılır.', textAlign: TextAlign.center),
+          Text(tr('MIT lisansıyla dağıtılır.'), textAlign: TextAlign.center),
         ],
       ),
+    );
+  }
+}
+
+/// Dil seçimi penceresi (ana ekrandaki dil düğmesi). Seçim hemen uygulanır ve saklanır.
+Future<void> showLanguageDialog(BuildContext context) async {
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (c) => SimpleDialog(
+      title: Text(tr('Dil')),
+      children: [
+        for (final e in {'': tr('Otomatik (cihazın dili)'), ...I18n.languages}.entries)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, e.key),
+            child: Row(children: [
+              Icon(e.key == I18n.choice ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20),
+              const SizedBox(width: 12),
+              Text(e.value),
+            ]),
+          ),
+      ],
+    ),
+  );
+  if (choice != null) await I18n.setChoice(choice);
+}
+
+/// Arayüz dili seçimi (Hakkında sayfasında).
+class LanguagePicker extends StatefulWidget {
+  const LanguagePicker({super.key});
+
+  @override
+  State<LanguagePicker> createState() => _LanguagePickerState();
+}
+
+class _LanguagePickerState extends State<LanguagePicker> {
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(tr('Dil')),
+        const SizedBox(width: 12),
+        DropdownButton<String>(
+          value: I18n.choice,
+          items: [
+            DropdownMenuItem(value: '', child: Text(tr('Otomatik (cihazın dili)'))),
+            for (final e in I18n.languages.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+          ],
+          onChanged: (v) async {
+            await I18n.setChoice(v ?? '');
+            if (mounted) setState(() {});
+          },
+        ),
+      ],
     );
   }
 }
@@ -86,12 +147,17 @@ class LabKilitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'KilitX Mobil',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF123460), useMaterial3: true),
-      darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF123460), brightness: Brightness.dark, useMaterial3: true),
-      home: const HomePage(),
+    // Dil değişince tüm arayüz yeniden çizilir.
+    return ValueListenableBuilder<String>(
+      valueListenable: I18n.language,
+      builder: (context, lang, _) => MaterialApp(
+        key: ValueKey(lang),
+        title: 'KilitX Mobil',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(colorSchemeSeed: const Color(0xFF123460), useMaterial3: true),
+        darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF123460), brightness: Brightness.dark, useMaterial3: true),
+        home: const HomePage(),
+      ),
     );
   }
 }
@@ -179,13 +245,13 @@ class _HomePageState extends State<HomePage> {
       await KeyStore.save(_keys);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('"${_keys[i].name}" anahtarı okula bağlandı')),
+        SnackBar(content: Text(tr('"{ad}" anahtarı okula bağlandı', {'ad': _keys[i].name}))),
       );
       return;
     }
     if (i >= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bu anahtar zaten kayıtlı: "${_keys[i].name}"')),
+        SnackBar(content: Text(tr('Bu anahtar zaten kayıtlı: "{ad}"', {'ad': _keys[i].name}))),
       );
       return;
     }
@@ -193,7 +259,7 @@ class _HomePageState extends State<HomePage> {
     await KeyStore.save(_keys);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('"${k.name}" anahtarı kaydedildi'), duration: const Duration(seconds: 2)),
+      SnackBar(content: Text(tr('"{ad}" anahtarı kaydedildi', {'ad': k.name})), duration: const Duration(seconds: 2)),
     );
   }
 
@@ -202,11 +268,11 @@ class _HomePageState extends State<HomePage> {
     final t = await Navigator.push<Tahta>(
       context,
       MaterialPageRoute(
-        builder: (_) => const ScanPage<Tahta>(
+        builder: (_) => ScanPage<Tahta>(
           parse: parseTahtaUri,
-          title: 'Tahtayı okut',
-          help: 'Tahtanın kilit ekranında "Kilidi Aç" düğmesine basın; açılan paneldeki QR kodu çerçeveye alın.',
-          wrong: 'Bu bir KilitX tahta kodu değil. Kilit ekranında "Kilidi Aç" panelindeki QR kodu okutun.',
+          title: tr('Tahtayı okut'),
+          help: tr('Tahtanın kilit ekranında "Kilidi Aç" düğmesine basın; açılan paneldeki QR kodu çerçeveye alın.'),
+          wrong: tr('Bu bir KilitX tahta kodu değil. Kilit ekranında "Kilidi Aç" panelindeki QR kodu okutun.'),
         ),
       ),
     );
@@ -218,11 +284,11 @@ class _HomePageState extends State<HomePage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Anahtarı sil'),
-        content: Text('"${_keys[i].name}" anahtarı bu telefondan silinsin mi?'),
+        title: Text(tr('Anahtarı sil')),
+        content: Text(tr('"{ad}" anahtarı bu telefondan silinsin mi?', {'ad': _keys[i].name})),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sil')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Vazgeç'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Sil'))),
         ],
       ),
     );
@@ -238,12 +304,17 @@ class _HomePageState extends State<HomePage> {
         title: const Text('KilitX Mobil'),
         actions: [
           IconButton(
-            tooltip: 'Tahtayı okut (kod ve dosya gönderme)',
+            tooltip: tr('Tahtayı okut (kod ve dosya gönderme)'),
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: _scanBoard,
           ),
           IconButton(
-            tooltip: 'Hakkında',
+            tooltip: tr('Dil'),
+            icon: const Icon(Icons.language),
+            onPressed: () => showLanguageDialog(context),
+          ),
+          IconButton(
+            tooltip: tr('Hakkında'),
             icon: const Icon(Icons.info_outline),
             onPressed: () => showAboutPage(context),
           ),
@@ -252,7 +323,7 @@ class _HomePageState extends State<HomePage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addKey,
         icon: const Icon(Icons.add),
-        label: const Text('Anahtar ekle'),
+        label: Text(tr('Anahtar ekle')),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -276,19 +347,19 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_clock, size: 72),
-            SizedBox(height: 16),
-            Text('Henüz anahtar yok', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            SizedBox(height: 8),
+            const Icon(Icons.lock_clock, size: 72),
+            const SizedBox(height: 16),
+            Text(tr('Henüz anahtar yok'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
             Text(
-              '"Anahtar ekle" ile yönetim panelindeki QR kodu okutun ya da size verilen '
-              'anahtarı (ör. ABCD-EFGH-JKLM-NPQR) elle girin.',
+              tr('"Anahtar ekle" ile yönetim panelindeki QR kodu okutun ya da size verilen '
+                  'anahtarı (ör. ABCD-EFGH-JKLM-NPQR) elle girin.'),
               textAlign: TextAlign.center,
             ),
           ],
@@ -318,7 +389,7 @@ class CodeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: () {
           Clipboard.setData(ClipboardData(text: code));
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kod kopyalandı'), duration: Duration(seconds: 1)));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Kod kopyalandı')), duration: const Duration(seconds: 1)));
         },
         onLongPress: onDelete,
         child: Padding(
@@ -330,7 +401,7 @@ class CodeCard extends StatelessWidget {
                   const Icon(Icons.person_outline),
                   const SizedBox(width: 8),
                   Expanded(child: Text(item.name, style: Theme.of(context).textTheme.titleMedium)),
-                  IconButton(onPressed: onDelete, icon: const Icon(Icons.delete_outline), tooltip: 'Sil'),
+                  IconButton(onPressed: onDelete, icon: const Icon(Icons.delete_outline), tooltip: tr('Sil')),
                 ],
               ),
               const SizedBox(height: 8),
@@ -355,7 +426,9 @@ class CodeCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                urgent ? '$left sn kaldı — sonraki kod: $next' : 'Kod $left saniye sonra değişecek',
+                urgent
+                    ? tr('{sn} sn kaldı — sonraki kod: {kod}', {'sn': left, 'kod': next})
+                    : tr('Kod {sn} saniye sonra değişecek', {'sn': left}),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (item.cloud) ...[
@@ -365,7 +438,7 @@ class CodeCard extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: onCloud,
                     icon: Icon(item.yonetici ? Icons.admin_panel_settings_outlined : Icons.meeting_room_outlined),
-                    label: Text(item.yonetici ? 'Sınıflar ve yönetim' : 'Sınıflarım (kilitle / aç)'),
+                    label: Text(item.yonetici ? tr('Sınıflar ve yönetim') : tr('Sınıflarım (kilitle / aç)')),
                   ),
                 ),
               ],
@@ -416,11 +489,11 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
     final k = await Navigator.push<KeyLink>(
       context,
       MaterialPageRoute(
-        builder: (_) => const ScanPage<KeyLink>(
+        builder: (_) => ScanPage<KeyLink>(
           parse: parseKeyUri,
-          help: 'Yönetim panelinde Anahtarlar → Kayıtlı Anahtarlar → "QR kodu göster" ile açılan kodu '
-              'çerçeveye alın. Anahtar okununca kendiliğinden kaydedilir.',
-          wrong: 'Bu bir KilitX anahtarı değil. Yönetim panelindeki QR kodu okutun.',
+          help: tr('Yönetim panelinde Anahtarlar → Kayıtlı Anahtarlar → "QR kodu göster" ile açılan kodu '
+              'çerçeveye alın. Anahtar okununca kendiliğinden kaydedilir.'),
+          wrong: tr('Bu bir KilitX anahtarı değil. Yönetim panelindeki QR kodu okutun.'),
         ),
       ),
     );
@@ -437,7 +510,7 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
     try {
       img = await ImagePicker().pickImage(source: ImageSource.gallery, requestFullMetadata: false);
     } catch (e) {
-      setState(() => _error = 'Resim seçilemedi: $e');
+      setState(() => _error = tr('Resim seçilemedi: {hata}', {'hata': e}));
       return;
     }
     if (img == null || !mounted) return;
@@ -468,14 +541,14 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
       return;
     }
     setState(() => _error = texts.isEmpty
-        ? 'Resimde QR kod bulunamadı. Yönetim panelinden alınan QR kod resmini seçin; resim net ve kırpılmamış olmalı.'
-        : 'Resimdeki QR kod bir KilitX anahtarı değil.');
+        ? tr('Resimde QR kod bulunamadı. Yönetim panelinden alınan QR kod resmini seçin; resim net ve kırpılmamış olmalı.')
+        : tr('Resimdeki QR kod bir KilitX anahtarı değil.'));
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Anahtar ekle'),
+      title: Text(tr('Anahtar ekle')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -485,7 +558,7 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
               child: FilledButton.tonalIcon(
                 onPressed: _scan,
                 icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('QR kodu okut'),
+                label: Text(tr('QR kodu okut')),
               ),
             ),
             const SizedBox(height: 8),
@@ -496,34 +569,34 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
                 icon: _reading
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.image_outlined),
-                label: Text(_reading ? 'Resim okunuyor…' : 'QR kod resmi yükle'),
+                label: Text(_reading ? tr('Resim okunuyor…') : tr('QR kod resmi yükle')),
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'Yönetim paneli: Anahtarlar → Kayıtlı Anahtarlar → QR kodu göster. '
-              'Panelden indirilen ya da size gönderilen QR kod resmini de yükleyebilirsiniz.',
+              tr('Yönetim paneli: Anahtarlar → Kayıtlı Anahtarlar → QR kodu göster. '
+                  'Panelden indirilen ya da size gönderilen QR kod resmini de yükleyebilirsiniz.'),
               style: Theme.of(context).textTheme.bodySmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Row(children: [
-              Expanded(child: Divider()),
-              Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('veya elle girin')),
-              Expanded(child: Divider()),
+            Row(children: [
+              const Expanded(child: Divider()),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(tr('veya elle girin'))),
+              const Expanded(child: Divider()),
             ]),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Ad (isteğe bağlı)', hintText: 'ör. Bilişim Lab 1'),
+              decoration: InputDecoration(labelText: tr('Ad (isteğe bağlı)'), hintText: tr('ör. Bilişim Lab 1')),
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _secret,
               decoration: InputDecoration(
-                labelText: 'Mobil anahtar',
+                labelText: tr('Mobil anahtar'),
                 hintText: 'ABCD-EFGH-JKLM-NPQR',
-                helperText: '${upperInput(_secret.text).length}/16 karakter (tireler sayılmaz)',
+                helperText: tr('{n}/16 karakter (tireler sayılmaz)', {'n': upperInput(_secret.text).length}),
               ),
               textCapitalization: TextCapitalization.characters,
               keyboardType: TextInputType.visiblePassword,
@@ -541,8 +614,8 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        FilledButton(onPressed: _save, child: const Text('Kaydet')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Vazgeç'))),
+        FilledButton(onPressed: _save, child: Text(tr('Kaydet'))),
       ],
     );
   }
@@ -552,9 +625,11 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
 /// `({name, secret})` ile kapanır.
 /// QR kod okutma sayfası; `parse` geçerli bir değer döndürünce sayfa onu döndürerek kapanır.
 class ScanPage<T> extends StatefulWidget {
-  const ScanPage({super.key, required this.parse, required this.help, required this.wrong, this.title = 'QR kodu okut'});
+  const ScanPage({super.key, required this.parse, required this.help, required this.wrong, this.title});
   final T? Function(String) parse;
-  final String title;
+
+  /// Başlık; verilmezse "QR kodu okut".
+  final String? title;
   final String help;
   final String wrong;
 
@@ -592,7 +667,7 @@ class _ScanPageState<T> extends State<ScanPage<T>> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(title: Text(widget.title ?? tr('QR kodu okut'))),
       body: Stack(
         children: [
           MobileScanner(
@@ -604,11 +679,11 @@ class _ScanPageState<T> extends State<ScanPage<T>> {
                 child: Text(
                   error.errorCode == MobileScannerErrorCode.permissionDenied
                       ? (kIsWeb
-                          ? 'Kamera izni verilmedi. Tarayıcının site ayarlarından bu sayfa için kamera iznini açın '
-                              'ya da anahtarı elle girin.'
-                          : 'Kamera izni verilmedi. Telefonun ayarlarından KilitX Mobil için kamera iznini açın '
+                          ? tr('Kamera izni verilmedi. Tarayıcının site ayarlarından bu sayfa için kamera iznini açın '
                               'ya da anahtarı elle girin.')
-                      : 'Kamera açılamadı. Anahtarı elle girebilirsiniz.',
+                          : tr('Kamera izni verilmedi. Telefonun ayarlarından KilitX Mobil için kamera iznini açın '
+                              'ya da anahtarı elle girin.'))
+                      : tr('Kamera açılamadı. Anahtarı elle girebilirsiniz.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.white),
                 ),

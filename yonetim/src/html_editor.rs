@@ -141,7 +141,7 @@ fn handle(mut stream: TcpStream, sh: &Arc<Mutex<Shared>>, token: &str, port: u16
                 return respond(&mut stream, "403 Forbidden", "text/plain; charset=utf-8", b"Yasak");
             }
             if len > MAX_BODY {
-                let msg = serde_json::json!({ "ok": false, "error": format!("İçerik çok büyük (en fazla {} MB). Resimleri küçültün ya da azaltın.", MAX_HTML_BYTES / (1024 * 1024)) });
+                let msg = serde_json::json!({ "ok": false, "error": kilitx_common::tr!("İçerik çok büyük (en fazla {sinir} MB). Resimleri küçültün ya da azaltın.", sinir = MAX_HTML_BYTES / (1024 * 1024)) });
                 return respond(&mut stream, "413 Payload Too Large", "application/json; charset=utf-8", msg.to_string().as_bytes());
             }
             let mut body = vec![0u8; len];
@@ -152,7 +152,7 @@ fn handle(mut stream: TcpStream, sh: &Arc<Mutex<Shared>>, token: &str, port: u16
                 .unwrap_or_default();
             let clean = sanitize(&html);
             let reply = if clean.len() > MAX_HTML_BYTES {
-                serde_json::json!({ "ok": false, "error": format!("İçerik çok büyük ({:.1} MB; en fazla {} MB). Resimleri küçültün ya da azaltın.", clean.len() as f64 / 1048576.0, MAX_HTML_BYTES / (1024 * 1024)) })
+                serde_json::json!({ "ok": false, "error": kilitx_common::tr!("İçerik çok büyük ({boyut} MB; en fazla {sinir} MB). Resimleri küçültün ya da azaltın.", boyut = format!("{:.1}", clean.len() as f64 / 1048576.0), sinir = MAX_HTML_BYTES / (1024 * 1024)) })
             } else {
                 if let Ok(mut s) = sh.lock() {
                     s.html = clean.clone();

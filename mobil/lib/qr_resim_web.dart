@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
+import 'i18n.dart';
+
 const _zxingUrl = 'https://unpkg.com/@zxing/library@0.23.0';
 
 Future<void> _loadZxing() async {
@@ -17,12 +19,12 @@ Future<void> _loadZxing() async {
     if (!done.isCompleted) done.complete();
   }).toJS;
   script['onerror'] = ((JSAny? _) {
-    if (!done.isCompleted) done.completeError('QR okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.');
+    if (!done.isCompleted) done.completeError(tr('QR okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.'));
   }).toJS;
   (doc['head'] as JSObject).callMethod<JSAny?>('appendChild'.toJS, script);
   await done.future.timeout(
     const Duration(seconds: 30),
-    onTimeout: () => throw 'QR okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.',
+    onTimeout: () => throw tr('QR okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.'),
   );
 }
 

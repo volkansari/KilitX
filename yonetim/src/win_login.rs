@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, epaint, Align2, Color32, FontId, RichText, Stroke, Vec2};
 use kilitx_common::crypto::{hash_password, verify_password};
+use kilitx_common::tr;
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::section;
@@ -53,10 +54,10 @@ pub struct LoginGate {
 /// Yeni şifre için sorun açıklaması; uygunsa `None`.
 pub fn password_problem(pw1: &str, pw2: &str) -> Option<String> {
     if pw1.chars().count() < MIN_LEN {
-        return Some(format!("Şifre en az {MIN_LEN} karakter olmalı."));
+        return Some(tr!("Şifre en az {n} karakter olmalı.", n = MIN_LEN));
     }
     if pw1 != pw2 {
-        return Some("Şifreler aynı değil.".into());
+        return Some(tr!("Şifreler aynı değil.").into());
     }
     None
 }
@@ -212,7 +213,7 @@ impl LoginGate {
                             }
                             ui.add_space(2.0);
                             ui.label(RichText::new("KilitX").size(if compact { 22.0 } else { 26.0 }).strong().color(INK));
-                            ui.label(RichText::new("Yönetim Paneli").size(15.0).color(MUTED));
+                            ui.label(RichText::new(tr!("Yönetim Paneli")).size(15.0).color(MUTED));
                         });
                         ui.add_space(if compact { 6.0 } else { 14.0 });
                         match self.mode {
@@ -228,7 +229,7 @@ impl LoginGate {
     fn show_toggle(&mut self, ui: &mut egui::Ui) {
         let size = Vec2::new(ui.available_width(), 18.0);
         ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let t = if self.show_pw { "🙈 Gizle" } else { "👁 Göster" };
+            let t = if self.show_pw { tr!("🙈 Gizle") } else { tr!("👁 Göster") };
             if ui.add(egui::Button::new(RichText::new(t).size(12.5).color(ACCENT)).frame(false)).clicked() {
                 self.show_pw = !self.show_pw;
             }
@@ -237,26 +238,26 @@ impl LoginGate {
 
     fn setup_ui(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Yönetici şifresi belirleyin").size(18.0).strong().color(INK));
+            ui.label(RichText::new(tr!("Yönetici şifresi belirleyin")).size(18.0).strong().color(INK));
             ui.label(
-                RichText::new("Panel her açılışta bu şifreyi sorar. Daha sonra Ayarlar'daki Panel sekmesinden değiştirebilirsiniz.")
+                RichText::new(tr!("Panel her açılışta bu şifreyi sorar. Daha sonra Ayarlar'daki Panel sekmesinden değiştirebilirsiniz."))
                     .size(13.0)
                     .color(MUTED),
             );
         });
         ui.add_space(8.0);
-        label(ui, "Şifre");
-        let r1 = field(ui, &mut self.pw1, &format!("En az {MIN_LEN} karakter"), !self.show_pw, true);
+        label(ui, tr!("Şifre"));
+        let r1 = field(ui, &mut self.pw1, &tr!("En az {n} karakter", n = MIN_LEN), !self.show_pw, true);
         if std::mem::take(&mut self.focus) {
             r1.request_focus();
         }
-        label(ui, "Şifre (tekrar)");
-        let r2 = field(ui, &mut self.pw2, "Şifreyi yeniden yazın", !self.show_pw, true);
+        label(ui, tr!("Şifre (tekrar)"));
+        let r2 = field(ui, &mut self.pw2, tr!("Şifreyi yeniden yazın"), !self.show_pw, true);
         self.show_toggle(ui);
-        ui.checkbox(&mut self.auto, RichText::new("Bu bilgisayarda otomatik giriş yap").color(INK));
+        ui.checkbox(&mut self.auto, RichText::new(tr!("Bu bilgisayarda otomatik giriş yap")).color(INK));
         if self.auto {
             ui.label(
-                RichText::new("Panel açılırken şifre sorulmaz; bilgisayarınızın oturumunu kilitli tutun.")
+                RichText::new(tr!("Panel açılırken şifre sorulmaz; bilgisayarınızın oturumunu kilitli tutun."))
                     .size(12.5)
                     .color(MUTED),
             );
@@ -266,7 +267,7 @@ impl LoginGate {
         }
         ui.add_space(6.0);
         let enter = r2.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if primary_button(ui, "Kaydet ve devam et", true) || enter {
+        if primary_button(ui, tr!("Kaydet ve devam et"), true) || enter {
             match password_problem(&self.pw1, &self.pw2) {
                 Some(e) => self.err = Some(e),
                 None => {
@@ -274,7 +275,7 @@ impl LoginGate {
                     s.data.admin_password = hash_password(&self.pw1);
                     s.data.auto_login = self.auto;
                     s.save();
-                    s.log("Yönetim paneli şifresi belirlendi");
+                    s.log(tr!("Yönetim paneli şifresi belirlendi"));
                     drop(s);
                     self.pw1.clear();
                     self.pw2.clear();
@@ -291,21 +292,21 @@ impl LoginGate {
         if waiting {
             ui.ctx().request_repaint_after(Duration::from_millis(500));
         }
-        label(ui, "Yönetici şifresi");
-        let r = field(ui, &mut self.pw1, "Şifrenizi yazın", !self.show_pw, !waiting);
+        label(ui, tr!("Yönetici şifresi"));
+        let r = field(ui, &mut self.pw1, tr!("Şifrenizi yazın"), !self.show_pw, !waiting);
         if std::mem::take(&mut self.focus) {
             r.request_focus();
         }
         self.show_toggle(ui);
         if waiting {
             let left = self.wait_until.map(|t| t.saturating_duration_since(Instant::now()).as_secs() + 1).unwrap_or(0);
-            error_box(ui, &format!("Çok fazla hatalı deneme. {left} saniye bekleyin."));
+            error_box(ui, &tr!("Çok fazla hatalı deneme. {n} saniye bekleyin.", n = left));
         } else if let Some(e) = self.err.clone() {
             error_box(ui, &e);
         }
         ui.add_space(6.0);
         let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if (primary_button(ui, "Giriş yap", !waiting) || enter) && !waiting {
+        if (primary_button(ui, tr!("Giriş yap"), !waiting) || enter) && !waiting {
             let hash = lock(sh).data.admin_password.clone();
             if verify_password(&self.pw1, &hash) {
                 self.fails = 0;
@@ -314,7 +315,7 @@ impl LoginGate {
                 self.mode = Mode::Open;
             } else {
                 self.fails += 1;
-                self.err = Some("Şifre yanlış.".into());
+                self.err = Some(tr!("Şifre yanlış.").into());
                 if self.fails >= MAX_FAILS {
                     self.fails = 0;
                     self.wait_until = Some(Instant::now() + WAIT);
@@ -325,7 +326,7 @@ impl LoginGate {
         }
         ui.add_space(6.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Şifreyi unuttuysanız: lab-yonetim --sifre-sifirla").size(12.0).color(MUTED));
+            ui.label(RichText::new(tr!("Şifreyi unuttuysanız: lab-yonetim --sifre-sifirla")).size(12.0).color(MUTED));
         });
     }
 }
@@ -346,44 +347,44 @@ impl PasswordForm {
             let s = lock(sh);
             (!s.data.admin_password.is_empty(), s.data.auto_login)
         };
-        section(ui, "Otomatik giriş", |ui| {
-            if ui.checkbox(&mut auto, "Bu bilgisayarda panel açılırken şifre sorma").changed() {
+        section(ui, tr!("Otomatik giriş"), |ui| {
+            if ui.checkbox(&mut auto, tr!("Bu bilgisayarda panel açılırken şifre sorma")).changed() {
                 let mut s = lock(sh);
                 s.data.auto_login = auto;
                 s.save();
-                *msg = Some((true, if auto { "Otomatik giriş açıldı." } else { "Otomatik giriş kapatıldı; panel açılırken şifre sorulur." }.into()));
+                *msg = Some((true, if auto { tr!("Otomatik giriş açıldı.") } else { tr!("Otomatik giriş kapatıldı; panel açılırken şifre sorulur.") }.into()));
             }
-            ui.weak("Açıkken bilgisayarınızın Windows/Linux oturumunu kilitli tutun: oturumu açık bulan herkes paneli kullanabilir.");
-            if has_pw && ui.button("🔒 Paneli şimdi kilitle").clicked() {
+            ui.weak(tr!("Açıkken bilgisayarınızın Windows/Linux oturumunu kilitli tutun: oturumu açık bulan herkes paneli kullanabilir."));
+            if has_pw && ui.button(tr!("🔒 Paneli şimdi kilitle")).clicked() {
                 self.lock_request = true;
             }
         });
-        section(ui, if has_pw { "Şifreyi değiştir" } else { "Şifre belirle" }, |ui| {
+        section(ui, if has_pw { tr!("Şifreyi değiştir") } else { tr!("Şifre belirle") }, |ui| {
             egui::Grid::new("pw_form").num_columns(2).show(ui, |ui| {
                 if has_pw {
-                    ui.label("Mevcut şifre:");
+                    ui.label(tr!("Mevcut şifre:"));
                     ui.add(egui::TextEdit::singleline(&mut self.current).password(true).desired_width(240.0));
                     ui.end_row();
                 }
-                ui.label("Yeni şifre:");
+                ui.label(tr!("Yeni şifre:"));
                 ui.add(egui::TextEdit::singleline(&mut self.new1).password(true).desired_width(240.0));
                 ui.end_row();
-                ui.label("Yeni şifre (tekrar):");
+                ui.label(tr!("Yeni şifre (tekrar):"));
                 ui.add(egui::TextEdit::singleline(&mut self.new2).password(true).desired_width(240.0));
                 ui.end_row();
             });
-            if ui.button("Şifreyi kaydet").clicked() {
+            if ui.button(tr!("Şifreyi kaydet")).clicked() {
                 let hash = lock(sh).data.admin_password.clone();
                 if has_pw && !verify_password(&self.current, &hash) {
-                    *msg = Some((false, "Mevcut şifre yanlış.".into()));
+                    *msg = Some((false, tr!("Mevcut şifre yanlış.").into()));
                 } else if let Some(e) = password_problem(&self.new1, &self.new2) {
                     *msg = Some((false, e));
                 } else {
                     let mut s = lock(sh);
                     s.data.admin_password = hash_password(&self.new1);
                     s.save();
-                    s.log("Yönetim paneli şifresi değiştirildi");
-                    *msg = Some((true, "Şifre değiştirildi.".into()));
+                    s.log(tr!("Yönetim paneli şifresi değiştirildi"));
+                    *msg = Some((true, tr!("Şifre değiştirildi.").into()));
                     self.current.clear();
                     self.new1.clear();
                     self.new2.clear();

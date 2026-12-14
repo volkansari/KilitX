@@ -20,6 +20,7 @@ use chrono::Local;
 use kilitx_common::crypto::{random_token, sha256};
 use kilitx_common::models::{targets, DriveFileInfo, DriveFolderSync};
 use kilitx_common::transfer::sanitize_file_name;
+use kilitx_common::tr;
 use kilitx_common::util::data_dir;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -230,14 +231,14 @@ fn api_err(e: ureq::Error) -> String {
                 })
                 .unwrap_or_else(|| body.chars().take(200).collect());
             if body.contains("invalid_grant") {
-                "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş). Drive penceresinden yeniden bağlanın.".into()
+                tr!("Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş). Drive penceresinden yeniden bağlanın.").into()
             } else if body.contains("accessNotConfigured") || body.contains("SERVICE_DISABLED") {
-                "Google Cloud projesinde Google Drive API etkin değil. Console'da Drive API'yi etkinleştirin.".into()
+                tr!("Google Cloud projesinde Google Drive API etkin değil. Console'da Drive API'yi etkinleştirin.").into()
             } else {
-                format!("Google hatası ({code}): {msg}")
+                tr!("Google hatası ({kod}): {mesaj}", kod = code, mesaj = msg)
             }
         }
-        ureq::Error::Transport(t) => format!("İnternet bağlantı hatası: {}", crate::http::transport_error(&t)),
+        ureq::Error::Transport(t) => tr!("İnternet bağlantı hatası: {hata}", hata = crate::http::transport_error(&t)),
     }
 }
 
@@ -348,7 +349,7 @@ impl DriveApi {
             }
         }
         if self.refresh_token.is_empty() {
-            return Err("Google hesabı bağlı değil.".into());
+            return Err(tr!("Google hesabı bağlı değil.").into());
         }
         let v: Value = self
             .agent
@@ -362,7 +363,7 @@ impl DriveApi {
             .map_err(api_err)?
             .into_json()
             .map_err(|e| e.to_string())?;
-        let t = v["access_token"].as_str().ok_or("Google erişim anahtarı vermedi.")?.to_string();
+        let t = v["access_token"].as_str().ok_or(tr!("Google erişim anahtarı vermedi."))?.to_string();
         let secs = v["expires_in"].as_u64().unwrap_or(3600).saturating_sub(120);
         self.access = Some((t.clone(), Instant::now() + Duration::from_secs(secs)));
         Ok(t)
@@ -410,7 +411,7 @@ impl DriveApi {
             Ok(()) => Ok(()),
             Err(trash_err) => self
                 .patch(&url, &[("removeParents", folder_id), ("supportsAllDrives", "true")], json!({}))
-                .map_err(|e| format!("Drive'dan silinemedi ({trash_err}); klasörden de çıkarılamadı ({e})")),
+                .map_err(|e| tr!("Drive'dan silinemedi ({hata1}); klasörden de çıkarılamadı ({hata2})", hata1 = trash_err, hata2 = e)),
         }
     }
 
@@ -479,7 +480,7 @@ impl DriveApi {
             body["parents"] = json!([p]);
         }
         let v = self.post(FILES_URL, &[("fields", "id")], body)?;
-        v["id"].as_str().map(str::to_string).ok_or_else(|| "Klasör oluşturulamadı.".into())
+        v["id"].as_str().map(str::to_string).ok_or_else(|| tr!("Klasör oluşturulamadı.").into())
     }
 
     /// Kimliği verilen klasörün adı
@@ -489,7 +490,7 @@ impl DriveApi {
             &[("fields", "id,name,mimeType"), ("supportsAllDrives", "true")],
         )?;
         if v["mimeType"].as_str() != Some(FOLDER_MIME) {
-            return Err("Bu bağlantı bir klasör değil.".into());
+            return Err(tr!("Bu bağlantı bir klasör değil.").into());
         }
         Ok(v["name"].as_str().unwrap_or_default().to_string())
     }
@@ -560,7 +561,7 @@ impl DriveApi {
             }
             Err(e) => {
                 let _ = fs::remove_file(&part);
-                Err(format!("İndirme hatası: {e}"))
+                Err(tr!("İndirme hatası: {hata}", hata = e))
             }
         }
     }
@@ -571,7 +572,7 @@ impl DriveApi {
             &format!("{FILES_URL}/{}/permissions", enc(folder_id)),
             &[
                 ("sendNotificationEmail", "true"),
-                ("emailMessage", "KilitX: Bu klasöre yüklediğiniz dosyalar laboratuvardaki öğrenci bilgisayarlarına otomatik gönderilir."),
+                ("emailMessage", tr!("KilitX: Bu klasöre yüklediğiniz dosyalar laboratuvardaki öğrenci bilgisayarlarına otomatik gönderilir.")),
                 ("supportsAllDrives", "true"),
             ],
             json!({ "role": "writer", "type": "user", "emailAddress": email }),
@@ -608,7 +609,7 @@ impl DriveApi {
 
 /// Tarayıcıda Google girişini açar ve yetkiyi alır. Başarılıysa (refresh_token, e-posta, ad).
 pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &str, scope: &str) -> Result<(String, String, String), String> {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| format!("Yerel port açılamadı: {e}"))?;
+    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| tr!("Yerel port açılamadı: {hata}", hata = e))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let redirect = format!("http://127.0.0.1:{port}");
     let verifier = random_token(32);
@@ -630,7 +631,7 @@ pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &s
     let deadline = Instant::now() + Duration::from_secs(300);
     let code = loop {
         if Instant::now() > deadline {
-            return Err("Süre doldu: tarayıcıda 5 dakika içinde giriş yapılmadı.".into());
+            return Err(tr!("Süre doldu: tarayıcıda 5 dakika içinde giriş yapılmadı.").into());
         }
         let (stream, _) = match listener.accept() {
             Ok(x) => x,
@@ -653,12 +654,18 @@ pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &s
             .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.to_string(), pct_decode(v))))
             .collect();
         let (ok, page_msg) = if let Some(err) = params.get("error") {
-            (Some(Err(format!("Google girişi reddedildi: {err}"))), "Yetkilendirme iptal edildi. Bu pencereyi kapatabilirsiniz.")
+            (
+                Some(Err(tr!("Google girişi reddedildi: {hata}", hata = err))),
+                tr!("Yetkilendirme iptal edildi. Bu pencereyi kapatabilirsiniz."),
+            )
         } else if let Some(c) = params.get("code") {
             if params.get("state") != Some(&state) {
-                (Some(Err("Güvenlik denetimi başarısız (state).".to_string())), "Geçersiz istek.")
+                (Some(Err(tr!("Güvenlik denetimi başarısız (state).").to_string())), tr!("Geçersiz istek."))
             } else {
-                (Some(Ok(c.clone())), "KilitX, Google Drive hesabınıza bağlandı. Bu pencereyi kapatıp KilitX Yönetim'e dönebilirsiniz.")
+                (
+                    Some(Ok(c.clone())),
+                    tr!("KilitX, Google Drive hesabınıza bağlandı. Bu pencereyi kapatıp KilitX Yönetim'e dönebilirsiniz."),
+                )
             }
         } else {
             (None, "")
@@ -695,7 +702,7 @@ pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &s
         .map_err(api_err)?
         .into_json()
         .map_err(|e| e.to_string())?;
-    let refresh = v["refresh_token"].as_str().ok_or("Google kalıcı yetki anahtarı (refresh token) vermedi.")?.to_string();
+    let refresh = v["refresh_token"].as_str().ok_or(tr!("Google kalıcı yetki anahtarı (refresh token) vermedi."))?.to_string();
 
     let mut api = DriveApi {
         agent,
@@ -707,7 +714,11 @@ pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &s
     let (got_email, name) = api.about()?;
     if !email.trim().is_empty() && !got_email.eq_ignore_ascii_case(email.trim()) {
         let _ = agent_revoke(&refresh);
-        return Err(format!("Farklı bir hesapla giriş yapıldı ({got_email}). Lütfen {} hesabıyla giriş yapın.", email.trim()));
+        return Err(tr!(
+            "Farklı bir hesapla giriş yapıldı ({gelen}). Lütfen {beklenen} hesabıyla giriş yapın.",
+            gelen = got_email,
+            beklenen = email.trim()
+        ));
     }
     Ok((refresh, got_email, name))
 }
@@ -720,10 +731,10 @@ fn agent_revoke(token: &str) -> Result<(), String> {
 /// Bir sınıfın (grubun) Google hesabını salt okuma izniyle bağlar ve eşitlenecek klasörü ayarlar.
 /// O gruptaki bilgisayarların servisleri yetkiyi şifreli alır ve klasörü doğrudan eşitler.
 pub fn connect_class(sh: &SharedRef, group: &str, email: &str, folder: &str) -> Result<String, String> {
-    let folder_id = parse_folder_id(folder).ok_or("Geçerli bir Drive klasör bağlantısı girin.")?;
+    let folder_id = parse_folder_id(folder).ok_or(tr!("Geçerli bir Drive klasör bağlantısı girin."))?;
     let cfg = lock(sh).data.drive.clone();
     if cfg.client_id.trim().is_empty() || cfg.client_secret.trim().is_empty() {
-        return Err("Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin.".into());
+        return Err(tr!("Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin.").into());
     }
     let (refresh, got_email, _) =
         authorize(sh, cfg.client_id.trim(), cfg.client_secret.trim(), email, kilitx_common::gdrive::READONLY_SCOPE)?;
@@ -733,7 +744,7 @@ pub fn connect_class(sh: &SharedRef, group: &str, email: &str, folder: &str) -> 
         Ok(n) => n,
         Err(e) => {
             let _ = agent_revoke(&refresh);
-            return Err(format!("Klasör bu hesapla açılamadı: {e}"));
+            return Err(tr!("Klasör bu hesapla açılamadı: {hata}", hata = e));
         }
     };
     let old = {
@@ -754,7 +765,12 @@ pub fn connect_class(sh: &SharedRef, group: &str, email: &str, folder: &str) -> 
     if let Some(o) = old.filter(|o| !o.refresh_token.is_empty()) {
         let _ = agent_revoke(&o.refresh_token);
     }
-    Ok(format!("{group}: {got_email} hesabı bağlandı; \"{folder_name}\" klasörü bilgisayarlarda doğrudan eşitlenecek."))
+    Ok(tr!(
+        "{grup}: {eposta} hesabı bağlandı; \"{klasor}\" klasörü bilgisayarlarda doğrudan eşitlenecek.",
+        grup = group,
+        eposta = got_email,
+        klasor = folder_name
+    ))
 }
 
 /// Sınıf hesabını kaldırır; o gruptaki servisler hesabı ve doğrudan eşitlenen dosyaları siler.
@@ -765,7 +781,7 @@ pub fn disconnect_class(sh: &SharedRef, group: &str) {
         let a = s.data.drive.class_accounts.remove(i);
         s.save();
         s.push_bundles();
-        s.log(format!("☁ {group}: sınıf Drive hesabı kaldırıldı"));
+        s.log(tr!("☁ {grup}: sınıf Drive hesabı kaldırıldı", grup = group));
         a.refresh_token
     };
     if !token.is_empty() {
@@ -783,7 +799,7 @@ pub fn disconnect(sh: &SharedRef) {
         s.data.drive.account_name.clear();
         s.save();
         s.push_bundles();
-        s.log("☁ Google Drive bağlantısı kesildi");
+        s.log(tr!("☁ Google Drive bağlantısı kesildi"));
         t
     };
     if !token.is_empty() {
@@ -802,7 +818,7 @@ pub fn run_job(sh: &SharedRef, label: &str, job: impl FnOnce(&SharedRef) -> Resu
     {
         let mut s = lock(sh);
         if s.drive_status.busy.is_some() {
-            s.drive_status.result = Some((false, "Başka bir Drive işlemi sürüyor, bekleyin.".into()));
+            s.drive_status.result = Some((false, tr!("Başka bir Drive işlemi sürüyor, bekleyin.").into()));
             return;
         }
         s.drive_status.busy = Some(label.to_string());
@@ -817,7 +833,7 @@ pub fn run_job(sh: &SharedRef, label: &str, job: impl FnOnce(&SharedRef) -> Resu
         s.drive_status.auth_url = None;
         match &r {
             Ok(m) => s.log(format!("☁ {m}")),
-            Err(e) => s.log(format!("☁ Drive hatası: {e}")),
+            Err(e) => s.log(tr!("☁ Drive hatası: {hata}", hata = e)),
         }
         s.drive_status.result = Some(match r {
             Ok(m) => (true, m),
@@ -862,9 +878,9 @@ pub fn setup_folders(sh: &SharedRef) -> Result<String, String> {
     s.save();
     s.drive_status.sync_now = true;
     if share_errors.is_empty() {
-        Ok(format!("Drive klasörleri hazır ({added} yeni klasör). Öğretmen yetkileri güncellendi."))
+        Ok(tr!("Drive klasörleri hazır ({n} yeni klasör). Öğretmen yetkileri güncellendi.", n = added))
     } else {
-        Err(format!("Klasörler hazır, ancak bazı yetkiler verilemedi: {}", share_errors.join("; ")))
+        Err(tr!("Klasörler hazır, ancak bazı yetkiler verilemedi: {hatalar}", hatalar = share_errors.join("; ")))
     }
 }
 
@@ -935,7 +951,7 @@ fn sync_once(sh: &SharedRef, api: &mut DriveApi) -> Result<(), String> {
     if changed > 0 {
         s.save();
         s.push_bundles();
-        s.log(format!("☁ Drive: {changed} dosya değişikliği bilgisayarlara gönderildi"));
+        s.log(tr!("☁ Drive: {n} dosya değişikliği bilgisayarlara gönderildi", n = changed));
     }
     if errors.is_empty() {
         Ok(())
@@ -1022,7 +1038,7 @@ pub fn remove_server_copy(sh: &SharedRef, folder_id: &str, name: &str) -> bool {
     let _ = fs::remove_file(cache_dir(folder_id).join(sanitize_file_name(name)));
     s.save();
     s.push_bundles();
-    s.log(format!("☁ Drive: \"{name}\" sunucudan ve öğrenci bilgisayarlarından kaldırıldı"));
+    s.log(tr!("☁ Drive: \"{dosya}\" sunucudan ve öğrenci bilgisayarlarından kaldırıldı", dosya = name));
     true
 }
 

@@ -42,6 +42,7 @@ pub fn preview() -> Option<String> {
 
 fn main() {
     let shared = state::Shared::load();
+    kilitx_common::i18n::set_language(&state::lock(&shared).data.settings.dil);
 
     // Unutulan panel şifresi: bir sonraki açılışta yeni şifre belirlenir.
     if std::env::args().any(|a| a == "--sifre-sifirla") {
@@ -49,7 +50,7 @@ fn main() {
         s.data.admin_password.clear();
         s.data.auto_login = false;
         s.save();
-        println!("Yönetim paneli şifresi silindi. Panel bir sonraki açılışta yeni şifre belirlemenizi ister.");
+        println!("{}", kilitx_common::tr!("Yönetim paneli şifresi silindi. Panel bir sonraki açılışta yeni şifre belirlemenizi ister."));
         return;
     }
 
@@ -70,7 +71,7 @@ fn main() {
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("KilitX - Yönetim")
+            .with_title(kilitx_common::tr!("KilitX - Yönetim"))
             .with_icon(crate::app_icon())
             .with_inner_size([1280.0, 800.0])
             .with_min_inner_size([900.0, 560.0]),
@@ -84,8 +85,8 @@ fn main() {
             Ok(Box::new(app::App::new(cc, shared)))
         }),
     ) {
-        eprintln!("Arayüz başlatılamadı: {e}");
-        eprintln!("Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol");
+        eprintln!("{}", kilitx_common::tr!("Arayüz başlatılamadı: {hata}", hata = e));
+        eprintln!("{}", kilitx_common::tr!("Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol"));
     }
 }
 

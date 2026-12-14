@@ -6,11 +6,13 @@ use std::path::PathBuf;
 use chrono::Local;
 use kilitx_common::models::{KeyEntry, KeyKind, PowerAction};
 use kilitx_common::protocol::ToClient;
-use kilitx_common::totp;
+use kilitx_common::i18n::t;
+use kilitx_common::{totp, tr, tr_noop};
 
 use crate::state::{lock, Shared, SharedRef};
 
-const HELP: &str = "Komutlar:
+/// Komut adları (liste, kilitle, ...) çevrilmemelidir: konsol bunları olduğu gibi bekler.
+const HELP: &str = tr_noop!("Komutlar:
   liste                         bilgisayarları listele
   kilitle [hepsi|ad]            kilitle
   ac [hepsi|ad]                 kilidi aç
@@ -24,7 +26,7 @@ const HELP: &str = "Komutlar:
   mobil <öğretmen>              mobil anahtar (5 haneli kod) oluştur
   yonetici <ad>                 yönetici mobil anahtarı oluştur (telefondan yönetim)
   anahtarlar                    kayıtlı anahtarlar
-  yardim | cikis";
+  yardim | cikis");
 
 fn targets(s: &Shared, arg: &str) -> Vec<String> {
     let arg = arg.trim();
@@ -36,7 +38,7 @@ fn targets(s: &Shared, arg: &str) -> Vec<String> {
 }
 
 pub fn run(sh: SharedRef) {
-    println!("KilitX Yönetim — konsol modu\n{HELP}");
+    println!("{}\n{}", tr!("KilitX Yönetim — konsol modu"), t(HELP));
     let stdin = io::stdin();
     print!("> ");
     let _ = io::stdout().flush();
@@ -50,7 +52,7 @@ pub fn run(sh: SharedRef) {
             "" => {}
             "liste" => {
                 if s.clients.is_empty() {
-                    println!("(bilgisayar yok)");
+                    println!("{}", tr!("(bilgisayar yok)"));
                 }
                 for c in s.clients.values() {
                     println!(
@@ -58,21 +60,26 @@ pub fn run(sh: SharedRef) {
                         c.hostname,
                         c.ip,
                         if c.group.is_empty() { "-" } else { &c.group },
-                        if !c.online { "çevrimdışı" } else if c.locked { "KİLİTLİ" } else { "açık" },
+                        if !c.online { tr!("çevrimdışı") } else if c.locked { tr!("KİLİTLİ") } else { tr!("açık") },
                         c.unlocked_by.clone().unwrap_or_default()
                     );
                 }
             }
-            "kilitle" => println!("{} bilgisayar kilitleniyor", s.send_to(&targets(&s, rest), ToClient::Lock)),
-            "ac" => println!("{} bilgisayarın kilidi açılıyor", s.send_to(&targets(&s, rest), ToClient::Unlock)),
-            "zil" => println!("{} bilgisayarda zil çalıyor", s.send_to(&targets(&s, rest), ToClient::Bell)),
+            "kilitle" => println!("{}", tr!("{n} bilgisayar kilitleniyor", n = s.send_to(&targets(&s, rest), ToClient::Lock))),
+            "ac" => println!("{}", tr!("{n} bilgisayarın kilidi açılıyor", n = s.send_to(&targets(&s, rest), ToClient::Unlock))),
+            "zil" => println!("{}", tr!("{n} bilgisayarda zil çalıyor", n = s.send_to(&targets(&s, rest), ToClient::Bell))),
             "mesaj" => println!(
-                "{} bilgisayara gönderildi",
-                s.send_to(&targets(&s, ""), ToClient::Message { title: "Öğretmen Mesajı".into(), body: rest.into() })
+                "{}",
+                tr!(
+                    "{n} bilgisayara gönderildi",
+                    n = s.send_to(&targets(&s, ""), ToClient::Message { title: tr!("Öğretmen Mesajı").into(), body: rest.into() })
+                )
             ),
-            "calistir" => println!("{} bilgisayarda çalıştırıldı", s.send_to(&targets(&s, ""), ToClient::Run(rest.into()))),
-            "kapat" => println!("{} bilgisayar kapatılıyor", s.send_to(&targets(&s, rest), ToClient::Power(PowerAction::Shutdown))),
-            "yenidenbaslat" => println!("{} bilgisayar yeniden başlatılıyor", s.send_to(&targets(&s, rest), ToClient::Power(PowerAction::Restart))),
+            "calistir" => println!("{}", tr!("{n} bilgisayarda çalıştırıldı", n = s.send_to(&targets(&s, ""), ToClient::Run(rest.into())))),
+            "kapat" => println!("{}", tr!("{n} bilgisayar kapatılıyor", n = s.send_to(&targets(&s, rest), ToClient::Power(PowerAction::Shutdown)))),
+            "yenidenbaslat" => {
+                println!("{}", tr!("{n} bilgisayar yeniden başlatılıyor", n = s.send_to(&targets(&s, rest), ToClient::Power(PowerAction::Restart))))
+            }
             "uyandir" => {
                 let arg = rest.trim();
                 let ids: Vec<String> = s
@@ -93,7 +100,7 @@ pub fn run(sh: SharedRef) {
                 let ids = targets(&s, "");
                 drop(s);
                 let n = crate::net::send_files(&sh, ids, vec![PathBuf::from(rest)]);
-                println!("{n} bilgisayara gönderim başladı");
+                println!("{}", tr!("{n} bilgisayara gönderim başladı", n = n));
             }
             "grup" => {
                 if let Some((host, group)) = rest.split_once(' ') {
@@ -102,9 +109,9 @@ pub fn run(sh: SharedRef) {
                         s.set_group(id, group);
                     }
                     s.save();
-                    println!("{} bilgisayar '{group}' grubuna atandı", ids.len());
+                    println!("{}", tr!("{n} bilgisayar '{grup}' grubuna atandı", n = ids.len(), grup = group));
                 } else {
-                    println!("kullanım: grup <ad> <grup>");
+                    println!("{}", tr!("kullanım: grup <ad> <grup>"));
                 }
             }
             "mobil" | "yonetici" if !rest.trim().is_empty() => {
@@ -120,17 +127,17 @@ pub fn run(sh: SharedRef) {
                 });
                 s.save();
                 s.push_bundles();
-                println!("Mobil anahtar: {secret}  (telefondaki uygulamaya girin)");
-                println!("QR bağlantısı: {}", totp::key_uri(rest.trim(), &secret, s.data.bulut.cloud_ref(id, admin)));
+                println!("{}", tr!("Mobil anahtar: {anahtar}  (telefondaki uygulamaya girin)", anahtar = secret));
+                println!("{}", tr!("QR bağlantısı: {baglanti}", baglanti = totp::key_uri(rest.trim(), &secret, s.data.bulut.cloud_ref(id, admin))));
             }
             "anahtarlar" => {
                 for k in &s.data.keys {
                     println!("{:<4} {:<25} {}", k.id, k.teacher, k.kind_label());
                 }
             }
-            "yardim" | "help" => println!("{HELP}"),
+            "yardim" | "help" => println!("{}", t(HELP)),
             "cikis" | "exit" => break,
-            other => println!("Bilinmeyen komut: {other}  (yardim yazın)"),
+            other => println!("{}", tr!("Bilinmeyen komut: {komut}  (yardim yazın)", komut = other)),
         }
         print!("> ");
         let _ = io::stdout().flush();

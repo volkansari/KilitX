@@ -252,11 +252,11 @@ impl KeyPackage {
     pub fn seal(&self) -> Result<Vec<u8>, String> {
         use ring::rand::SecureRandom;
         let mut nonce = [0u8; 12];
-        ring::rand::SystemRandom::new().fill(&mut nonce).map_err(|_| "Rastgele sayı üretilemedi".to_string())?;
+        ring::rand::SystemRandom::new().fill(&mut nonce).map_err(|_| crate::tr!("Rastgele sayı üretilemedi").to_string())?;
         let mut data = serde_json::to_vec(self).map_err(|e| e.to_string())?;
         package_key()
             .seal_in_place_append_tag(ring::aead::Nonce::assume_unique_for_key(nonce), ring::aead::Aad::from(PACKAGE_MAGIC), &mut data)
-            .map_err(|_| "Şifreleme hatası".to_string())?;
+            .map_err(|_| crate::tr!("Şifreleme hatası").to_string())?;
         let mut out = PACKAGE_MAGIC.to_vec();
         out.extend_from_slice(&nonce);
         out.extend_from_slice(&data);
@@ -267,18 +267,18 @@ impl KeyPackage {
     pub fn open(bytes: &[u8]) -> Result<KeyPackage, String> {
         if let Some(rest) = bytes.strip_prefix(PACKAGE_MAGIC) {
             if rest.len() < 12 + 16 {
-                return Err("Anahtar dosyası eksik.".into());
+                return Err(crate::tr!("Anahtar dosyası eksik.").into());
             }
             let (nonce, data) = rest.split_at(12);
             let mut data = data.to_vec();
-            let nonce = ring::aead::Nonce::try_assume_unique_for_key(nonce).map_err(|_| "Anahtar dosyası bozuk.".to_string())?;
+            let nonce = ring::aead::Nonce::try_assume_unique_for_key(nonce).map_err(|_| crate::tr!("Anahtar dosyası bozuk.").to_string())?;
             let plain = package_key()
                 .open_in_place(nonce, ring::aead::Aad::from(PACKAGE_MAGIC), &mut data)
-                .map_err(|_| "Anahtar dosyası bozuk ya da değiştirilmiş.".to_string())?;
-            return serde_json::from_slice(plain).map_err(|e| format!("Anahtar dosyası geçersiz: {e}"));
+                .map_err(|_| crate::tr!("Anahtar dosyası bozuk ya da değiştirilmiş.").to_string())?;
+            return serde_json::from_slice(plain).map_err(|e| crate::tr!("Anahtar dosyası geçersiz: {hata}", hata = e));
         }
         let text = String::from_utf8_lossy(bytes);
-        serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| format!("Anahtar dosyası geçersiz: {e}"))
+        serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|e| crate::tr!("Anahtar dosyası geçersiz: {hata}", hata = e))
     }
 }
 

@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'bulut.dart';
 import 'bulut_sifre.dart';
 import 'giris.dart';
+import 'i18n.dart';
 import 'main.dart' show MobileKey;
 import 'totp.dart';
 import 'yonetim.dart' show leaveRevoked, run, toast;
@@ -48,7 +49,7 @@ Tahta? parseTahtaUri(String raw) {
 String sizeText(int n) {
   if (n >= 1024 * 1024) return '${(n / (1024 * 1024)).toStringAsFixed(1)} MB';
   if (n >= 1024) return '${(n / 1024).toStringAsFixed(0)} KB';
-  return '$n bayt';
+  return tr('{n} bayt', {'n': n});
 }
 
 // ---------------------------------------------------------------- Tahta ekranı
@@ -108,7 +109,7 @@ class _TahtaPageState extends State<TahtaPage> {
           const SizedBox(height: 8),
           LinearProgressIndicator(value: left / stepSecs, minHeight: 6, color: urgent ? scheme.error : scheme.primary),
           const SizedBox(height: 6),
-          Text('Tahtanın kilit ekranına bu kodu yazın ($left sn)', style: Theme.of(context).textTheme.bodySmall),
+          Text(tr('Tahtanın kilit ekranına bu kodu yazın ({sn} sn)', {'sn': left}), style: Theme.of(context).textTheme.bodySmall),
           if (k.cloud) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -119,15 +120,17 @@ class _TahtaPageState extends State<TahtaPage> {
                   MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(anahtar: k, tahta: widget.tahta)),
                 ),
                 icon: const Icon(Icons.upload_file),
-                label: Text(widget.tahta.grup.isEmpty ? 'Dosya gönder' : '${widget.tahta.grup} sınıfına dosya gönder'),
+                label: Text(widget.tahta.grup.isEmpty
+                    ? tr('Dosya gönder')
+                    : tr('{sinif} sınıfına dosya gönder', {'sinif': widget.tahta.grup})),
               ),
             ),
             if (!k.yonetici && widget.tahta.grup.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek ve uzaktan kilitlemek için '
-                  'yönetim panelinde tahtaya sınıf (grup) atanmalı.',
+                  tr('Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek ve uzaktan kilitlemek için '
+                      'yönetim panelinde tahtaya sınıf (grup) atanmalı.'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -141,22 +144,22 @@ class _TahtaPageState extends State<TahtaPage> {
   Widget build(BuildContext context) {
     final cloud = widget.keys.any((k) => k.cloud);
     return Scaffold(
-      appBar: AppBar(title: const Text('Kilit kodu')),
+      appBar: AppBar(title: Text(tr('Kilit kodu'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         if (widget.keys.isEmpty)
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Kilit açma kodu için önce yönetim panelinden aldığınız anahtarı ekleyin.'),
+              padding: const EdgeInsets.all(16),
+              child: Text(tr('Kilit açma kodu için önce yönetim panelinden aldığınız anahtarı ekleyin.')),
             ),
           ),
         for (final k in widget.keys) _codeCard(k),
         if (widget.keys.isNotEmpty && !cloud)
-          const Padding(
-            padding: EdgeInsets.all(12),
+          Padding(
+            padding: const EdgeInsets.all(12),
             child: Text(
-              'Dosya göndermek için anahtarın okula bağlı olması gerekir: yönetim panelinde mobil bulut açıkken '
-              'anahtarın QR kodunu yeniden okutun.',
+              tr('Dosya göndermek için anahtarın okula bağlı olması gerekir: yönetim panelinde mobil bulut açıkken '
+                  'anahtarın QR kodunu yeniden okutun.'),
             ),
           ),
       ]),
@@ -223,8 +226,8 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
         }
         if (g.isEmpty) {
           throw BulutHatasi(t != null
-              ? 'Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek için yönetim panelinde tahtaya sınıf (grup) atanmalı.'
-              : 'Öğretmen anahtarıyla yalnızca bugün giriş yaptığınız (kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz) tahtanın sınıfına dosya gönderebilirsiniz.');
+              ? tr('Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek için yönetim panelinde tahtaya sınıf (grup) atanmalı.')
+              : tr('Öğretmen anahtarıyla yalnızca bugün giriş yaptığınız (kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz) tahtanın sınıfına dosya gönderebilirsiniz.'));
         }
         if (!mounted) return;
         setState(() {
@@ -267,11 +270,13 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
     if (f == null) return;
     final n = await f.length();
     if (n == 0) {
-      if (mounted) toast(context, 'Dosya boş.');
+      if (mounted) toast(context, tr('Dosya boş.'));
       return;
     }
     if (n > maxUpload) {
-      if (mounted) toast(context, 'Dosya en fazla ${maxUpload ~/ (1024 * 1024)} MB olabilir (seçilen: ${sizeText(n)}).');
+      if (mounted) {
+        toast(context, tr('Dosya en fazla {mb} MB olabilir (seçilen: {boyut}).', {'mb': maxUpload ~/ (1024 * 1024), 'boyut': sizeText(n)}));
+      }
       return;
     }
     setState(() {
@@ -286,13 +291,13 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
     if (okul == null || f == null) return;
     final gruplar = _all ? <String>[] : (_selected.toList()..sort());
     if (!_all && gruplar.isEmpty) {
-      toast(context, 'En az bir sınıf seçin.');
+      toast(context, tr('En az bir sınıf seçin.'));
       return;
     }
-    final target = _all ? 'tüm sınıflar' : gruplar.join(', ');
+    final target = _all ? tr('tüm sınıflar') : gruplar.join(', ');
     final ok = await run(context, () async {
       final data = await f.readAsBytes();
-      if (data.length != _size || data.length > maxUpload) throw 'Dosya okunamadı.';
+      if (data.length != _size || data.length > maxUpload) throw tr('Dosya okunamadı.');
       setState(() => _progress = 0);
       final upload = await okul.upload(data, (p) {
         if (mounted) setState(() => _progress = p);
@@ -307,7 +312,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
         'ozet': sha256Hex(data),
         if (widget.tahta != null) 'tahta': widget.tahta!.ad,
       });
-    }, done: '${f.name} gönderildi ($target). Açık bilgisayarlar birkaç saniyede alır.');
+    }, done: tr('{dosya} gönderildi ({hedef}). Açık bilgisayarlar birkaç saniyede alır.', {'dosya': f.name, 'hedef': target}));
     if (!mounted) return;
     setState(() => _progress = null);
     if (ok) Navigator.pop(context);
@@ -318,7 +323,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
     final okul = _okul;
     final busy = _progress != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Dosya gönder')),
+      appBar: AppBar(title: Text(tr('Dosya gönder'))),
       body: okul == null
           ? Center(
               child: _error == null
@@ -329,19 +334,21 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.attach_file),
-                  title: Text(_file?.name ?? 'Dosya seçin'),
-                  subtitle: Text(_file == null ? 'En fazla ${maxUpload ~/ (1024 * 1024)} MB; her tür dosya' : sizeText(_size)),
-                  trailing: OutlinedButton(onPressed: busy ? null : _pick, child: Text(_file == null ? 'Seç' : 'Değiştir')),
+                  title: Text(_file?.name ?? tr('Dosya seçin')),
+                  subtitle: Text(_file == null
+                      ? tr('En fazla {mb} MB; her tür dosya', {'mb': maxUpload ~/ (1024 * 1024)})
+                      : sizeText(_size)),
+                  trailing: OutlinedButton(onPressed: busy ? null : _pick, child: Text(_file == null ? tr('Seç') : tr('Değiştir'))),
                 ),
               ),
               const SizedBox(height: 8),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
-                child: Text('Gönderilecek sınıflar', style: TextStyle(fontWeight: FontWeight.bold)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(tr('Gönderilecek sınıflar'), style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               if (okul.admin)
                 SwitchListTile(
-                  title: const Text('Tüm sınıflar (tüm bilgisayarlar)'),
+                  title: Text(tr('Tüm sınıflar (tüm bilgisayarlar)')),
                   value: _all,
                   onChanged: busy ? null : (v) => setState(() => _all = v),
                 ),
@@ -349,7 +356,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
                 Padding(
                   padding: const EdgeInsets.all(4),
                   child: _groups.isEmpty
-                      ? const Text('Sınıf bulunamadı: bilgisayarlara yönetim panelinde sınıf (grup) atanmalı.')
+                      ? Text(tr('Sınıf bulunamadı: bilgisayarlara yönetim panelinde sınıf (grup) atanmalı.'))
                       : Wrap(spacing: 8, runSpacing: 4, children: [
                           for (final g in _groups)
                             FilterChip(
@@ -368,24 +375,24 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
                         ]),
                 ),
               const SizedBox(height: 8),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'Dosya, seçilen sınıflardaki bilgisayarlarda LabKilit/Drive/<sınıf> klasörüne iner. Yönetim paneli '
-                  'açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır.',
-                  style: TextStyle(fontSize: 12),
+                  tr('Dosya, seçilen sınıflardaki bilgisayarlarda LabKilit/Drive/<sınıf> klasörüne iner. Yönetim paneli '
+                      'açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır.'),
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
               const SizedBox(height: 16),
               if (busy) ...[
                 LinearProgressIndicator(value: _progress),
                 const SizedBox(height: 8),
-                Text('Yükleniyor… %${((_progress ?? 0) * 100).round()}', textAlign: TextAlign.center),
+                Text(tr('Yükleniyor… %{yuzde}', {'yuzde': ((_progress ?? 0) * 100).round()}), textAlign: TextAlign.center),
               ] else
                 FilledButton.icon(
                   onPressed: _file == null ? null : _send,
                   icon: const Icon(Icons.send),
-                  label: const Text('Gönder'),
+                  label: Text(tr('Gönder')),
                 ),
             ]),
     );

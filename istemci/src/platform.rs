@@ -29,14 +29,14 @@ pub fn is_wayland() -> bool {
 
 /// Wayland oturumunda gösterilen açıklama.
 #[cfg(all(unix, not(target_os = "macos")))]
-pub const WAYLAND_DESKTOP_MSG: &str = "Bu bilgisayar Wayland oturumunda çalışıyor; Wayland, programların ekran görüntüsü \
+pub const WAYLAND_DESKTOP_MSG: &str = kilitx_common::tr_noop!("Bu bilgisayar Wayland oturumunda çalışıyor; Wayland, programların ekran görüntüsü \
 almasına izin vermediği için uzak masaüstü çalışmaz. X11'e geçmek için öğrenci bilgisayarında \
 'sudo sh LabKilit-Setup-<sürüm>-amd64.run --x11' çalıştırıp yeniden başlatın \
-(ya da giriş ekranında X11 / Xorg oturumunu seçin).";
+(ya da giriş ekranında X11 / Xorg oturumunu seçin).");
 
 /// RGBA piksellerini en fazla `max_width` genişliğe küçültüp JPEG olarak kodlar.
 pub fn encode_jpeg(width: u32, height: u32, rgba: Vec<u8>, max_width: u32, quality: u8) -> Result<Vec<u8>, String> {
-    let img = image::RgbaImage::from_raw(width, height, rgba).ok_or("Beklenmeyen ekran görüntüsü boyutu.")?;
+    let img = image::RgbaImage::from_raw(width, height, rgba).ok_or(kilitx_common::tr!("Beklenmeyen ekran görüntüsü boyutu."))?;
     let img = if max_width > 0 && width > max_width {
         let h = ((height as u64 * max_width as u64) / width as u64).max(1) as u32;
         image::imageops::thumbnail(&img, max_width, h)
@@ -47,7 +47,7 @@ pub fn encode_jpeg(width: u32, height: u32, rgba: Vec<u8>, max_width: u32, quali
     let mut out = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality.clamp(20, 95))
         .encode_image(&rgb)
-        .map_err(|e| format!("JPEG hatası: {e}"))?;
+        .map_err(|e| kilitx_common::tr!("JPEG hatası: {hata}", hata = e))?;
     Ok(out)
 }
 
@@ -59,8 +59,8 @@ fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
         encoder.set_compression(png::Compression::Fast);
-        let mut writer = encoder.write_header().map_err(|e| format!("PNG hatası: {e}"))?;
-        writer.write_image_data(rgba).map_err(|e| format!("PNG hatası: {e}"))?;
+        let mut writer = encoder.write_header().map_err(|e| kilitx_common::tr!("PNG hatası: {hata}", hata = e))?;
+        writer.write_image_data(rgba).map_err(|e| kilitx_common::tr!("PNG hatası: {hata}", hata = e))?;
     }
     Ok(out)
 }
@@ -76,13 +76,13 @@ pub fn capture_screen_png() -> Result<(u32, u32, Vec<u8>), String> {
 pub fn capture_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
     use screenshots::Screen;
 
-    let mut screens = Screen::all().map_err(|e| format!("Ekranlar listelenemedi: {e}"))?;
+    let mut screens = Screen::all().map_err(|e| kilitx_common::tr!("Ekranlar listelenemedi: {hata}", hata = e))?;
     let i = screens.iter().position(|s| s.display_info.is_primary).unwrap_or(0);
     if i >= screens.len() {
-        return Err("Ekran bulunamadı.".into());
+        return Err(kilitx_common::tr!("Ekran bulunamadı.").into());
     }
     let screen = screens.swap_remove(i);
-    let image = screen.capture().map_err(|e| format!("Ekran görüntüsü yakalanamadı: {e}"))?;
+    let image = screen.capture().map_err(|e| kilitx_common::tr!("Ekran görüntüsü yakalanamadı: {hata}", hata = e))?;
     let (width, height) = (image.width(), image.height());
     Ok((width, height, image.into_raw()))
 }
@@ -94,25 +94,25 @@ pub fn capture_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
     use x11rb::protocol::xproto::{ConnectionExt, ImageFormat, ImageOrder};
 
     if is_wayland() {
-        return Err(WAYLAND_DESKTOP_MSG.into());
+        return Err(kilitx_common::i18n::t(WAYLAND_DESKTOP_MSG).into());
     }
     let (conn, screen_num) =
-        x11rb::connect(None).map_err(|e| format!("X11 ekranına bağlanılamadı (DISPLAY ayarlı mı?): {e}"))?;
+        x11rb::connect(None).map_err(|e| kilitx_common::tr!("X11 ekranına bağlanılamadı (DISPLAY ayarlı mı?): {hata}", hata = e))?;
     let setup = conn.setup();
-    let screen = setup.roots.get(screen_num).ok_or("X11 ekranı bulunamadı.")?;
+    let screen = setup.roots.get(screen_num).ok_or(kilitx_common::tr!("X11 ekranı bulunamadı."))?;
     let (w, h) = (screen.width_in_pixels, screen.height_in_pixels);
     let reply = conn
         .get_image(ImageFormat::Z_PIXMAP, screen.root, 0, 0, w, h, !0)
-        .map_err(|e| format!("Ekran görüntüsü istenemedi: {e}"))?
+        .map_err(|e| kilitx_common::tr!("Ekran görüntüsü istenemedi: {hata}", hata = e))?
         .reply()
-        .map_err(|e| format!("Ekran görüntüsü alınamadı: {e}"))?;
+        .map_err(|e| kilitx_common::tr!("Ekran görüntüsü alınamadı: {hata}", hata = e))?;
     if reply.depth != 24 && reply.depth != 32 {
-        return Err(format!("Desteklenmeyen renk derinliği: {} bit", reply.depth));
+        return Err(kilitx_common::tr!("Desteklenmeyen renk derinliği: {n} bit", n = reply.depth));
     }
     let (wu, hu) = (w as usize, h as usize);
     let stride = reply.data.len() / hu.max(1);
     if stride < wu * 4 {
-        return Err("Beklenmeyen ekran görüntüsü biçimi.".into());
+        return Err(kilitx_common::tr!("Beklenmeyen ekran görüntüsü biçimi.").into());
     }
     let lsb = setup.image_byte_order == ImageOrder::LSB_FIRST;
     let mut rgba = Vec::with_capacity(wu * hu * 4);
@@ -131,7 +131,7 @@ pub fn capture_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
 
 #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
 pub fn capture_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
-    Err("Bu işletim sisteminde uzak masaüstü desteklenmiyor.".into())
+    Err(kilitx_common::tr!("Bu işletim sisteminde uzak masaüstü desteklenmiyor.").into())
 }
 
 #[cfg(windows)]
@@ -175,9 +175,9 @@ pub fn power(a: PowerAction) {
 /// 1 dakika sonra kapanma (kullanıcıya sistem uyarısı gösterilir).
 pub fn scheduled_shutdown() {
     #[cfg(windows)]
-    hidden("shutdown", &["/s", "/t", "60", "/c", "KilitX: Bilgisayar 1 dakika içinde kapanacak."]);
+    hidden("shutdown", &["/s", "/t", "60", "/c", kilitx_common::tr!("KilitX: Bilgisayar 1 dakika içinde kapanacak.")]);
     #[cfg(not(windows))]
-    hidden("shutdown", &["-h", "+1", "KilitX: Bilgisayar 1 dakika içinde kapanacak."]);
+    hidden("shutdown", &["-h", "+1", kilitx_common::tr!("KilitX: Bilgisayar 1 dakika içinde kapanacak.")]);
 }
 
 /// Öğretmenin gönderdiği programı / web adresini açar.
@@ -287,7 +287,7 @@ pub fn install_autostart() {
                 "/f",
             ])
             .status();
-        println!("Otomatik başlatma eklendi: {:?}", status.map(|s| s.success()));
+        println!("{}", kilitx_common::tr!("Otomatik başlatma eklendi: {sonuc}", sonuc = format!("{:?}", status.map(|s| s.success()))));
     }
     #[cfg(not(windows))]
     {
@@ -299,8 +299,8 @@ pub fn install_autostart() {
             exe.display()
         );
         match std::fs::write(&file, text) {
-            Ok(_) => println!("Otomatik başlatma eklendi: {}", file.display()),
-            Err(e) => println!("Eklenemedi: {e}"),
+            Ok(_) => println!("{}", kilitx_common::tr!("Otomatik başlatma eklendi: {sonuc}", sonuc = file.display())),
+            Err(e) => println!("{}", kilitx_common::tr!("Eklenemedi: {hata}", hata = e)),
         }
     }
 }
@@ -317,7 +317,7 @@ pub fn uninstall_autostart() {
     {
         let _ = std::fs::remove_file(dirs_autostart().join("lab-kilit.desktop"));
     }
-    println!("Otomatik başlatma kaldırıldı.");
+    println!("{}", kilitx_common::tr!("Otomatik başlatma kaldırıldı."));
 }
 
 #[cfg(not(windows))]

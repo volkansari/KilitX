@@ -125,16 +125,18 @@ mod client {
             ureq::Error::Status(code, resp) => {
                 let body = resp.into_string().unwrap_or_default();
                 if body.contains("invalid_grant") {
-                    return "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş); sınıf hesabını panelden yeniden bağlayın."
-                        .into();
+                    return crate::tr!(
+                        "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş); sınıf hesabını panelden yeniden bağlayın."
+                    )
+                    .into();
                 }
                 let msg = serde_json::from_str::<Value>(&body)
                     .ok()
                     .and_then(|v| v["error"]["message"].as_str().or_else(|| v["error_description"].as_str()).map(str::to_string))
                     .unwrap_or_else(|| body.chars().take(200).collect());
-                format!("Google hatası ({code}): {msg}")
+                crate::tr!("Google hatası ({kod}): {mesaj}", kod = code, mesaj = msg)
             }
-            ureq::Error::Transport(t) => format!("İnternet bağlantı hatası: {t}"),
+            ureq::Error::Transport(t) => crate::tr!("İnternet bağlantı hatası: {hata}", hata = t),
         }
     }
 
@@ -180,7 +182,7 @@ mod client {
                 .map_err(api_err)?
                 .into_json()
                 .map_err(|e| e.to_string())?;
-            let t = v["access_token"].as_str().ok_or("Google erişim anahtarı vermedi.")?.to_string();
+            let t = v["access_token"].as_str().ok_or(crate::tr!("Google erişim anahtarı vermedi."))?.to_string();
             let secs = v["expires_in"].as_u64().unwrap_or(3600).saturating_sub(120);
             self.access = Some((t.clone(), Instant::now() + Duration::from_secs(secs)));
             Ok(t)
@@ -205,7 +207,7 @@ mod client {
         pub fn folder_name(&mut self, id: &str) -> Result<String, String> {
             let v = self.get(&format!("{FILES_URL}/{}", enc(id)), &[("fields", "id,name,mimeType"), ("supportsAllDrives", "true")])?;
             if v["mimeType"].as_str() != Some(FOLDER_MIME) {
-                return Err("Bu bağlantı bir klasör değil.".into());
+                return Err(crate::tr!("Bu bağlantı bir klasör değil.").into());
             }
             Ok(v["name"].as_str().unwrap_or_default().to_string())
         }

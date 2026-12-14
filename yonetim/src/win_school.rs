@@ -1,5 +1,6 @@
 use eframe::egui::{self, Align, Color32, Layout, RichText};
 use kilitx_common::models::{default_lessons, generate_lessons, Lesson, SchoolInfo};
+use kilitx_common::tr;
 use kilitx_common::util::hm;
 
 use crate::state::{lock, SharedRef};
@@ -51,8 +52,8 @@ impl SchoolWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, "Okul Bilgileri", &mut open, [640.0, 600.0]).show(ctx, |ui| {
-            tab_bar(ui, &mut self.tab, &["🏫 Okul Bilgileri", "🔔 Ders Saatleri"]);
+        dialog(ctx, tr!("Okul Bilgileri"), &mut open, [640.0, 600.0]).show(ctx, |ui| {
+            tab_bar(ui, &mut self.tab, &[tr!("🏫 Okul Bilgileri"), tr!("🔔 Ders Saatleri")]);
             if self.tab == 0 {
                 self.school_tab(ui);
             } else {
@@ -62,10 +63,10 @@ impl SchoolWin {
             status_line(ui, &self.msg);
             ui.separator();
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.button("💾 Kaydet").clicked() {
+                if ui.button(tr!("💾 Kaydet")).clicked() {
                     self.save(sh);
                 }
-                if ui.button("Temizle").clicked() {
+                if ui.button(tr!("Temizle")).clicked() {
                     if self.tab == 0 {
                         self.school = SchoolInfo::default();
                     } else {
@@ -80,12 +81,12 @@ impl SchoolWin {
     fn school_tab(&mut self, ui: &mut egui::Ui) {
         egui::Grid::new("school").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
             let fields: [(&str, &mut String); 6] = [
-                ("Okul Adı:", &mut self.school.name),
-                ("İl:", &mut self.school.il),
-                ("İlçe:", &mut self.school.ilce),
-                ("Adres:", &mut self.school.adres),
-                ("Telefon:", &mut self.school.telefon),
-                ("Faks:", &mut self.school.faks),
+                (tr!("Okul Adı:"), &mut self.school.name),
+                (tr!("İl:"), &mut self.school.il),
+                (tr!("İlçe:"), &mut self.school.ilce),
+                (tr!("Adres:"), &mut self.school.adres),
+                (tr!("Telefon:"), &mut self.school.telefon),
+                (tr!("Faks:"), &mut self.school.faks),
             ];
             for (label, value) in fields {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(label));
@@ -94,27 +95,27 @@ impl SchoolWin {
             }
         });
         ui.add_space(6.0);
-        ui.weak("Okul adı ve il/ilçe bilgisi öğrenci bilgisayarlarının kilit ekranında gösterilir.");
+        ui.weak(tr!("Okul adı ve il/ilçe bilgisi öğrenci bilgisayarlarının kilit ekranında gösterilir."));
     }
 
     fn lessons_tab(&mut self, ui: &mut egui::Ui) {
-        section(ui, "Otomatik oluştur", |ui| {
+        section(ui, tr!("Otomatik oluştur"), |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.label("İlk ders:");
+                ui.label(tr!("İlk ders:"));
                 time_edit(ui, &mut self.gen_start);
-                ui.label("Ders süresi:");
-                ui.add(egui::DragValue::new(&mut self.gen_len).range(10..=120).suffix(" dk"));
-                ui.label("Teneffüs:");
-                ui.add(egui::DragValue::new(&mut self.gen_break).range(0..=60).suffix(" dk"));
-                ui.label("Ders sayısı:");
+                ui.label(tr!("Ders süresi:"));
+                ui.add(egui::DragValue::new(&mut self.gen_len).range(10..=120).suffix(tr!(" dk")));
+                ui.label(tr!("Teneffüs:"));
+                ui.add(egui::DragValue::new(&mut self.gen_break).range(0..=60).suffix(tr!(" dk")));
+                ui.label(tr!("Ders sayısı:"));
                 ui.add(egui::DragValue::new(&mut self.gen_count).range(1..=14));
             });
             ui.horizontal_wrapped(|ui| {
-                ui.label("Öğle arası:");
-                ui.add(egui::DragValue::new(&mut self.gen_lunch_after).range(0..=14).suffix(". dersten sonra"));
-                ui.add(egui::DragValue::new(&mut self.gen_lunch_len).range(0..=120).suffix(" dk"));
-                ui.weak("(0 = yok)");
-                if ui.button("Oluştur").clicked() {
+                ui.label(tr!("Öğle arası:"));
+                ui.add(egui::DragValue::new(&mut self.gen_lunch_after).range(0..=14).suffix(tr!(". dersten sonra")));
+                ui.add(egui::DragValue::new(&mut self.gen_lunch_len).range(0..=120).suffix(tr!(" dk")));
+                ui.weak(tr!("(0 = yok)"));
+                if ui.button(tr!("Oluştur")).clicked() {
                     self.lessons = generate_lessons(
                         self.gen_start,
                         self.gen_len,
@@ -124,7 +125,7 @@ impl SchoolWin {
                         self.gen_lunch_len,
                     );
                 }
-                if ui.button("Varsayılan").clicked() {
+                if ui.button(tr!("Varsayılan")).clicked() {
                     self.lessons = default_lessons();
                 }
             });
@@ -133,18 +134,18 @@ impl SchoolWin {
         let mut remove = None;
         egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
             egui::Grid::new("lessons").striped(true).num_columns(5).spacing([16.0, 6.0]).show(ui, |ui| {
-                for h in ["Ders", "Başlangıç", "Bitiş", "Süre", ""] {
+                for h in [tr!("Ders"), tr!("Başlangıç"), tr!("Bitiş"), tr!("Süre"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
                 for (i, l) in self.lessons.iter_mut().enumerate() {
-                    ui.label(format!("{}. Ders", i + 1));
+                    ui.label(tr!("{n}. Ders", n = i + 1));
                     time_edit(ui, &mut l.start_min);
                     time_edit(ui, &mut l.end_min);
                     if l.end_min > l.start_min {
-                        ui.label(format!("{} dk", l.end_min - l.start_min));
+                        ui.label(tr!("{n} dk", n = l.end_min - l.start_min));
                     } else {
-                        ui.colored_label(Color32::RED, "Hatalı");
+                        ui.colored_label(Color32::RED, tr!("Hatalı"));
                     }
                     if ui.small_button("✖").clicked() {
                         remove = Some(i);
@@ -156,18 +157,18 @@ impl SchoolWin {
         if let Some(i) = remove {
             self.lessons.remove(i);
         }
-        if ui.button("➕ Ders Ekle").clicked() {
+        if ui.button(tr!("➕ Ders Ekle")).clicked() {
             let start = self.lessons.last().map(|l| l.end_min + 10).unwrap_or(8 * 60 + 30).min(23 * 60);
             self.lessons.push(Lesson::new(start, (start + 40).min(24 * 60 - 1)));
         }
         if let (Some(f), Some(l)) = (self.lessons.first(), self.lessons.last()) {
-            ui.weak(format!("Okul günü: {} - {}", hm(f.start_min), hm(l.end_min)));
+            ui.weak(tr!("Okul günü: {baslangic} - {bitis}", baslangic = hm(f.start_min), bitis = hm(l.end_min)));
         }
     }
 
     fn save(&mut self, sh: &SharedRef) {
         if self.lessons.iter().any(|l| l.end_min <= l.start_min) {
-            self.msg = Some((false, "Bitiş saati başlangıçtan önce olan dersler var.".into()));
+            self.msg = Some((false, tr!("Bitiş saati başlangıçtan önce olan dersler var.").into()));
             return;
         }
         self.lessons.sort_by_key(|l| l.start_min);
@@ -176,7 +177,7 @@ impl SchoolWin {
         s.data.lessons = self.lessons.clone();
         s.save();
         s.push_bundles();
-        s.log("Okul bilgileri güncellendi");
-        self.msg = Some((true, "Kaydedildi ve bilgisayarlara gönderildi.".into()));
+        s.log(tr!("Okul bilgileri güncellendi"));
+        self.msg = Some((true, tr!("Kaydedildi ve bilgisayarlara gönderildi.").into()));
     }
 }

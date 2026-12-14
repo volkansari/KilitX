@@ -62,7 +62,7 @@ pub type FetchFn = Arc<dyn Fn(&str, &str) -> Option<PathBuf> + Send + Sync>;
 
 /// Yönetimden bir dosyayı çeker ve `dest` yoluna yazar (önce .part, sonra üzerine yazarak yeniden adlandırır).
 pub fn fetch_file(addr: &str, default_port: u16, secret: &str, folder: &str, name: &str, dest: &Path) -> Result<u64, String> {
-    let mut stream = connect(addr, default_port, Duration::from_secs(5)).map_err(|e| format!("Bağlanılamadı ({addr}): {e}"))?;
+    let mut stream = connect(addr, default_port, Duration::from_secs(5)).map_err(|e| crate::tr!("Bağlanılamadı ({adres}): {hata}", adres = addr, hata = e))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
     let req = FetchRequest { secret: secret.into(), fetch_folder: folder.into(), fetch_name: name.into() };
     write_frame(&mut stream, &req).map_err(|e| e.to_string())?;
@@ -71,7 +71,7 @@ pub fn fetch_file(addr: &str, default_port: u16, secret: &str, folder: &str, nam
         FetchReply::Err(e) => return Err(e),
     };
     if size > MAX_FILE_SIZE {
-        return Err("Dosya çok büyük".into());
+        return Err(crate::tr!("Dosya çok büyük").into());
     }
     if let Some(dir) = dest.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -84,7 +84,7 @@ pub fn fetch_file(addr: &str, default_port: u16, secret: &str, folder: &str, nam
     drop(w);
     if !ok {
         let _ = fs::remove_file(&part);
-        return Err("Transfer yarıda kesildi".into());
+        return Err(crate::tr!("Transfer yarıda kesildi").into());
     }
     fs::rename(&part, dest).map_err(|e| e.to_string())?;
     Ok(size)
@@ -99,23 +99,23 @@ pub fn send_file(
     path: &Path,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    let meta = fs::metadata(path).map_err(|e| format!("Dosya okunamadı: {e}"))?;
+    let meta = fs::metadata(path).map_err(|e| crate::tr!("Dosya okunamadı: {hata}", hata = e))?;
     if !meta.is_file() {
-        return Err("Yalnızca dosya gönderilebilir (klasör değil).".into());
+        return Err(crate::tr!("Yalnızca dosya gönderilebilir (klasör değil).").into());
     }
     let size = meta.len();
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "dosya".into());
-    let mut stream = connect(addr, default_port, Duration::from_secs(5)).map_err(|e| format!("Bağlanılamadı ({addr}): {e}"))?;
+    let mut stream = connect(addr, default_port, Duration::from_secs(5)).map_err(|e| crate::tr!("Bağlanılamadı ({adres}): {hata}", adres = addr, hata = e))?;
     let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
     let header = FileHeader { secret: secret.into(), sender: sender.into(), file_name, size };
     write_frame(&mut stream, &header).map_err(|e| e.to_string())?;
     match read_frame::<_, FileReply>(&mut stream).map_err(|e| e.to_string())? {
         FileReply::Accept => {}
-        FileReply::Reject(r) => return Err(format!("Alıcı reddetti: {r}")),
-        FileReply::Done => return Err("Beklenmeyen yanıt".into()),
+        FileReply::Reject(r) => return Err(crate::tr!("Alıcı reddetti: {neden}", neden = r)),
+        FileReply::Done => return Err(crate::tr!("Beklenmeyen yanıt").into()),
     }
     let mut f = File::open(path).map_err(|e| e.to_string())?;
     let mut buf = vec![0u8; 64 * 1024];
@@ -124,10 +124,10 @@ pub fn send_file(
     while sent < size {
         let n = f.read(&mut buf).map_err(|e| e.to_string())?;
         if n == 0 {
-            return Err("Dosya gönderim sırasında kısaldı".into());
+            return Err(crate::tr!("Dosya gönderim sırasında kısaldı").into());
         }
         let n = n.min((size - sent) as usize);
-        stream.write_all(&buf[..n]).map_err(|e| format!("Gönderim hatası: {e}"))?;
+        stream.write_all(&buf[..n]).map_err(|e| crate::tr!("Gönderim hatası: {hata}", hata = e))?;
         sent += n as u64;
         progress(sent, size);
     }
@@ -135,7 +135,7 @@ pub fn send_file(
     match read_frame::<_, FileReply>(&mut stream).map_err(|e| e.to_string())? {
         FileReply::Done => Ok(()),
         FileReply::Reject(r) => Err(r),
-        FileReply::Accept => Err("Beklenmeyen yanıt".into()),
+        FileReply::Accept => Err(crate::tr!("Beklenmeyen yanıt").into()),
     }
 }
 
@@ -236,7 +236,7 @@ fn serve_one(mut stream: TcpStream, secret: &SecretFn, fetch: Option<&FetchFn>, 
     write_frame(&mut stream, &FetchReply::Ok { size }).map_err(|e| e.to_string())?;
     let sent = io::copy(&mut (&mut f).take(size), &mut stream).map_err(|e| e.to_string())?;
     if sent != size {
-        return Err("Dosya gönderim sırasında kısaldı".into());
+        return Err(crate::tr!("Dosya gönderim sırasında kısaldı").into());
     }
     stream.flush().map_err(|e| e.to_string())
 }
@@ -268,7 +268,7 @@ fn receive_one(mut stream: TcpStream, secret: &SecretFn, dir: &Path, header: Fil
     drop(w);
     if !ok {
         let _ = fs::remove_file(&part_path);
-        return Err("Transfer yarıda kesildi".into());
+        return Err(crate::tr!("Transfer yarıda kesildi").into());
     }
     fs::rename(&part_path, &final_path).map_err(|e| e.to_string())?;
     let _ = write_frame(&mut stream, &FileReply::Done);

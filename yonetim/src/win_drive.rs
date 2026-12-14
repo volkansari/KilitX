@@ -1,6 +1,7 @@
 //! Google Drive ortak paylaşım penceresi.
 
 use eframe::egui::{self, Color32, RichText};
+use kilitx_common::tr;
 use kilitx_common::util::{data_dir, open_path};
 
 use crate::drive::{self, DriveApi, DriveFolder, ALL_FOLDER_NAME, ROOT_FOLDER_NAME};
@@ -46,13 +47,13 @@ impl DriveWin {
             ctx.request_repaint_after(std::time::Duration::from_millis(400));
         }
         let mut open = self.open;
-        dialog(ctx, "Google Drive Paylaşımı", &mut open, [720.0, 680.0]).show(ctx, |ui| {
+        dialog(ctx, tr!("Google Drive Paylaşımı"), &mut open, [720.0, 680.0]).show(ctx, |ui| {
             egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
-                ui.weak(
+                ui.weak(tr!(
                     "Öğretmenler Drive'daki sınıf klasörlerine dosya yükler; yönetim bilgisayarı bu dosyaları indirip \
                      öğrenci bilgisayarlarına gönderir. Öğrenci bilgisayarlarında dosyalar LabKilit\\Drive\\<klasör> \
-                     altında eşitlenir. Google hesabına yalnızca bu bilgisayar bağlanır.",
-                );
+                     altında eşitlenir. Google hesabına yalnızca bu bilgisayar bağlanır."
+                ));
                 ui.add_space(4.0);
                 self.account_section(ui, sh, &cfg, &status);
                 if cfg.connected() {
@@ -76,60 +77,60 @@ impl DriveWin {
     }
 
     fn account_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig, status: &drive::DriveStatus) {
-        section(ui, "1. Google hesabı", |ui| {
+        section(ui, tr!("1. Google hesabı"), |ui| {
             if cfg.connected() {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("✔ Bağlı:").color(Color32::from_rgb(30, 130, 60)).strong());
+                    ui.label(RichText::new(tr!("✔ Bağlı:")).color(Color32::from_rgb(30, 130, 60)).strong());
                     ui.label(format!("{} {}", cfg.email, if cfg.account_name.is_empty() { String::new() } else { format!("({})", cfg.account_name) }));
-                    if ui.button("Bağlantıyı kes").clicked() {
+                    if ui.button(tr!("Bağlantıyı kes")).clicked() {
                         drive::disconnect(sh);
-                        self.msg = Some((true, "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.".into()));
+                        self.msg = Some((true, tr!("Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.").into()));
                     }
                 });
                 return;
             }
-            egui::CollapsingHeader::new("Google Cloud kurulumu (bir kez yapılır)").default_open(cfg.client_id.is_empty()).show(ui, |ui| {
-                ui.label(
+            egui::CollapsingHeader::new(tr!("Google Cloud kurulumu (bir kez yapılır)")).default_open(cfg.client_id.is_empty()).show(ui, |ui| {
+                ui.label(tr!(
                     "1) console.cloud.google.com adresinde bir proje oluşturun.\n\
                      2) \"API'ler ve Hizmetler → Kitaplık\" bölümünden Google Drive API'yi etkinleştirin.\n\
                      3) \"OAuth izin ekranı\"nı yapılandırın (Dahili ya da Harici). Harici seçtiyseniz yayın durumunu\n   \
                      \"Üretimde\" yapın; \"Test\" durumunda Google bağlantıyı 7 günde bir düşürür.\n\
                      4) \"Kimlik bilgileri → OAuth istemci kimliği → Masaüstü uygulaması\" oluşturun.\n\
-                     5) İstemci kimliğini ve gizli anahtarını aşağıya yapıştırın.",
-                );
-                if ui.link("Google Cloud Console'u aç").clicked() {
+                     5) İstemci kimliğini ve gizli anahtarını aşağıya yapıştırın."
+                ));
+                if ui.link(tr!("Google Cloud Console'u aç")).clicked() {
                     drive::open_url("https://console.cloud.google.com/apis/credentials");
                 }
             });
             egui::Grid::new("drive_auth").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                ui.label("İstemci kimliği (Client ID):");
+                ui.label(tr!("İstemci kimliği (Client ID):"));
                 ui.add(egui::TextEdit::singleline(&mut self.client_id).desired_width(420.0).hint_text("…apps.googleusercontent.com"));
                 ui.end_row();
-                ui.label("Gizli anahtar (Client secret):");
+                ui.label(tr!("Gizli anahtar (Client secret):"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.client_secret).password(!self.show_secret).desired_width(340.0));
-                    ui.checkbox(&mut self.show_secret, "Göster");
+                    ui.checkbox(&mut self.show_secret, tr!("Göster"));
                 });
                 ui.end_row();
-                ui.label("Google hesabı (e-posta):");
-                ui.add(egui::TextEdit::singleline(&mut self.email).desired_width(420.0).hint_text("ornek@okul.k12.tr"));
+                ui.label(tr!("Google hesabı (e-posta):"));
+                ui.add(egui::TextEdit::singleline(&mut self.email).desired_width(420.0).hint_text(tr!("ornek@okul.k12.tr")));
                 ui.end_row();
             });
             ui.add_space(4.0);
             let ready = !self.client_id.trim().is_empty() && !self.client_secret.trim().is_empty() && self.email.contains('@');
             ui.horizontal(|ui| {
-                if ui.add_enabled(ready && status.busy.is_none(), egui::Button::new("🔗 Google ile bağlan")).clicked() {
+                if ui.add_enabled(ready && status.busy.is_none(), egui::Button::new(tr!("🔗 Google ile bağlan"))).clicked() {
                     self.connect(sh);
                 }
-                ui.weak("Tarayıcıda Google girişi açılır; bu hesapla giriş yapıp izin verin.");
+                ui.weak(tr!("Tarayıcıda Google girişi açılır; bu hesapla giriş yapıp izin verin."));
             });
             if let Some(url) = &status.auth_url {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Tarayıcı açılmadıysa:");
-                    if ui.link("giriş sayfasını aç").clicked() {
+                    ui.label(tr!("Tarayıcı açılmadıysa:"));
+                    if ui.link(tr!("giriş sayfasını aç")).clicked() {
                         drive::open_url(url);
                     }
-                    if ui.small_button("📋 Adresi kopyala").clicked() {
+                    if ui.small_button(tr!("📋 Adresi kopyala")).clicked() {
                         ui.ctx().copy_text(url.clone());
                     }
                 });
@@ -146,7 +147,7 @@ impl DriveWin {
             s.data.drive.email = email.clone();
             s.save();
         }
-        drive::run_job(sh, "Google girişi bekleniyor (tarayıcıyı kontrol edin)…", move |sh| {
+        drive::run_job(sh, tr!("Google girişi bekleniyor (tarayıcıyı kontrol edin)…"), move |sh| {
             let (refresh, got_email, name) = drive::authorize(sh, &id, &secret, &email, drive::SCOPE)?;
             {
                 let mut s = lock(sh);
@@ -157,40 +158,42 @@ impl DriveWin {
                 s.save();
             }
             let m = drive::setup_folders(sh)?;
-            Ok(format!("{got_email} hesabına bağlanıldı. {m}"))
+            Ok(tr!("{eposta} hesabına bağlanıldı. {mesaj}", eposta = got_email, mesaj = m))
         });
     }
 
     fn folders_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig, groups: &[String]) {
-        section(ui, "2. Paylaşım klasörleri", |ui| {
-            ui.weak(format!(
-                "Drive'da \"{ROOT_FOLDER_NAME}\" klasörü altında \"{ALL_FOLDER_NAME}\" ve her grup için bir klasör oluşturulur. \
-                 \"{ALL_FOLDER_NAME}\" tüm bilgisayarlara, grup klasörleri yalnızca o gruptaki bilgisayarlara gider."
+        section(ui, tr!("2. Paylaşım klasörleri"), |ui| {
+            ui.weak(tr!(
+                "Drive'da \"{kok}\" klasörü altında \"{hepsi}\" ve her grup için bir klasör oluşturulur. \
+                 \"{hepsi}\" tüm bilgisayarlara, grup klasörleri yalnızca o gruptaki bilgisayarlara gider.",
+                kok = ROOT_FOLDER_NAME,
+                hepsi = ALL_FOLDER_NAME
             ));
             ui.horizontal(|ui| {
-                if ui.button("📁 Klasörleri oluştur / güncelle").on_hover_text("Yeni eklenen gruplar için de klasör açar").clicked() {
-                    drive::run_job(sh, "Drive klasörleri hazırlanıyor…", drive::setup_folders);
+                if ui.button(tr!("📁 Klasörleri oluştur / güncelle")).on_hover_text(tr!("Yeni eklenen gruplar için de klasör açar")).clicked() {
+                    drive::run_job(sh, tr!("Drive klasörleri hazırlanıyor…"), drive::setup_folders);
                 }
-                if !cfg.root_id.is_empty() && ui.button("🌐 Ana klasörü Drive'da aç").clicked() {
+                if !cfg.root_id.is_empty() && ui.button(tr!("🌐 Ana klasörü Drive'da aç")).clicked() {
                     drive::open_url(&drive::folder_url(&cfg.root_id));
                 }
             });
             ui.add_space(4.0);
             let mut remove = None;
             egui::Grid::new("drive_folders").striped(true).num_columns(4).min_col_width(80.0).show(ui, |ui| {
-                for h in ["Klasör", "Gönderildiği yer", "Dosya", ""] {
+                for h in [tr!("Klasör"), tr!("Gönderildiği yer"), tr!("Dosya"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
                 for f in &cfg.folders {
                     ui.label(&f.name);
-                    ui.label(if f.groups.is_empty() { "Tüm bilgisayarlar".to_string() } else { f.groups.join(", ") });
+                    ui.label(if f.groups.is_empty() { tr!("Tüm bilgisayarlar").to_string() } else { f.groups.join(", ") });
                     ui.label(f.files.len().to_string());
                     ui.horizontal(|ui| {
-                        if ui.small_button("🌐 Aç").clicked() {
+                        if ui.small_button(tr!("🌐 Aç")).clicked() {
                             drive::open_url(&drive::folder_url(&f.id));
                         }
-                        if ui.small_button("✖ Kaldır").on_hover_text("Eşitlemeden çıkarır; Drive'daki klasör silinmez").clicked() {
+                        if ui.small_button(tr!("✖ Kaldır")).on_hover_text(tr!("Eşitlemeden çıkarır; Drive'daki klasör silinmez")).clicked() {
                             remove = Some(f.id.clone());
                         }
                     });
@@ -204,7 +207,7 @@ impl DriveWin {
                 if kept.is_empty() {
                     continue;
                 }
-                egui::CollapsingHeader::new(format!("🗄 {}: yalnızca sunucuda {} dosya", f.name, kept.len()))
+                egui::CollapsingHeader::new(tr!("🗄 {klasor}: yalnızca sunucuda {n} dosya", klasor = f.name, n = kept.len()))
                     .id_salt(("drive_kept", &f.id))
                     .show(ui, |ui| {
                         for e in kept {
@@ -212,8 +215,8 @@ impl DriveWin {
                                 ui.label(&e.name);
                                 ui.weak(kilitx_common::util::human_size(e.size));
                                 if ui
-                                    .small_button("🗑 Kaldır")
-                                    .on_hover_text("Sunucudan ve öğrenci bilgisayarlarından kaldırır (Drive'da zaten yok)")
+                                    .small_button(tr!("🗑 Kaldır"))
+                                    .on_hover_text(tr!("Sunucudan ve öğrenci bilgisayarlarından kaldırır (Drive'da zaten yok)"))
                                     .clicked()
                                 {
                                     remove_copy = Some((f.id.clone(), e.name.clone()));
@@ -224,7 +227,7 @@ impl DriveWin {
             }
             if let Some((folder, name)) = remove_copy {
                 if drive::remove_server_copy(sh, &folder, &name) {
-                    self.msg = Some((true, format!("\"{name}\" kaldırıldı.")));
+                    self.msg = Some((true, tr!("\"{ad}\" kaldırıldı.", ad = name)));
                 }
             }
             if let Some(id) = remove {
@@ -233,30 +236,30 @@ impl DriveWin {
                 s.save();
                 s.push_bundles();
                 let _ = std::fs::remove_dir_all(drive::cache_dir(&id));
-                self.msg = Some((true, "Klasör eşitlemeden çıkarıldı.".into()));
+                self.msg = Some((true, tr!("Klasör eşitlemeden çıkarıldı.").into()));
             }
             ui.add_space(6.0);
-            ui.label("Var olan bir Drive klasörünü ekle:");
+            ui.label(tr!("Var olan bir Drive klasörünü ekle:"));
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.folder_link).hint_text("Drive klasör bağlantısı veya kimliği").desired_width(300.0));
+                ui.add(egui::TextEdit::singleline(&mut self.folder_link).hint_text(tr!("Drive klasör bağlantısı veya kimliği")).desired_width(300.0));
                 egui::ComboBox::from_id_salt("drive_folder_group")
-                    .selected_text(if self.folder_group.is_empty() { "Tüm bilgisayarlar" } else { self.folder_group.as_str() })
+                    .selected_text(if self.folder_group.is_empty() { tr!("Tüm bilgisayarlar") } else { self.folder_group.as_str() })
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.folder_group, String::new(), "Tüm bilgisayarlar");
+                        ui.selectable_value(&mut self.folder_group, String::new(), tr!("Tüm bilgisayarlar"));
                         for g in groups {
                             ui.selectable_value(&mut self.folder_group, g.clone(), g);
                         }
                     });
-                if ui.button("➕ Ekle").clicked() {
+                if ui.button(tr!("➕ Ekle")).clicked() {
                     match drive::parse_folder_id(&self.folder_link) {
-                        None => self.msg = Some((false, "Geçerli bir Drive klasör bağlantısı girin.".into())),
+                        None => self.msg = Some((false, tr!("Geçerli bir Drive klasör bağlantısı girin.").into())),
                         Some(id) if cfg.folders.iter().any(|f| f.id == id) => {
-                            self.msg = Some((false, "Bu klasör zaten ekli.".into()))
+                            self.msg = Some((false, tr!("Bu klasör zaten ekli.").into()))
                         }
                         Some(id) => {
                             let group = self.folder_group.clone();
                             self.folder_link.clear();
-                            drive::run_job(sh, "Klasör ekleniyor…", move |sh| {
+                            drive::run_job(sh, tr!("Klasör ekleniyor…"), move |sh| {
                                 let cfg = lock(sh).data.drive.clone();
                                 let name = DriveApi::new(&cfg).folder_name(&id)?;
                                 let mut s = lock(sh);
@@ -268,42 +271,43 @@ impl DriveWin {
                                 });
                                 s.save();
                                 s.drive_status.sync_now = true;
-                                Ok(format!("\"{name}\" klasörü eşitlemeye eklendi."))
+                                Ok(tr!("\"{ad}\" klasörü eşitlemeye eklendi.", ad = name))
                             });
                         }
                     }
                 }
             });
-            ui.weak("Not: Alt klasörler eşitlenmez; dosyaları doğrudan sınıf klasörüne yükleyin. Google Dokümanlar/E-Tablolar/Slaytlar Office biçiminde (docx, xlsx, pptx) gönderilir.");
+            ui.weak(tr!("Not: Alt klasörler eşitlenmez; dosyaları doğrudan sınıf klasörüne yükleyin. Google Dokümanlar/E-Tablolar/Slaytlar Office biçiminde (docx, xlsx, pptx) gönderilir."));
         });
     }
 
     fn teachers_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig) {
-        section(ui, "3. Öğretmenler (dosya yükleme yetkisi)", |ui| {
-            ui.weak(format!(
-                "Eklenen öğretmenlere \"{ROOT_FOLDER_NAME}\" klasöründe düzenleyici yetkisi verilir ve Google e-posta gönderir. \
-                 Öğretmen klasörü Drive'da \"Benimle paylaşılanlar\" altında görür."
+        section(ui, tr!("3. Öğretmenler (dosya yükleme yetkisi)"), |ui| {
+            ui.weak(tr!(
+                "Eklenen öğretmenlere \"{kok}\" klasöründe düzenleyici yetkisi verilir ve Google e-posta gönderir. \
+                 Öğretmen klasörü Drive'da \"Benimle paylaşılanlar\" altında görür.",
+                kok = ROOT_FOLDER_NAME
             ));
             ui.horizontal(|ui| {
-                let r = ui.add(egui::TextEdit::singleline(&mut self.new_teacher).hint_text("ogretmen@okul.k12.tr").desired_width(280.0));
+                let r = ui.add(egui::TextEdit::singleline(&mut self.new_teacher).hint_text(tr!("ogretmen@okul.k12.tr")).desired_width(280.0));
                 let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if ui.button("➕ Yetki ver").clicked() || enter {
+                if ui.button(tr!("➕ Yetki ver")).clicked() || enter {
                     let email = self.new_teacher.trim().to_lowercase();
                     if !email.contains('@') || email.contains(' ') {
-                        self.msg = Some((false, "Geçerli bir e-posta adresi girin.".into()));
+                        self.msg = Some((false, tr!("Geçerli bir e-posta adresi girin.").into()));
                     } else if cfg.teachers.iter().any(|t| t.eq_ignore_ascii_case(&email)) {
-                        self.msg = Some((false, "Bu öğretmen zaten ekli.".into()));
+                        self.msg = Some((false, tr!("Bu öğretmen zaten ekli.").into()));
                     } else if cfg.root_id.is_empty() {
-                        self.msg = Some((false, "Önce \"Klasörleri oluştur\" düğmesine basın.".into()));
+                        self.msg = Some((false, tr!("Önce \"Klasörleri oluştur\" düğmesine basın.").into()));
                     } else {
                         self.new_teacher.clear();
-                        drive::run_job(sh, "Yetki veriliyor…", move |sh| {
+                        drive::run_job(sh, tr!("Yetki veriliyor…"), move |sh| {
                             let cfg = lock(sh).data.drive.clone();
                             DriveApi::new(&cfg).share(&cfg.root_id, &email)?;
                             let mut s = lock(sh);
                             s.data.drive.teachers.push(email.clone());
                             s.save();
-                            Ok(format!("{email} artık paylaşım klasörüne dosya yükleyebilir."))
+                            Ok(tr!("{eposta} artık paylaşım klasörüne dosya yükleyebilir.", eposta = email))
                         });
                     }
                 }
@@ -311,14 +315,14 @@ impl DriveWin {
             let mut remove = None;
             for t in &cfg.teachers {
                 ui.horizontal(|ui| {
-                    if ui.small_button("✖ Yetkiyi kaldır").clicked() {
+                    if ui.small_button(tr!("✖ Yetkiyi kaldır")).clicked() {
                         remove = Some(t.clone());
                     }
                     ui.label(t);
                 });
             }
             if let Some(email) = remove {
-                drive::run_job(sh, "Yetki kaldırılıyor…", move |sh| {
+                drive::run_job(sh, tr!("Yetki kaldırılıyor…"), move |sh| {
                     let cfg = lock(sh).data.drive.clone();
                     if !cfg.root_id.is_empty() {
                         DriveApi::new(&cfg).unshare(&cfg.root_id, &email)?;
@@ -326,21 +330,21 @@ impl DriveWin {
                     let mut s = lock(sh);
                     s.data.drive.teachers.retain(|t| !t.eq_ignore_ascii_case(&email));
                     s.save();
-                    Ok(format!("{email} yetkisi kaldırıldı."))
+                    Ok(tr!("{eposta} yetkisi kaldırıldı.", eposta = email))
                 });
             }
         });
     }
 
     fn sync_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig, status: &drive::DriveStatus) {
-        section(ui, "4. Eşitleme", |ui| {
+        section(ui, tr!("4. Eşitleme"), |ui| {
             let mut enabled = cfg.enabled;
             let mut poll = cfg.poll_secs.max(15);
             ui.horizontal(|ui| {
-                ui.checkbox(&mut enabled, "Eşitleme açık");
-                ui.label("   Drive'ı");
-                ui.add(egui::DragValue::new(&mut poll).range(15..=3600).suffix(" sn"));
-                ui.label("de bir kontrol et");
+                ui.checkbox(&mut enabled, tr!("Eşitleme açık"));
+                ui.label(tr!("   Drive'ı"));
+                ui.add(egui::DragValue::new(&mut poll).range(15..=3600).suffix(tr!(" sn")));
+                ui.label(tr!("de bir kontrol et"));
             });
             if enabled != cfg.enabled || poll != cfg.poll_secs {
                 let mut s = lock(sh);
@@ -352,59 +356,59 @@ impl DriveWin {
                 }
             }
             if !enabled {
-                ui.colored_label(Color32::from_rgb(190, 110, 20), "Eşitleme kapalıyken öğrenci bilgisayarlarındaki Drive dosyaları kaldırılır.");
+                ui.colored_label(Color32::from_rgb(190, 110, 20), tr!("Eşitleme kapalıyken öğrenci bilgisayarlarındaki Drive dosyaları kaldırılır."));
             }
             let mut del = cfg.delete_after_download;
-            if ui.checkbox(&mut del, "Dosya sunucuya indirilince Drive'dan sil").changed() {
+            if ui.checkbox(&mut del, tr!("Dosya sunucuya indirilince Drive'dan sil")).changed() {
                 let mut s = lock(sh);
                 s.data.drive.delete_after_download = del;
                 s.save();
                 if del {
                     s.drive_status.sync_now = true;
                 }
-                self.msg = Some((true, if del { "Açıldı: indirilen dosyalar Drive'dan silinecek." } else { "Kapatıldı: dosyalar Drive'da kalacak." }.into()));
+                self.msg = Some((true, if del { tr!("Açıldı: indirilen dosyalar Drive'dan silinecek.") } else { tr!("Kapatıldı: dosyalar Drive'da kalacak.") }.into()));
             }
             if del {
-                ui.weak(
+                ui.weak(tr!(
                     "Dosyalar Drive'da çöp kutusuna taşınır (30 gün içinde geri alınabilir). Dosya bir öğretmene aitse \
                      çöpe atılamaz; sınıf klasöründen çıkarılır. Sunucudaki kopya öğrencilere gitmeye devam eder; \
                      kaldırmak için yukarıdaki \"yalnızca sunucuda\" listesini kullanın. Açıldığında klasörlerde \
-                     zaten bulunan dosyalar da silinir.",
-                );
+                     zaten bulunan dosyalar da silinir."
+                ));
             }
             ui.horizontal(|ui| {
-                if ui.add_enabled(enabled, egui::Button::new("🔄 Şimdi eşitle")).clicked() {
+                if ui.add_enabled(enabled, egui::Button::new(tr!("🔄 Şimdi eşitle"))).clicked() {
                     lock(sh).drive_status.sync_now = true;
-                    self.msg = Some((true, "Eşitleme başlatıldı.".into()));
+                    self.msg = Some((true, tr!("Eşitleme başlatıldı.").into()));
                 }
-                if ui.button("📂 Önbellek klasörü").clicked() {
+                if ui.button(tr!("📂 Önbellek klasörü")).clicked() {
                     open_path(&data_dir().join("drive"));
                 }
             });
-            ui.label(format!("Son kontrol: {}", status.last_sync.as_deref().unwrap_or("henüz yok")));
+            ui.label(tr!("Son kontrol: {zaman}", zaman = status.last_sync.as_deref().unwrap_or(tr!("henüz yok"))));
             if let Some(e) = &status.sync_error {
-                ui.colored_label(Color32::from_rgb(190, 40, 40), format!("Son eşitlemede hata:\n{e}"));
+                ui.colored_label(Color32::from_rgb(190, 40, 40), tr!("Son eşitlemede hata:\n{hata}", hata = e));
             }
         });
     }
 
     /// Sınıf (grup) Google hesapları: o gruptaki bilgisayarlar Drive klasörünü doğrudan eşitler.
     fn class_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig, groups: &[String]) {
-        section(ui, "5. Sınıf hesapları (sunucusuz doğrudan eşitleme)", |ui| {
-            ui.weak(
+        section(ui, tr!("5. Sınıf hesapları (sunucusuz doğrudan eşitleme)"), |ui| {
+            ui.weak(tr!(
                 "İstenirse her sınıf (grup) kendi Google hesabıyla bağlanır. O gruptaki bilgisayarların KilitX servisi \
                  klasörü yönetim bilgisayarına gerek kalmadan doğrudan Drive'dan eşitler; yönetim kapalıyken de çalışır. \
                  Hesaba yalnızca okuma izni verilir. Yetki öğrenci bilgisayarına şifreli gider ve yalnızca servisin \
-                 okuyabildiği klasörde saklanır. Yönetim üzerinden gelen dosyalar da gelmeye devam eder.",
-            );
+                 okuyabildiği klasörde saklanır. Yönetim üzerinden gelen dosyalar da gelmeye devam eder."
+            ));
             if cfg.client_id.trim().is_empty() || cfg.client_secret.trim().is_empty() {
-                ui.colored_label(Color32::from_rgb(190, 110, 20), "Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin.");
+                ui.colored_label(Color32::from_rgb(190, 110, 20), tr!("Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin."));
                 return;
             }
             let mut remove = None;
             if !cfg.class_accounts.is_empty() {
                 egui::Grid::new("drive_class_accounts").striped(true).num_columns(4).min_col_width(80.0).show(ui, |ui| {
-                    for h in ["Grup", "Hesap", "Klasör", ""] {
+                    for h in [tr!("Grup"), tr!("Hesap"), tr!("Klasör"), ""] {
                         ui.label(RichText::new(h).strong());
                     }
                     ui.end_row();
@@ -413,12 +417,12 @@ impl DriveWin {
                         ui.label(&a.email);
                         ui.label(&a.folder_name);
                         ui.horizontal(|ui| {
-                            if ui.small_button("🌐 Aç").clicked() {
+                            if ui.small_button(tr!("🌐 Aç")).clicked() {
                                 drive::open_url(&drive::folder_url(&a.folder_id));
                             }
                             if ui
-                                .small_button("✖ Kaldır")
-                                .on_hover_text("Bilgisayarlardaki servisler hesabı ve doğrudan eşitlenen dosyaları siler")
+                                .small_button(tr!("✖ Kaldır"))
+                                .on_hover_text(tr!("Bilgisayarlardaki servisler hesabı ve doğrudan eşitlenen dosyaları siler"))
                                 .clicked()
                             {
                                 remove = Some(a.group.clone());
@@ -430,48 +434,48 @@ impl DriveWin {
             }
             if let Some(g) = remove {
                 drive::disconnect_class(sh, &g);
-                self.msg = Some((true, format!("{g}: sınıf hesabı kaldırıldı.")));
+                self.msg = Some((true, tr!("{grup}: sınıf hesabı kaldırıldı.", grup = g)));
             }
             ui.add_space(6.0);
             if groups.is_empty() {
-                ui.weak("Sınıf hesabı eklemek için önce Ayarlar → Gruplar bölümünden grup oluşturun.");
+                ui.weak(tr!("Sınıf hesabı eklemek için önce Ayarlar → Gruplar bölümünden grup oluşturun."));
                 return;
             }
             if self.class_group.is_empty() || !groups.contains(&self.class_group) {
                 self.class_group = groups[0].clone();
             }
             egui::Grid::new("drive_class_new").num_columns(2).show(ui, |ui| {
-                ui.label("Grup:");
+                ui.label(tr!("Grup:"));
                 egui::ComboBox::from_id_salt("drive_class_group").selected_text(self.class_group.as_str()).show_ui(ui, |ui| {
                     for g in groups {
                         ui.selectable_value(&mut self.class_group, g.clone(), g);
                     }
                 });
                 ui.end_row();
-                ui.label("Sınıfın Google hesabı:");
-                ui.add(egui::TextEdit::singleline(&mut self.class_email).hint_text("ornek.sinif@gmail.com").desired_width(300.0));
+                ui.label(tr!("Sınıfın Google hesabı:"));
+                ui.add(egui::TextEdit::singleline(&mut self.class_email).hint_text(tr!("ornek.sinif@gmail.com")).desired_width(300.0));
                 ui.end_row();
-                ui.label("Eşitlenecek klasör:");
-                ui.add(egui::TextEdit::singleline(&mut self.class_folder).hint_text("Bu hesaptaki Drive klasör bağlantısı").desired_width(300.0));
+                ui.label(tr!("Eşitlenecek klasör:"));
+                ui.add(egui::TextEdit::singleline(&mut self.class_folder).hint_text(tr!("Bu hesaptaki Drive klasör bağlantısı")).desired_width(300.0));
                 ui.end_row();
             });
             let exists = cfg.class_accounts.iter().any(|a| a.group == self.class_group);
-            let label = if exists { "🔗 Hesabı değiştir (Google ile bağlan)" } else { "🔗 Google ile bağlan" };
+            let label = if exists { tr!("🔗 Hesabı değiştir (Google ile bağlan)") } else { tr!("🔗 Google ile bağlan") };
             if ui.button(label).clicked() {
                 if drive::parse_folder_id(&self.class_folder).is_none() {
-                    self.msg = Some((false, "Geçerli bir Drive klasör bağlantısı girin.".into()));
+                    self.msg = Some((false, tr!("Geçerli bir Drive klasör bağlantısı girin.").into()));
                 } else {
                     let (group, email, folder) = (self.class_group.clone(), self.class_email.trim().to_string(), self.class_folder.clone());
                     self.class_folder.clear();
-                    drive::run_job(sh, "Sınıf hesabı bağlanıyor (tarayıcıda giriş yapın)…", move |sh| {
+                    drive::run_job(sh, tr!("Sınıf hesabı bağlanıyor (tarayıcıda giriş yapın)…"), move |sh| {
                         drive::connect_class(sh, &group, &email, &folder)
                     });
                 }
             }
-            ui.weak(
+            ui.weak(tr!(
                 "Tarayıcıda sınıfın hesabıyla giriş yapıp izin verin. Bu hesabın OAuth izin ekranındaki test kullanıcılarına \
-                 eklenmesi ya da uygulamanın \"Üretimde\" olması gerekir.",
-            );
+                 eklenmesi ya da uygulamanın \"Üretimde\" olması gerekir."
+            ));
         });
     }
 }

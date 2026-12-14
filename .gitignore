@@ -3,3 +3,5 @@ target/
 
 # Firebase CLI önbelleği
 mobil/.firebase/
+
+__pycache__/

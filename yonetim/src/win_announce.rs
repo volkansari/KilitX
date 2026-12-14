@@ -12,6 +12,7 @@ use egui_extras::DatePickerButton;
 use kilitx_common::html::{self, Block, MAX_HTML_BYTES};
 use kilitx_common::html_view::{HtmlView, Theme};
 use kilitx_common::models::{Announcement, ANNOUNCEMENT_SECONDS};
+use kilitx_common::tr;
 
 use crate::html_editor::{open_browser, EditorSession};
 use crate::state::{lock, SharedRef};
@@ -81,7 +82,7 @@ fn paint_preview(ui: &mut egui::Ui, rect: Rect, title: &str, blocks: &[Block], b
     let top_h = rect.height() * 0.085;
     let bot_h = rect.height() * 0.09;
     let fs = (top_h * 0.32).max(7.0);
-    p.text(pos2(rect.left() + 10.0, rect.top() + top_h / 2.0), Align2::LEFT_CENTER, "Okulunuzun adı", FontId::proportional(fs), Color32::WHITE);
+    p.text(pos2(rect.left() + 10.0, rect.top() + top_h / 2.0), Align2::LEFT_CENTER, tr!("Okulunuzun adı"), FontId::proportional(fs), Color32::WHITE);
     p.text(
         pos2(rect.right() - 10.0, rect.top() + top_h / 2.0),
         Align2::RIGHT_CENTER,
@@ -100,7 +101,7 @@ fn paint_preview(ui: &mut egui::Ui, rect: Rect, title: &str, blocks: &[Block], b
     p.text(
         pos2(inner.left(), inner.top() + head / 2.0),
         Align2::LEFT_CENTER,
-        format!("📰  {}", if title.trim().is_empty() { "Duyuru başlığı" } else { title.trim() }),
+        format!("📰  {}", if title.trim().is_empty() { tr!("Duyuru başlığı") } else { title.trim() }),
         FontId::proportional(head),
         bg,
     );
@@ -114,14 +115,14 @@ fn paint_preview(ui: &mut egui::Ui, rect: Rect, title: &str, blocks: &[Block], b
     egui::ScrollArea::vertical().id_salt(("onizleme", rect.width() as i32)).auto_shrink([false, false]).show(&mut child, |ui| {
         ui.set_width(body.width());
         if blocks.is_empty() {
-            ui.label(RichText::new("Duyuru içeriği boş.").italics().color(Color32::GRAY).size(th.base));
+            ui.label(RichText::new(tr!("Duyuru içeriği boş.")).italics().color(Color32::GRAY).size(th.base));
         }
         view.show(ui, blocks, &th);
     });
     let bottom = Rect::from_min_max(pos2(rect.left(), content.bottom()), rect.max);
     let btn = Rect::from_center_size(bottom.center(), vec2((rect.width() * 0.14).max(50.0), bot_h * 0.62));
     p.rect_filled(btn, btn.height() / 2.0, Color32::WHITE);
-    p.text(btn.center(), Align2::CENTER_CENTER, "🔒 Kilidi Aç", FontId::proportional((btn.height() * 0.4).max(6.0)), bg);
+    p.text(btn.center(), Align2::CENTER_CENTER, tr!("🔒 Kilidi Aç"), FontId::proportional((btn.height() * 0.4).max(6.0)), bg);
 }
 
 impl AnnWin {
@@ -138,11 +139,11 @@ impl AnnWin {
         // Görsel editörde kaydedilen içerik
         if let Some(h) = self.editor.as_ref().and_then(|e| e.take_saved()) {
             self.html = h;
-            self.msg = Some((true, "Görsel editördeki içerik alındı. Yayınlamak için “Kaydet”e basın.".into()));
+            self.msg = Some((true, tr!("Görsel editördeki içerik alındı. Yayınlamak için “Kaydet”e basın.").into()));
         }
         let mut open = self.open;
-        let tabs = [if self.editing.is_some() { "✏ Duyuruyu Düzenle" } else { "➕ Duyuru Ekle" }, "📋 Duyurular ve Sıra"];
-        dialog(ctx, "Duyurular", &mut open, [980.0, 720.0]).show(ctx, |ui| {
+        let tabs = [if self.editing.is_some() { tr!("✏ Duyuruyu Düzenle") } else { tr!("➕ Duyuru Ekle") }, tr!("📋 Duyurular ve Sıra")];
+        dialog(ctx, tr!("Duyurular"), &mut open, [980.0, 720.0]).show(ctx, |ui| {
             tab_bar(ui, &mut self.tab, &tabs);
             if self.tab == 0 {
                 self.form(ui, sh);
@@ -157,7 +158,7 @@ impl AnnWin {
                 Color32::from_rgb(r, g, b)
             };
             let mut big = true;
-            egui::Window::new("Kilit ekranında önizleme")
+            egui::Window::new(tr!("Kilit ekranında önizleme"))
                 .open(&mut big)
                 .default_size([1100.0, 690.0])
                 .resizable(true)
@@ -253,7 +254,7 @@ impl AnnWin {
             match EditorSession::start(&self.title, &self.html, ctx.clone()) {
                 Ok(e) => self.editor = Some(e),
                 Err(e) => {
-                    self.msg = Some((false, format!("Editör başlatılamadı: {e}")));
+                    self.msg = Some((false, tr!("Editör başlatılamadı: {hata}", hata = e)));
                     return;
                 }
             }
@@ -262,7 +263,7 @@ impl AnnWin {
             e.set_content(&self.title, &self.html);
             self.editor_sync = (self.title.clone(), self.html.len(), quick_hash(&self.html));
             open_browser(&e.url);
-            self.msg = Some((true, "Görsel editör tarayıcıda açıldı. Orada “Kaydet”e basınca içerik buraya gelir.".into()));
+            self.msg = Some((true, tr!("Görsel editör tarayıcıda açıldı. Orada “Kaydet”e basınca içerik buraya gelir.").into()));
         }
     }
 
@@ -274,62 +275,62 @@ impl AnnWin {
         ui.columns(2, |cols| {
             // Sol: duyuru bilgileri
             let ui = &mut cols[0];
-            section(ui, "Duyuru başlığı (listede ve kartın üstünde görünür):", |ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.title).hint_text("ör: Bilim Fuarı").desired_width(f32::INFINITY));
+            section(ui, tr!("Duyuru başlığı (listede ve kartın üstünde görünür):"), |ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.title).hint_text(tr!("ör: Bilim Fuarı")).desired_width(f32::INFINITY));
             });
-            section(ui, "Yayın tarihleri:", |ui| {
+            section(ui, tr!("Yayın tarihleri:"), |ui| {
                 egui::Grid::new("ann_dates").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                    ui.label("Başlangıç:");
+                    ui.label(tr!("Başlangıç:"));
                     ui.horizontal(|ui| {
                         ui.add(DatePickerButton::new(&mut self.start_date).id_salt("ann_start"));
                         time_edit(ui, &mut self.start_time);
                     });
                     ui.end_row();
-                    ui.label("Bitiş:");
+                    ui.label(tr!("Bitiş:"));
                     ui.add(DatePickerButton::new(&mut self.end_date).id_salt("ann_end"));
                     ui.end_row();
                 });
             });
-            section(ui, "Gösterim süresi:", |ui| {
+            section(ui, tr!("Gösterim süresi:"), |ui| {
                 ui.horizontal(|ui| {
-                    ui.add(egui::DragValue::new(&mut self.seconds).range(3..=600).suffix(" sn"));
-                    ui.weak("Sığmayan uzun içerikte süre, kaydırma bitene kadar uzar.");
+                    ui.add(egui::DragValue::new(&mut self.seconds).range(3..=600).suffix(tr!(" sn")));
+                    ui.weak(tr!("Sığmayan uzun içerikte süre, kaydırma bitene kadar uzar."));
                 });
             });
             let all_groups = lock(sh).all_groups();
-            section(ui, "Sınıflar:", |ui| {
+            section(ui, tr!("Sınıflar:"), |ui| {
                 ui.horizontal(|ui| {
                     let sel: Vec<String> = self.groups.iter().cloned().collect();
                     ui.label(groups_text(&sel));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button("Sınıf seçimi").clicked() {
+                        if ui.button(tr!("Sınıf seçimi")).clicked() {
                             self.show_groups = !self.show_groups;
                         }
                     });
                 });
                 if self.show_groups {
                     group_checkboxes(ui, &all_groups, &mut self.groups);
-                    ui.weak("Hiçbiri seçilmezse duyuru tüm sınıflarda yayınlanır.");
+                    ui.weak(tr!("Hiçbiri seçilmezse duyuru tüm sınıflarda yayınlanır."));
                 }
             });
 
             // Sağ: içerik ve önizleme
             let ui = &mut cols[1];
-            ui.label(RichText::new("Duyuru içeriği").color(Color32::from_gray(40)));
+            ui.label(RichText::new(tr!("Duyuru içeriği")).color(Color32::from_gray(40)));
             ui.horizontal_wrapped(|ui| {
-                let edit = egui::Button::new(RichText::new("✏ Görsel Editörde Düzenle").strong().color(Color32::WHITE)).fill(Color32::from_rgb(30, 110, 190));
-                if ui.add(edit).on_hover_text("Tarayıcıda biçimli duyuru editörünü açar (başlık, renk, tablo, görsel…).").clicked() {
+                let edit = egui::Button::new(RichText::new(tr!("✏ Görsel Editörde Düzenle")).strong().color(Color32::WHITE)).fill(Color32::from_rgb(30, 110, 190));
+                if ui.add(edit).on_hover_text(tr!("Tarayıcıda biçimli duyuru editörünü açar (başlık, renk, tablo, görsel…).")).clicked() {
                     self.open_editor(ui.ctx());
                 }
-                ui.toggle_value(&mut self.show_source, "</> HTML kaynağı");
-                if ui.button("🔍 Büyük önizleme").clicked() {
+                ui.toggle_value(&mut self.show_source, tr!("</> HTML kaynağı"));
+                if ui.button(tr!("🔍 Büyük önizleme")).clicked() {
                     self.big_preview = true;
                 }
             });
             if let Some(e) = &self.editor {
                 ui.horizontal(|ui| {
-                    ui.weak("Editör açık:");
-                    if ui.link(&e.url).on_hover_text("Tarayıcıda yeniden aç").clicked() {
+                    ui.weak(tr!("Editör açık:"));
+                    if ui.link(&e.url).on_hover_text(tr!("Tarayıcıda yeniden aç")).clicked() {
                         open_browser(&e.url);
                     }
                 });
@@ -348,27 +349,27 @@ impl AnnWin {
                 }
             }
             ui.add_space(4.0);
-            ui.label(RichText::new("Öğrenci bilgisayarındaki görünüm:").color(Color32::from_gray(40)));
+            ui.label(RichText::new(tr!("Öğrenci bilgisayarındaki görünüm:")).color(Color32::from_gray(40)));
             let w = ui.available_width();
             let (rect, _) = ui.allocate_exact_size(vec2(w, w / 1.6), egui::Sense::hover());
             self.refresh_parsed();
             let blocks = self.parsed.1.clone();
             paint_preview(ui, rect, &self.title, &blocks, bg, &mut self.view);
             let size = self.html.len();
-            ui.weak(format!(
-                "İçerik boyutu: {} / {} MB (görseller dahil)",
-                if size < 1024 * 1024 { format!("{} KB", size / 1024) } else { format!("{:.1} MB", size as f64 / 1048576.0) },
-                MAX_HTML_BYTES / (1024 * 1024)
+            ui.weak(tr!(
+                "İçerik boyutu: {boyut} / {sinir} MB (görseller dahil)",
+                boyut = if size < 1024 * 1024 { format!("{} KB", size / 1024) } else { format!("{:.1} MB", size as f64 / 1048576.0) },
+                sinir = MAX_HTML_BYTES / (1024 * 1024)
             ));
         });
         ui.separator();
         status_line(ui, &self.msg);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let label = if self.editing.is_some() { "💾 Değişiklikleri Kaydet" } else { "➕ Duyuruyu Yayınla" };
+            let label = if self.editing.is_some() { tr!("💾 Değişiklikleri Kaydet") } else { tr!("➕ Duyuruyu Yayınla") };
             if ui.button(RichText::new(label).strong().color(Color32::from_rgb(20, 120, 50))).clicked() {
                 self.msg = Some(self.save(sh));
             }
-            if ui.button("Temizle / Vazgeç").clicked() {
+            if ui.button(tr!("Temizle / Vazgeç")).clicked() {
                 self.clear_form();
                 self.msg = None;
             }
@@ -377,18 +378,18 @@ impl AnnWin {
 
     fn save(&mut self, sh: &SharedRef) -> (bool, String) {
         if self.title.trim().is_empty() {
-            return (false, "Duyuru başlığını yazın.".into());
+            return (false, tr!("Duyuru başlığını yazın.").into());
         }
         if self.end_date < self.start_date {
-            return (false, "Bitiş tarihi başlangıçtan önce olamaz.".into());
+            return (false, tr!("Bitiş tarihi başlangıçtan önce olamaz.").into());
         }
         let clean = html::sanitize(&self.html);
         if clean.len() > MAX_HTML_BYTES {
-            return (false, format!("İçerik çok büyük (en fazla {} MB). Görselleri küçültün ya da azaltın.", MAX_HTML_BYTES / (1024 * 1024)));
+            return (false, tr!("İçerik çok büyük (en fazla {sinir} MB). Görselleri küçültün ya da azaltın.", sinir = MAX_HTML_BYTES / (1024 * 1024)));
         }
         let text = html::to_text(&clean);
         if text.trim().is_empty() && !clean.contains("<img") {
-            return (false, "Duyuru içeriği boş. “Görsel Editörde Düzenle” ile içerik ekleyin.".into());
+            return (false, tr!("Duyuru içeriği boş. “Görsel Editörde Düzenle” ile içerik ekleyin.").into());
         }
         let start = self
             .start_date
@@ -414,32 +415,41 @@ impl AnnWin {
             html: clean,
             seconds,
         };
-        let verb = match s.data.announcements.iter_mut().find(|x| x.id == id) {
+        let updated = match s.data.announcements.iter_mut().find(|x| x.id == id) {
             Some(x) => {
                 *x = a;
-                "güncellendi"
+                true
             }
             None => {
                 s.data.announcements.push(a);
-                "eklendi"
+                false
             }
         };
         s.save();
         s.push_bundles();
-        s.log(format!("📰 Duyuru {verb}: {title}"));
+        if updated {
+            s.log(tr!("📰 Duyuru güncellendi: {baslik}", baslik = title));
+        } else {
+            s.log(tr!("📰 Duyuru eklendi: {baslik}", baslik = title));
+        }
         drop(s);
         self.clear_form();
-        (true, format!("Duyuru {verb} ve bilgisayarlara gönderildi."))
+        let msg = if updated {
+            tr!("Duyuru güncellendi ve bilgisayarlara gönderildi.")
+        } else {
+            tr!("Duyuru eklendi ve bilgisayarlara gönderildi.")
+        };
+        (true, msg.into())
     }
 
     fn list_tab(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         let list = lock(sh).data.announcements.clone();
         if list.is_empty() {
             ui.add_space(20.0);
-            ui.vertical_centered(|ui| ui.label("Henüz duyuru yok."));
+            ui.vertical_centered(|ui| ui.label(tr!("Henüz duyuru yok.")));
             return;
         }
-        ui.weak("Kilit ekranında duyurular bu sırayla, her biri kendi süresince gösterilir; medya (resim / video) varsa her medyadan sonra tüm duyurular döner.");
+        ui.weak(tr!("Kilit ekranında duyurular bu sırayla, her biri kendi süresince gösterilir; medya (resim / video) varsa her medyadan sonra tüm duyurular döner."));
         ui.add_space(4.0);
         let now = Local::now().naive_local();
         let mut delete = None;
@@ -448,37 +458,37 @@ impl AnnWin {
         let mut clean = false;
         egui::ScrollArea::vertical().max_height(560.0).show(ui, |ui| {
             egui::Grid::new("annlist").striped(true).num_columns(8).spacing([12.0, 6.0]).show(ui, |ui| {
-                for h in ["Sıra", "Başlık", "Başlangıç", "Bitiş", "Sınıflar", "Süre", "Durum", ""] {
+                for h in [tr!("Sıra"), tr!("Başlık"), tr!("Başlangıç"), tr!("Bitiş"), tr!("Sınıflar"), tr!("Süre"), tr!("Durum"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
                 for (i, a) in list.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(i > 0, egui::Button::new("⬆").small()).on_hover_text("Yukarı taşı").clicked() {
+                        if ui.add_enabled(i > 0, egui::Button::new("⬆").small()).on_hover_text(tr!("Yukarı taşı")).clicked() {
                             swap = Some((i, i - 1));
                         }
-                        if ui.add_enabled(i + 1 < list.len(), egui::Button::new("⬇").small()).on_hover_text("Aşağı taşı").clicked() {
+                        if ui.add_enabled(i + 1 < list.len(), egui::Button::new("⬇").small()).on_hover_text(tr!("Aşağı taşı")).clicked() {
                             swap = Some((i, i + 1));
                         }
                     });
-                    let kind = if a.html.is_empty() { "" } else { " (biçimli)" };
-                    ui.label(format!("{}{kind}", a.title)).on_hover_text(kilitx_common::html::to_text(&a.content_html()));
+                    let name = if a.html.is_empty() { a.title.clone() } else { tr!("{baslik} (biçimli)", baslik = a.title) };
+                    ui.label(name).on_hover_text(kilitx_common::html::to_text(&a.content_html()));
                     ui.label(a.start.format("%d.%m.%Y %H:%M").to_string());
                     ui.label(a.end.format("%d.%m.%Y").to_string());
                     ui.label(groups_text(&a.groups));
-                    ui.label(format!("{} sn", a.display_seconds()));
+                    ui.label(tr!("{n} sn", n = a.display_seconds()));
                     if a.is_active(now) {
-                        ui.colored_label(Color32::from_rgb(30, 140, 60), "Yayında");
+                        ui.colored_label(Color32::from_rgb(30, 140, 60), tr!("Yayında"));
                     } else if a.is_expired(now) {
-                        ui.colored_label(Color32::GRAY, "Süresi doldu");
+                        ui.colored_label(Color32::GRAY, tr!("Süresi doldu"));
                     } else {
-                        ui.colored_label(Color32::from_rgb(200, 130, 0), "Bekliyor");
+                        ui.colored_label(Color32::from_rgb(200, 130, 0), tr!("Bekliyor"));
                     }
                     ui.horizontal(|ui| {
-                        if ui.small_button("✏ Düzenle").clicked() {
+                        if ui.small_button(tr!("✏ Düzenle")).clicked() {
                             edit = Some(a.clone());
                         }
-                        if ui.small_button("🗑 Sil").clicked() {
+                        if ui.small_button(tr!("🗑 Sil")).clicked() {
                             delete = Some(a.id);
                         }
                     });
@@ -487,7 +497,7 @@ impl AnnWin {
             });
         });
         ui.separator();
-        if ui.button("Süresi dolanları temizle").clicked() {
+        if ui.button(tr!("Süresi dolanları temizle")).clicked() {
             clean = true;
         }
         if let Some(a) = edit {

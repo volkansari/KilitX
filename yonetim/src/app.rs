@@ -5,7 +5,7 @@ use eframe::egui::{self, vec2, Align, Align2, Color32, CornerRadius, FontId, Lay
 use kilitx_common::models::PowerAction;
 use kilitx_common::protocol::ToClient;
 use kilitx_common::util::{incoming_dir, open_path};
-use kilitx_common::{SERVER_FILE_PORT, SERVER_PORT, VERSION};
+use kilitx_common::{tr, SERVER_FILE_PORT, SERVER_PORT, VERSION};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, tool_button, Target};
@@ -151,67 +151,67 @@ impl App {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
-                    if tool_button(ui, "🔑", "Anahtarlar", Color32::from_rgb(214, 160, 20)).clicked() {
+                    if tool_button(ui, "🔑", tr!("Anahtarlar"), Color32::from_rgb(214, 160, 20)).clicked() {
                         self.keys.open_win();
                     }
                     ui.separator();
-                    if tool_button(ui, "🏫", "Okul Bilgileri", Color32::from_rgb(170, 70, 50)).clicked() {
+                    if tool_button(ui, "🏫", tr!("Okul Bilgileri"), Color32::from_rgb(170, 70, 50)).clicked() {
                         self.school.open_win(&self.sh);
                     }
-                    if tool_button(ui, "📰", "Duyurular", Color32::from_rgb(110, 110, 120)).clicked() {
+                    if tool_button(ui, "📰", tr!("Duyurular"), Color32::from_rgb(110, 110, 120)).clicked() {
                         self.ann.open_win();
                     }
-                    if tool_button(ui, "🔔", "Bildirimler", Color32::from_rgb(60, 110, 190)).clicked() {
+                    if tool_button(ui, "🔔", tr!("Bildirimler"), Color32::from_rgb(60, 110, 190)).clicked() {
                         self.notif.open_win();
                     }
-                    if tool_button(ui, "🖼", "Medya", Color32::from_rgb(150, 70, 160)).clicked() {
+                    if tool_button(ui, "🖼", tr!("Medya"), Color32::from_rgb(150, 70, 160)).clicked() {
                         self.media.open_win();
                     }
                     ui.separator();
-                    if tool_button(ui, "⚙", "Ayarlar", Color32::from_rgb(120, 125, 135)).clicked() {
+                    if tool_button(ui, "⚙", tr!("Ayarlar"), Color32::from_rgb(120, 125, 135)).clicked() {
                         self.settings.open_win(&self.sh);
                     }
-                    if tool_button(ui, "📦", "Kurulum", Color32::from_rgb(150, 100, 40)).clicked() {
+                    if tool_button(ui, "📦", tr!("Kurulum"), Color32::from_rgb(150, 100, 40)).clicked() {
                         self.setup.open_win(&self.sh);
                     }
-                    if tool_button(ui, "⬆", "Güncelle", Color32::from_rgb(40, 130, 90)).clicked() {
+                    if tool_button(ui, "⬆", tr!("Güncelle"), Color32::from_rgb(40, 130, 90)).clicked() {
                         self.client_update.open = true;
                     }
                     ui.separator();
-                    if tool_button(ui, "🔒", "Hepsini Kilitle", Color32::from_rgb(200, 55, 55)).clicked() {
+                    if tool_button(ui, "🔒", tr!("Hepsini Kilitle"), Color32::from_rgb(200, 55, 55)).clicked() {
                         let n = {
                             let s = lock(&self.sh);
                             let ids: Vec<String> = s.clients.values().filter(|c| c.online).map(|c| c.id.clone()).collect();
                             s.send_to(&ids, ToClient::Lock)
                         };
-                        self.toast(format!("{n} bilgisayar kilitleniyor"));
+                        self.toast(tr!("{n} bilgisayar kilitleniyor", n = n));
                     }
-                    if tool_button(ui, "⏰", "Hepsini Uyandır", Color32::from_rgb(230, 140, 20))
-                        .on_hover_text("Kapalı bilgisayarları Wake on LAN / WLAN ile açar")
+                    if tool_button(ui, "⏰", tr!("Hepsini Uyandır"), Color32::from_rgb(230, 140, 20))
+                        .on_hover_text(tr!("Kapalı bilgisayarları Wake on LAN / WLAN ile açar"))
                         .clicked()
                     {
                         let text = {
                             let mut s = lock(&self.sh);
                             let ids: Vec<String> = s.clients.values().filter(|c| !c.online).map(|c| c.id.clone()).collect();
                             if ids.is_empty() {
-                                "Tüm bilgisayarlar zaten açık".to_string()
+                                tr!("Tüm bilgisayarlar zaten açık").to_string()
                             } else {
                                 s.wake(&ids).text()
                             }
                         };
                         self.toast(text);
                     }
-                    if tool_button(ui, "🖥", "Kontrol", Color32::from_rgb(30, 120, 200)).clicked() {
+                    if tool_button(ui, "🖥", tr!("Kontrol"), Color32::from_rgb(30, 120, 200)).clicked() {
                         self.control.open = true;
                     }
-                    if tool_button(ui, "📁", "Transfer", Color32::from_rgb(90, 140, 200)).clicked() {
+                    if tool_button(ui, "📁", tr!("Transfer"), Color32::from_rgb(90, 140, 200)).clicked() {
                         self.transfer.open = true;
                     }
                     if tool_button(ui, "☁", "Drive", Color32::from_rgb(40, 150, 90)).clicked() {
                         self.drive.open_win(&self.sh);
                     }
                     ui.separator();
-                    if tool_button(ui, "❓", "Hakkında", Color32::from_rgb(30, 140, 230)).clicked() {
+                    if tool_button(ui, "❓", tr!("Hakkında"), Color32::from_rgb(30, 140, 230)).clicked() {
                         self.about = true;
                     }
                 });
@@ -239,20 +239,20 @@ impl App {
                     None => {
                         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
                         ui.painter().circle_filled(r.center(), 5.0, Color32::from_rgb(30, 160, 70));
-                        ui.label(format!("Sunucu: {}:{SERVER_PORT}", self.local_ip));
+                        ui.label(tr!("Sunucu: {adres}", adres = format!("{}:{SERVER_PORT}", self.local_ip)));
                     }
                 }
                 ui.separator();
-                ui.label(format!("{online}/{total} çevrimiçi"));
+                ui.label(tr!("{online}/{total} çevrimiçi", online = online, total = total));
                 self.update.status_link(ui);
                 ui.separator();
-                if recv > 0 && ui.link(format!("📥 {recv} gelen dosya")).clicked() {
+                if recv > 0 && ui.link(tr!("📥 {n} gelen dosya", n = recv)).clicked() {
                     self.transfer.open = true;
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let text = self.group_filter.clone().unwrap_or_else(|| "Tüm gruplar.".into());
+                    let text = self.group_filter.clone().unwrap_or_else(|| tr!("Tüm gruplar.").into());
                     egui::ComboBox::from_id_salt("group_filter").width(200.0).selected_text(text).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.group_filter, None, "Tüm gruplar.");
+                        ui.selectable_value(&mut self.group_filter, None, tr!("Tüm gruplar."));
                         for g in &groups {
                             ui.selectable_value(&mut self.group_filter, Some(g.clone()), g);
                         }
@@ -312,57 +312,57 @@ impl App {
             .show(ctx, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     let online = cards.iter().filter(|c| c.online).count();
-                    ui.heading(format!("Bilgisayarlar  ({online} çevrimiçi / {})", cards.len()));
+                    ui.heading(tr!("Bilgisayarlar  ({online} çevrimiçi / {toplam})", online = online, toplam = cards.len()));
                     ui.add_space(16.0);
-                    if ui.button("☑ Tümünü Seç").clicked() {
+                    if ui.button(tr!("☑ Tümünü Seç")).clicked() {
                         for c in &cards {
                             self.selected.insert(c.id.clone());
                         }
                     }
-                    if ui.button("☐ Seçimi Temizle").clicked() {
+                    if ui.button(tr!("☐ Seçimi Temizle")).clicked() {
                         self.selected.clear();
                     }
                     ui.separator();
                     let has = !sel.is_empty();
                     ui.add_enabled_ui(has, |ui| {
-                        if ui.button("🔒 Kilitle").clicked() {
+                        if ui.button(tr!("🔒 Kilitle")).clicked() {
                             actions.push(Action::Lock(sel.clone()));
                         }
-                        if ui.button("🔓 Kilidi Aç").clicked() {
+                        if ui.button(tr!("🔓 Kilidi Aç")).clicked() {
                             actions.push(Action::Unlock(sel.clone()));
                         }
-                        if ui.button("✉ Mesaj").clicked() {
+                        if ui.button(tr!("✉ Mesaj")).clicked() {
                             actions.push(Action::Message(sel.clone()));
                         }
-                        if ui.button("📁 Dosya Gönder").clicked() {
+                        if ui.button(tr!("📁 Dosya Gönder")).clicked() {
                             actions.push(Action::SendFile(sel.clone()));
                         }
-                        if ui.button("🏷 Grup Ata").clicked() {
+                        if ui.button(tr!("🏷 Grup Ata")).clicked() {
                             actions.push(Action::Group(sel.clone()));
                         }
-                        if ui.button("🔄 Yeniden Başlat").clicked() {
+                        if ui.button(tr!("🔄 Yeniden Başlat")).clicked() {
                             actions.push(Action::Power(PowerAction::Restart, sel.clone()));
                         }
-                        if ui.button("🔌 Kapat").clicked() {
+                        if ui.button(tr!("🔌 Kapat")).clicked() {
                             actions.push(Action::Power(PowerAction::Shutdown, sel.clone()));
                         }
-                        if ui.button("⏰ Uyandır").on_hover_text("Kapalı bilgisayarları Wake on LAN / WLAN ile açar").clicked() {
+                        if ui.button(tr!("⏰ Uyandır")).on_hover_text(tr!("Kapalı bilgisayarları Wake on LAN / WLAN ile açar")).clicked() {
                             actions.push(Action::Wake(sel.clone()));
                         }
                         if ui
-                            .button(RichText::new("🗑 Programı Kaldır").color(Color32::from_rgb(180, 30, 30)))
-                            .on_hover_text("KilitX'i seçilen bilgisayarlardan kaldırır")
+                            .button(RichText::new(tr!("🗑 Programı Kaldır")).color(Color32::from_rgb(180, 30, 30)))
+                            .on_hover_text(tr!("KilitX'i seçilen bilgisayarlardan kaldırır"))
                             .clicked()
                         {
                             actions.push(Action::Uninstall(sel.clone()));
                         }
                     });
                     if !has {
-                        ui.weak("(işlem için bilgisayar kartlarına tıklayarak seçin; çift tıklama: uzak masaüstü)");
+                        ui.weak(tr!("(işlem için bilgisayar kartlarına tıklayarak seçin; çift tıklama: uzak masaüstü)"));
                     }
                     ui.separator();
                     let mut thumbs = show_thumbs;
-                    if ui.checkbox(&mut thumbs, "🖼 Ekran önizlemesi").on_hover_text("Bilgisayar kartlarında ekranlar birkaç saniyede bir yenilenir").changed() {
+                    if ui.checkbox(&mut thumbs, tr!("🖼 Ekran önizlemesi")).on_hover_text(tr!("Bilgisayar kartlarında ekranlar birkaç saniyede bir yenilenir")).changed() {
                         let mut s = lock(&self.sh);
                         s.data.hide_thumbs = !thumbs;
                         s.save();
@@ -374,11 +374,11 @@ impl App {
                     ui.add_space(80.0);
                     ui.vertical_centered(|ui| {
                         ui.label(RichText::new("🖥").size(64.0).color(Color32::from_gray(170)));
-                        ui.label(RichText::new("Henüz bağlı bilgisayar yok").size(20.0));
-                        ui.label(format!(
+                        ui.label(RichText::new(tr!("Henüz bağlı bilgisayar yok")).size(20.0));
+                        ui.label(tr!(
                             "Öğrenci bilgisayarlarında lab-istemci programını çalıştırın. İstemciler bu bilgisayarı\n\
-                             ağda otomatik bulur; bulamazsa:  lab-istemci --sunucu {}",
-                            self.local_ip
+                             ağda otomatik bulur; bulamazsa:  lab-istemci --sunucu {ip}",
+                            ip = self.local_ip
                         ));
                     });
                     return;
@@ -400,41 +400,41 @@ impl App {
                             let targets = if selected && !sel.is_empty() { sel.clone() } else { vec![c.id.clone()] };
                             resp.context_menu(|ui| {
                                 ui.label(RichText::new(if targets.len() > 1 {
-                                    format!("{} bilgisayar", targets.len())
+                                    tr!("{n} bilgisayar", n = targets.len())
                                 } else {
                                     c.hostname.clone()
                                 }).strong());
                                 ui.separator();
-                                if targets.len() == 1 && c.online && ui.button("🖥 Uzak Masaüstü").clicked() {
+                                if targets.len() == 1 && c.online && ui.button(tr!("🖥 Uzak Masaüstü")).clicked() {
                                     actions.push(Action::Desktop(c.id.clone()));
                                     ui.close_menu();
                                 }
-                                if ui.button("🔒 Kilitle").clicked() {
+                                if ui.button(tr!("🔒 Kilitle")).clicked() {
                                     actions.push(Action::Lock(targets.clone()));
                                     ui.close_menu();
                                 }
-                                if ui.button("🔓 Kilidi Aç").clicked() {
+                                if ui.button(tr!("🔓 Kilidi Aç")).clicked() {
                                     actions.push(Action::Unlock(targets.clone()));
                                     ui.close_menu();
                                 }
-                                if ui.button("✉ Mesaj Gönder…").clicked() {
+                                if ui.button(tr!("✉ Mesaj Gönder…")).clicked() {
                                     actions.push(Action::Message(targets.clone()));
                                     ui.close_menu();
                                 }
-                                if ui.button("📁 Dosya Gönder…").clicked() {
+                                if ui.button(tr!("📁 Dosya Gönder…")).clicked() {
                                     actions.push(Action::SendFile(targets.clone()));
                                     ui.close_menu();
                                 }
-                                if ui.button("🏷 Grup Ata…").clicked() {
+                                if ui.button(tr!("🏷 Grup Ata…")).clicked() {
                                     actions.push(Action::Group(targets.clone()));
                                     ui.close_menu();
                                 }
-                                if targets.len() == 1 && ui.button("✏ Adını Değiştir…").clicked() {
+                                if targets.len() == 1 && ui.button(tr!("✏ Adını Değiştir…")).clicked() {
                                     actions.push(Action::Rename(c.id.clone()));
                                     ui.close_menu();
                                 }
                                 ui.separator();
-                                if ui.button("⏰ Uyandır (Wake on LAN)").clicked() {
+                                if ui.button(tr!("⏰ Uyandır (Wake on LAN)")).clicked() {
                                     actions.push(Action::Wake(targets.clone()));
                                     ui.close_menu();
                                 }
@@ -446,7 +446,7 @@ impl App {
                                 }
                                 if !c.online {
                                     ui.separator();
-                                    if ui.button("🗑 Listeden Kaldır").clicked() {
+                                    if ui.button(tr!("🗑 Listeden Kaldır")).clicked() {
                                         actions.push(Action::Remove(c.id.clone()));
                                         ui.close_menu();
                                     }
@@ -471,14 +471,14 @@ impl App {
             }
             Action::Lock(ids) => {
                 let n = lock(&self.sh).send_to(&ids, ToClient::Lock);
-                self.toast(format!("🔒 {n} bilgisayara kilitleme komutu gönderildi"));
+                self.toast(tr!("🔒 {n} bilgisayara kilitleme komutu gönderildi", n = n));
             }
             Action::Unlock(ids) => {
                 let n = lock(&self.sh).send_to(&ids, ToClient::Unlock);
-                self.toast(format!("🔓 {n} bilgisayarın kilidi açılıyor"));
+                self.toast(tr!("🔓 {n} bilgisayarın kilidi açılıyor", n = n));
             }
             Action::Message(ids) => {
-                self.msg_dlg = Some(MsgDlg { ids, title: "Öğretmen Mesajı".into(), body: String::new() });
+                self.msg_dlg = Some(MsgDlg { ids, title: tr!("Öğretmen Mesajı").into(), body: String::new() });
             }
             Action::Group(ids) => {
                 let name = ids.first().and_then(|id| lock(&self.sh).clients.get(id).map(|c| c.group.clone())).unwrap_or_default();
@@ -528,19 +528,19 @@ impl App {
         let mut close = false;
         if let Some(d) = &mut self.msg_dlg {
             let mut open = true;
-            dialog(ctx, "Mesaj Gönder", &mut open, [460.0, 300.0]).show(ctx, |ui| {
-                ui.label(format!("{} bilgisayara mesaj gönderilecek.", d.ids.len()));
-                ui.label("Başlık:");
+            dialog(ctx, tr!("Mesaj Gönder"), &mut open, [460.0, 300.0]).show(ctx, |ui| {
+                ui.label(tr!("{n} bilgisayara mesaj gönderilecek.", n = d.ids.len()));
+                ui.label(tr!("Başlık:"));
                 ui.add(egui::TextEdit::singleline(&mut d.title).desired_width(f32::INFINITY));
-                ui.label("Mesaj:");
+                ui.label(tr!("Mesaj:"));
                 ui.add(egui::TextEdit::multiline(&mut d.body).desired_rows(5).desired_width(f32::INFINITY));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_enabled(!d.body.trim().is_empty(), egui::Button::new("✉ Gönder")).clicked() {
+                    if ui.add_enabled(!d.body.trim().is_empty(), egui::Button::new(tr!("✉ Gönder"))).clicked() {
                         let n = lock(&self.sh).send_to(&d.ids, ToClient::Message { title: d.title.clone(), body: d.body.clone() });
-                        self.toast = Some((format!("Mesaj {n} bilgisayara gönderildi"), Instant::now()));
+                        self.toast = Some((tr!("Mesaj {n} bilgisayara gönderildi", n = n), Instant::now()));
                         close = true;
                     }
-                    if ui.button("Vazgeç").clicked() {
+                    if ui.button(tr!("Vazgeç")).clicked() {
                         close = true;
                     }
                 });
@@ -555,11 +555,11 @@ impl App {
         if let Some(d) = &mut self.group_dlg {
             let groups = lock(&self.sh).all_groups();
             let mut open = true;
-            dialog(ctx, "Grup Ata", &mut open, [380.0, 200.0]).show(ctx, |ui| {
-                ui.label(format!("{} bilgisayar için sınıf/grup adı:", d.ids.len()));
+            dialog(ctx, tr!("Grup Ata"), &mut open, [380.0, 200.0]).show(ctx, |ui| {
+                ui.label(tr!("{n} bilgisayar için sınıf/grup adı:", n = d.ids.len()));
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut d.name).hint_text("ör: 10-A").desired_width(200.0));
-                    egui::ComboBox::from_id_salt("grp_pick").selected_text("Seç").show_ui(ui, |ui| {
+                    ui.add(egui::TextEdit::singleline(&mut d.name).hint_text(tr!("ör: 10-A")).desired_width(200.0));
+                    egui::ComboBox::from_id_salt("grp_pick").selected_text(tr!("Seç")).show_ui(ui, |ui| {
                         for g in &groups {
                             if ui.selectable_label(false, g).clicked() {
                                 d.name = g.clone();
@@ -568,7 +568,7 @@ impl App {
                     });
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Kaydet").clicked() {
+                    if ui.button(tr!("Kaydet")).clicked() {
                         let mut s = lock(&self.sh);
                         for id in &d.ids {
                             s.set_group(id, &d.name);
@@ -577,7 +577,7 @@ impl App {
                         s.push_peers();
                         close = true;
                     }
-                    if ui.button("Vazgeç").clicked() {
+                    if ui.button(tr!("Vazgeç")).clicked() {
                         close = true;
                     }
                 });
@@ -592,31 +592,31 @@ impl App {
         let mut toast = None;
         if let Some(d) = &mut self.rename_dlg {
             let mut open = true;
-            dialog(ctx, "Adını Değiştir", &mut open, [420.0, 210.0]).show(ctx, |ui| {
-                ui.label("Bilgisayarın KilitX'te görünen adı:");
+            dialog(ctx, tr!("Adını Değiştir"), &mut open, [420.0, 210.0]).show(ctx, |ui| {
+                ui.label(tr!("Bilgisayarın KilitX'te görünen adı:"));
                 ui.add(
                     egui::TextEdit::singleline(&mut d.name)
-                        .hint_text("ör: Tahta 10-A")
+                        .hint_text(tr!("ör: Tahta 10-A"))
                         .char_limit(kilitx_common::protocol::MAX_NAME_CHARS)
                         .desired_width(f32::INFINITY),
                 );
                 if !d.own.is_empty() {
-                    ui.weak(format!("Boş bırakılırsa bilgisayarın kendi adı kullanılır ({}).", d.own));
+                    ui.weak(tr!("Boş bırakılırsa bilgisayarın kendi adı kullanılır ({ad}).", ad = d.own));
                 } else {
-                    ui.weak("Boş bırakılırsa bilgisayarın kendi adı kullanılır.");
+                    ui.weak(tr!("Boş bırakılırsa bilgisayarın kendi adı kullanılır."));
                 }
-                ui.weak(
+                ui.weak(tr!(
                     "Ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür (öğrenci bilgisayarı 1.11 \
                      veya sonrası olmalı; eski sürümlerde yalnızca panelde değişir). Windows / Linux sistem adı değişmez.",
-                );
+                ));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Kaydet").clicked() {
+                    if ui.button(tr!("Kaydet")).clicked() {
                         let name = kilitx_common::protocol::clean_name(&d.name);
                         lock(&self.sh).set_name(&d.id, &name);
-                        toast = Some(if name.is_empty() { "✏ Bilgisayarın kendi adı kullanılacak".to_string() } else { format!("✏ Yeni ad: {name}") });
+                        toast = Some(if name.is_empty() { tr!("✏ Bilgisayarın kendi adı kullanılacak").to_string() } else { tr!("✏ Yeni ad: {ad}", ad = name) });
                         close = true;
                     }
-                    if ui.button("Vazgeç").clicked() {
+                    if ui.button(tr!("Vazgeç")).clicked() {
                         close = true;
                     }
                 });
@@ -633,16 +633,16 @@ impl App {
         let mut done = false;
         if let Some((p, ids)) = &self.confirm {
             let mut open = true;
-            dialog(ctx, "Onay", &mut open, [360.0, 140.0]).show(ctx, |ui| {
-                ui.label(format!("{} bilgisayara \"{}\" komutu gönderilecek. Emin misiniz?", ids.len(), p.label()));
+            dialog(ctx, tr!("Onay"), &mut open, [360.0, 140.0]).show(ctx, |ui| {
+                ui.label(tr!("{n} bilgisayara \"{komut}\" komutu gönderilecek. Emin misiniz?", n = ids.len(), komut = p.label()));
                 ui.add_space(8.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button(RichText::new(format!("Evet, {}", p.label())).color(Color32::from_rgb(180, 30, 30))).clicked() {
+                    if ui.button(RichText::new(tr!("Evet, {komut}", komut = p.label())).color(Color32::from_rgb(180, 30, 30))).clicked() {
                         let n = lock(&self.sh).send_to(ids, ToClient::Power(*p));
-                        self.toast = Some((format!("{n} bilgisayara \"{}\" gönderildi", p.label()), Instant::now()));
+                        self.toast = Some((tr!("{n} bilgisayara \"{komut}\" gönderildi", n = n, komut = p.label()), Instant::now()));
                         done = true;
                     }
-                    if ui.button("Vazgeç").clicked() {
+                    if ui.button(tr!("Vazgeç")).clicked() {
                         done = true;
                     }
                 });
@@ -656,25 +656,26 @@ impl App {
         let mut done = false;
         if let Some(ids) = &self.uninstall_confirm {
             let mut open = true;
-            dialog(ctx, "Programı kaldır", &mut open, [420.0, 190.0]).show(ctx, |ui| {
-                ui.label(format!(
-                    "KilitX {} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; \
+            dialog(ctx, tr!("Programı kaldır"), &mut open, [420.0, 190.0]).show(ctx, |ui| {
+                ui.label(tr!(
+                    "KilitX {n} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; \
                      yeniden kurmak için kurulum paketi gerekir. Emin misiniz?",
-                    ids.len()
+                    n = ids.len()
                 ));
-                ui.weak("Komut bu panelin anahtarıyla imzalanır; bilgisayardaki KilitX servisi doğrulayıp kaldırır.");
+                ui.weak(tr!("Komut bu panelin anahtarıyla imzalanır; bilgisayardaki KilitX servisi doğrulayıp kaldırır."));
                 ui.add_space(8.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button(RichText::new("Evet, kaldır").color(Color32::from_rgb(180, 30, 30))).clicked() {
+                    if ui.button(RichText::new(tr!("Evet, kaldır")).color(Color32::from_rgb(180, 30, 30))).clicked() {
                         let (n, skipped) = lock(&self.sh).uninstall(ids);
-                        let mut text = format!("{n} bilgisayara kaldırma komutu gönderildi");
-                        if !skipped.is_empty() {
-                            text.push_str(&format!(". Gönderilemedi: {}", skipped.join("; ")));
-                        }
+                        let text = if skipped.is_empty() {
+                            tr!("{n} bilgisayara kaldırma komutu gönderildi", n = n)
+                        } else {
+                            tr!("{n} bilgisayara kaldırma komutu gönderildi. Gönderilemedi: {liste}", n = n, liste = skipped.join("; "))
+                        };
                         self.toast = Some((text, Instant::now()));
                         done = true;
                     }
-                    if ui.button("Vazgeç").clicked() {
+                    if ui.button(tr!("Vazgeç")).clicked() {
                         done = true;
                     }
                 });
@@ -688,18 +689,18 @@ impl App {
         if self.about {
             let path = lock(&self.sh).data_path().display().to_string();
             let mut open = true;
-            dialog(ctx, "Hakkında", &mut open, [440.0, 320.0]).show(ctx, |ui| {
+            dialog(ctx, tr!("Hakkında"), &mut open, [440.0, 320.0]).show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new("🔒").size(48.0).color(Color32::from_rgb(30, 120, 200)));
-                    ui.heading(format!("KilitX Yönetim  v{VERSION}"));
-                    ui.label("Bilgisayar laboratuvarı kilit ve yönetim sistemi");
-                    ui.label("Rust + egui ile yazılmıştır.");
-                    ui.label("Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.");
-                     ui.label("MIT lisansıyla dağıtılır.");
+                    ui.heading(tr!("KilitX Yönetim  v{surum}", surum = VERSION));
+                    ui.label(tr!("Bilgisayar laboratuvarı kilit ve yönetim sistemi"));
+                    ui.label(tr!("Rust + egui ile yazılmıştır."));
+                    ui.label(tr!("Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi."));
+                     ui.label(tr!("MIT lisansıyla dağıtılır."));
                     ui.add_space(6.0);
                     ui.label(
                         RichText::new(
-                            "Projenin adı \"Lab Kilit\" iken \"KilitX\" olarak değiştirildi. Amaç, uygulamayı daha global ve geniş kullanıma uygun hâle getirmektir.",
+                            tr!("Projenin adı \"Lab Kilit\" iken \"KilitX\" olarak değiştirildi. Amaç, uygulamayı daha global ve geniş kullanıma uygun hâle getirmektir."),
                         )
                         .italics()
                         .small(),
@@ -707,24 +708,24 @@ impl App {
                 });
                 ui.separator();
                 egui::Grid::new("about").num_columns(2).show(ui, |ui| {
-                    ui.label("İstemci portu:");
+                    ui.label(tr!("İstemci portu:"));
                     ui.label(format!("TCP {SERVER_PORT}"));
                     ui.end_row();
-                    ui.label("Dosya portu:");
-                    ui.label(format!("TCP {SERVER_FILE_PORT} (öğretmen), {} (istemci)", kilitx_common::CLIENT_FILE_PORT));
+                    ui.label(tr!("Dosya portu:"));
+                    ui.label(tr!("TCP {sunucu} (öğretmen), {istemci} (istemci)", sunucu = SERVER_FILE_PORT, istemci = kilitx_common::CLIENT_FILE_PORT));
                     ui.end_row();
-                    ui.label("Keşif:");
+                    ui.label(tr!("Keşif:"));
                     ui.label(format!("UDP {}", kilitx_common::DISCOVERY_PORT));
                     ui.end_row();
-                    ui.label("Veri dosyası:");
+                    ui.label(tr!("Veri dosyası:"));
                     ui.label(path);
                     ui.end_row();
                 });
                 ui.horizontal(|ui| {
-                    if ui.button("📥 Gelen dosyalar klasörünü aç").clicked() {
+                    if ui.button(tr!("📥 Gelen dosyalar klasörünü aç")).clicked() {
                         open_path(&incoming_dir());
                     }
-                    if ui.button("🔄 Güncellemeleri denetle").clicked() {
+                    if ui.button(tr!("🔄 Güncellemeleri denetle")).clicked() {
                         self.update.open_win(ctx);
                     }
                 });
@@ -758,15 +759,15 @@ fn client_card(ui: &mut egui::Ui, c: &CardInfo, selected: bool, thumbs: bool) ->
     if ui.is_rect_visible(rect) {
         let p = ui.painter();
         let (accent, status) = if !c.online {
-            (Color32::from_gray(150), "Çevrimdışı".to_string())
+            (Color32::from_gray(150), tr!("Çevrimdışı").to_string())
         } else if c.locked {
-            (Color32::from_rgb(200, 55, 55), "Kilitli".to_string())
+            (Color32::from_rgb(200, 55, 55), tr!("Kilitli").to_string())
         } else {
             (
                 Color32::from_rgb(35, 150, 70),
                 match &c.unlocked_by {
-                    Some(t) => format!("Açık — {t}"),
-                    None => "Açık".into(),
+                    Some(t) => tr!("Açık — {ad}", ad = t),
+                    None => tr!("Açık").into(),
                 },
             )
         };
@@ -820,11 +821,11 @@ fn client_card(ui: &mut egui::Ui, c: &CardInfo, selected: bool, thumbs: bool) ->
                     let note = if !c.online {
                         ""
                     } else if !c.v2 {
-                        "Önizleme için istemciyi güncelleyin"
+                        tr!("Önizleme için istemciyi güncelleyin")
                     } else if c.screen_error {
-                        "Ekran görüntüsü alınamıyor"
+                        tr!("Ekran görüntüsü alınamıyor")
                     } else {
-                        "Bekleniyor…"
+                        tr!("Bekleniyor…")
                     };
                     let col = if c.online { Color32::from_gray(170) } else { Color32::from_gray(150) };
                     p.text(bx.center() - vec2(0.0, 8.0), Align2::CENTER_CENTER, "🖥", FontId::proportional(30.0), col);
@@ -846,33 +847,34 @@ fn client_card(ui: &mut egui::Ui, c: &CardInfo, selected: bool, thumbs: bool) ->
             p.text(rect.center_top() + vec2(0.0, 84.0 + shift), Align2::CENTER_CENTER, format!("{}{group}", c.ip), FontId::proportional(12.0), Color32::from_gray(100));
         } else {
             p.text(rect.center_top() + vec2(0.0, 84.0), Align2::CENTER_CENTER, &c.ip, FontId::proportional(12.0), Color32::from_gray(110));
-            let group = if c.group.is_empty() { "Grup yok".to_string() } else { c.group.clone() };
+            let group = if c.group.is_empty() { tr!("Grup yok").to_string() } else { c.group.clone() };
             p.text(rect.center_top() + vec2(0.0, 100.0), Align2::CENTER_CENTER, group, FontId::proportional(12.0), Color32::from_gray(90));
         }
         let status: String = if status.chars().count() > 28 { status.chars().take(27).collect::<String>() + "…" } else { status };
         let status_y = if thumbs { 102.0 + shift } else { 118.0 };
         p.text(rect.center_top() + vec2(0.0, status_y), Align2::CENTER_CENTER, status, FontId::proportional(12.5), accent);
     }
-    resp.on_hover_text(format!(
-        "{}\nIP: {}\nSistem: {}\nSürüm: {}\nGrup: {}\n{}",
-        c.hostname,
-        c.ip,
-        c.os,
-        if c.version.is_empty() { "-" } else { &c.version },
-        if c.group.is_empty() { "-" } else { &c.group },
-        c.wake
+    resp.on_hover_text(tr!(
+        "{ad}\nIP: {ip}\nSistem: {sistem}\nSürüm: {surum}\nGrup: {grup}\n{uyandirma}",
+        ad = c.hostname,
+        ip = c.ip,
+        sistem = c.os,
+        surum = if c.version.is_empty() { "-" } else { &c.version },
+        grup = if c.group.is_empty() { "-" } else { &c.group },
+        uyandirma = c.wake
     ))
 }
 
 /// Kart ipucundaki uyandırma satırı: MAC adresleri ve servisin ayar sonucu.
 fn wake_info(nics: &[kilitx_common::wol::NetIface], status: &str) -> String {
     if nics.is_empty() {
-        return "Uyandırma: MAC adresi bilinmiyor".into();
+        return tr!("Uyandırma: MAC adresi bilinmiyor").into();
     }
-    let macs: Vec<String> = nics.iter().map(|n| format!("{} ({})", n.mac, if n.wireless { "Wi-Fi" } else { "kablolu" })).collect();
-    let mut t = format!("Uyandırma: {}", macs.join(", "));
+    let macs: Vec<String> = nics.iter().map(|n| format!("{} ({})", n.mac, if n.wireless { "Wi-Fi" } else { tr!("kablolu") })).collect();
+    let mut t = tr!("Uyandırma: {mac}", mac = macs.join(", "));
     if !status.is_empty() {
-        t.push_str(&format!("\nKartlarda uyandırma: {status}"));
+        t.push('\n');
+        t.push_str(&tr!("Kartlarda uyandırma: {durum}", durum = status));
     }
     t
 }

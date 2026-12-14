@@ -1,0 +1,22 @@
+{
+  "_aciklama": "Çeviri sözlüğü: yapay zekâ / makine çevirisinde tutarlılık için. 'cevrilmez' listesindekiler hiçbir dilde çevrilmez; 'terimler' her dil için sabit karşılıklardır.",
+  "cevrilmez": ["KilitX", "KilitX Mobil", "USB", "QR", "Google Drive", "Wake on LAN", "Pardus", "Debian", "Windows", "Linux", "Firebase", "IP", "TCP", "UDP"],
+  "terimler": {
+    "en": {
+      "anahtar": "key",
+      "kilit ekranı": "lock screen",
+      "yönetim paneli": "management panel",
+      "istemci": "client",
+      "öğrenci bilgisayarı": "student computer",
+      "akıllı tahta": "smart board",
+      "duyuru": "announcement",
+      "ders saatleri": "lesson schedule",
+      "teneffüs": "break",
+      "servis": "service",
+      "mobil bulut": "mobile cloud"
+    }
+  },
+  "uslup": {
+    "en": "Short, clear UI English. Use sentence case for buttons and titles. Address the user as 'you'."
+  }
+}

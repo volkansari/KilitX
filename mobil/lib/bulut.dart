@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bulut_sifre.dart';
+import 'i18n.dart';
 import 'totp.dart';
 
 const databaseUrl = 'https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app';
@@ -25,8 +26,8 @@ class BulutHatasi implements Exception {
 /// Anahtar yönetim panelinde silinmiş (ya da telefondan eklenip henüz etkinleşmemiş).
 class AnahtarGecersiz extends BulutHatasi {
   AnahtarGecersiz()
-      : super('Bu anahtar yönetim panelinde silinmiş ya da henüz etkinleşmemiş. Sınıflara erişemez ve komut '
-            'gönderemezsiniz. (Telefondan yeni eklenen anahtarlar yönetim paneli bir kez açılınca etkinleşir.)');
+      : super(tr('Bu anahtar yönetim panelinde silinmiş ya da henüz etkinleşmemiş. Sınıflara erişemez ve komut '
+            'gönderemezsiniz. (Telefondan yeni eklenen anahtarlar yönetim paneli bir kez açılınca etkinleşir.)'));
 }
 
 /// Bir okulun düğümüne REST erişimi (`okullar/{sid}`).
@@ -49,7 +50,7 @@ class Rtdb {
     try {
       return await f.timeout(const Duration(seconds: 60));
     } catch (e) {
-      throw BulutHatasi('İnternet bağlantısı kurulamadı ($e)');
+      throw BulutHatasi(tr('İnternet bağlantısı kurulamadı ({hata})', {'hata': e}));
     }
   }
 

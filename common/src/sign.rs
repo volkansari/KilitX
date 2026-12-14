@@ -62,12 +62,14 @@ pub fn uninstall_message(service_pub: &[u8], unix: i64) -> Vec<u8> {
 
 /// Servis tarafı: kaldırma komutu sabitlenmiş panelden mi, bu bilgisayar için mi, süresi geçmemiş mi?
 pub fn check_uninstall(panel_pub: Option<&[u8]>, service_pub: &[u8], unix: i64, now: i64, sig: &[u8]) -> Result<(), String> {
-    let pin = panel_pub.ok_or("Bu bilgisayar henüz bir yönetim paneline bağlanmamış (panel anahtarı yok); uzaktan kaldırılamaz.")?;
+    let pin = panel_pub.ok_or(crate::tr!(
+        "Bu bilgisayar henüz bir yönetim paneline bağlanmamış (panel anahtarı yok); uzaktan kaldırılamaz."
+    ))?;
     if (now - unix).abs() > UNINSTALL_WINDOW_SECS {
-        return Err("Kaldırma komutunun süresi geçmiş (bilgisayarların saatini kontrol edin).".into());
+        return Err(crate::tr!("Kaldırma komutunun süresi geçmiş (bilgisayarların saatini kontrol edin).").into());
     }
     if !verify_panel(pin, &uninstall_message(service_pub, unix), sig) {
-        return Err("Kaldırma komutu bu bilgisayarın yönetim panelince imzalanmamış; reddedildi.".into());
+        return Err(crate::tr!("Kaldırma komutu bu bilgisayarın yönetim panelince imzalanmamış; reddedildi.").into());
     }
     Ok(())
 }
@@ -94,11 +96,11 @@ impl Identity {
     pub fn generate_pkcs8() -> Result<Vec<u8>, String> {
         Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
             .map(|d| d.as_ref().to_vec())
-            .map_err(|_| "Kimlik anahtarı üretilemedi".to_string())
+            .map_err(|_| crate::tr!("Kimlik anahtarı üretilemedi").to_string())
     }
 
     pub fn from_pkcs8(bytes: &[u8]) -> Result<Self, String> {
-        Ed25519KeyPair::from_pkcs8(bytes).map(Self).map_err(|e| format!("Kimlik anahtarı okunamadı: {e}"))
+        Ed25519KeyPair::from_pkcs8(bytes).map(Self).map_err(|e| crate::tr!("Kimlik anahtarı okunamadı: {hata}", hata = e))
     }
 
     pub fn public(&self) -> Vec<u8> {
@@ -119,8 +121,8 @@ pub struct PendingOffer {
 /// Servis: imzalı yeni bir teklif hazırlar. Dönen (geçici açık anahtar, imza) yönetime gönderilir.
 pub fn make_offer(id: &Identity) -> Result<(PendingOffer, Vec<u8>), String> {
     let rng = SystemRandom::new();
-    let key = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng).map_err(|_| "Anahtar üretilemedi")?;
-    let eph_pub = key.compute_public_key().map_err(|_| "Anahtar üretilemedi")?.as_ref().to_vec();
+    let key = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng).map_err(|_| crate::tr!("Anahtar üretilemedi"))?;
+    let eph_pub = key.compute_public_key().map_err(|_| crate::tr!("Anahtar üretilemedi"))?.as_ref().to_vec();
     let sig = id.0.sign(&[OFFER_CONTEXT, &eph_pub].concat()).as_ref().to_vec();
     Ok((PendingOffer { key, eph_pub }, sig))
 }
@@ -130,7 +132,7 @@ fn derive(shared: &[u8], service_eph: &[u8], panel_eph: &[u8]) -> [u8; 32] {
 }
 
 fn aead_key(k: &[u8; 32]) -> Result<aead::LessSafeKey, String> {
-    aead::UnboundKey::new(&aead::CHACHA20_POLY1305, k).map(aead::LessSafeKey::new).map_err(|_| "Şifreleme hatası".into())
+    aead::UnboundKey::new(&aead::CHACHA20_POLY1305, k).map(aead::LessSafeKey::new).map_err(|_| crate::tr!("Şifreleme hatası").into())
 }
 
 // Her paket iki taze geçici anahtardan türetilmiş, bir kez kullanılan bir anahtarla şifrelenir;
@@ -143,18 +145,18 @@ fn nonce() -> aead::Nonce {
 /// o servisin açabileceği biçimde şifreler. Dönen: (panelin geçici açık anahtarı, şifreli veri).
 pub fn seal(service_pub: &[u8], eph_pub: &[u8], sig: &[u8], plain: &[u8]) -> Result<(Vec<u8>, Vec<u8>), String> {
     if !verify_with(service_pub, &[OFFER_CONTEXT, eph_pub].concat(), sig) {
-        return Err("Servis teklifinin imzası geçersiz".into());
+        return Err(crate::tr!("Servis teklifinin imzası geçersiz").into());
     }
     let rng = SystemRandom::new();
-    let mine = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng).map_err(|_| "Anahtar üretilemedi")?;
-    let my_pub = mine.compute_public_key().map_err(|_| "Anahtar üretilemedi")?.as_ref().to_vec();
+    let mine = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng).map_err(|_| crate::tr!("Anahtar üretilemedi"))?;
+    let my_pub = mine.compute_public_key().map_err(|_| crate::tr!("Anahtar üretilemedi"))?.as_ref().to_vec();
     let peer = agreement::UnparsedPublicKey::new(&agreement::X25519, eph_pub);
     let key = agreement::agree_ephemeral(mine, &peer, |shared| derive(shared, eph_pub, &my_pub))
-        .map_err(|_| "Anahtar anlaşması başarısız")?;
+        .map_err(|_| crate::tr!("Anahtar anlaşması başarısız"))?;
     let mut buf = plain.to_vec();
     aead_key(&key)?
         .seal_in_place_append_tag(nonce(), aead::Aad::from(KEY_CONTEXT), &mut buf)
-        .map_err(|_| "Şifreleme hatası")?;
+        .map_err(|_| crate::tr!("Şifreleme hatası"))?;
     Ok((my_pub, buf))
 }
 
@@ -163,11 +165,11 @@ pub fn open(pending: PendingOffer, panel_pub: &[u8], sealed: &[u8]) -> Result<Ve
     let PendingOffer { key, eph_pub } = pending;
     let peer = agreement::UnparsedPublicKey::new(&agreement::X25519, panel_pub);
     let k = agreement::agree_ephemeral(key, &peer, |shared| derive(shared, &eph_pub, panel_pub))
-        .map_err(|_| "Anahtar anlaşması başarısız")?;
+        .map_err(|_| crate::tr!("Anahtar anlaşması başarısız"))?;
     let mut buf = sealed.to_vec();
     let plain = aead_key(&k)?
         .open_in_place(nonce(), aead::Aad::from(KEY_CONTEXT), &mut buf)
-        .map_err(|_| "Şifreli paket açılamadı")?;
+        .map_err(|_| crate::tr!("Şifreli paket açılamadı"))?;
     Ok(plain.to_vec())
 }
 

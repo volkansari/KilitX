@@ -13,6 +13,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui::{self, Align, Color32, Layout, RichText};
 use kilitx_common::models::{MediaItem, MediaKind};
 use kilitx_common::transfer::sanitize_file_name;
+use kilitx_common::tr;
 use kilitx_common::util::{human_size, media_source_dir};
 
 use crate::state::{lock, SharedRef};
@@ -37,7 +38,7 @@ pub fn fetch_path(sh: &SharedRef, name: &str) -> Option<PathBuf> {
 /// Dosyayı medya klasörüne kopyalar ve listeye ekler; eklenen öğenin adını döndürür.
 pub fn add_file(sh: &SharedRef, src: &Path, groups: &[String], seconds: u32) -> Result<String, String> {
     let original = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let kind = MediaKind::of(&original).ok_or_else(|| format!("{original}: desteklenmeyen dosya türü"))?;
+    let kind = MediaKind::of(&original).ok_or_else(|| tr!("{dosya}: desteklenmeyen dosya türü", dosya = original))?;
     let id = {
         let mut s = lock(sh);
         let id = s.next_id();
@@ -47,10 +48,10 @@ pub fn add_file(sh: &SharedRef, src: &Path, groups: &[String], seconds: u32) -> 
     let file = format!("{id}-{}", sanitize_file_name(&original));
     let dir = media_source_dir();
     let tmp = dir.join(format!("{file}.kopyalaniyor"));
-    let size = fs::copy(src, &tmp).map_err(|e| format!("{original}: kopyalanamadı: {e}"))?;
+    let size = fs::copy(src, &tmp).map_err(|e| tr!("{dosya}: kopyalanamadı: {hata}", dosya = original, hata = e))?;
     fs::rename(&tmp, dir.join(&file)).map_err(|e| {
         let _ = fs::remove_file(&tmp);
-        format!("{original}: kaydedilemedi: {e}")
+        tr!("{dosya}: kaydedilemedi: {hata}", dosya = original, hata = e)
     })?;
     let mut s = lock(sh);
     s.data.media.push(MediaItem {
@@ -65,7 +66,7 @@ pub fn add_file(sh: &SharedRef, src: &Path, groups: &[String], seconds: u32) -> 
     });
     s.save();
     s.push_bundles();
-    s.log(format!("🖼 Kilit ekranı medyası eklendi: {original} ({})", human_size(size)));
+    s.log(tr!("🖼 Kilit ekranı medyası eklendi: {dosya} ({boyut})", dosya = original, boyut = human_size(size)));
     Ok(original)
 }
 
@@ -77,7 +78,7 @@ pub fn remove(sh: &SharedRef, id: u64) {
     let _ = fs::remove_file(media_source_dir().join(&m.file));
     s.save();
     s.push_bundles();
-    s.log(format!("🖼 Kilit ekranı medyası silindi: {}", m.title));
+    s.log(tr!("🖼 Kilit ekranı medyası silindi: {dosya}", dosya = m.title));
 }
 
 /// Gösterim sırasında öğeyi `delta` kadar kaydırır (-1 yukarı, +1 aşağı).
@@ -147,7 +148,7 @@ impl MediaWin {
         }
         self.poll_job(ctx);
         let mut open = self.open;
-        dialog(ctx, "Kilit Ekranı Medyası", &mut open, [720.0, 600.0]).show(ctx, |ui| {
+        dialog(ctx, tr!("Kilit Ekranı Medyası"), &mut open, [720.0, 600.0]).show(ctx, |ui| {
             self.settings_part(ui, sh);
             self.add_part(ui, sh);
             status_line(ui, &self.msg);
@@ -166,9 +167,9 @@ impl MediaWin {
         }
         let added = j.done - j.errors.len();
         self.msg = Some(if j.errors.is_empty() {
-            (true, format!("{added} dosya eklendi ve bilgisayarlara gönderildi."))
+            (true, tr!("{n} dosya eklendi ve bilgisayarlara gönderildi.", n = added))
         } else {
-            (false, format!("{added} dosya eklendi. Hatalar: {}", j.errors.join("; ")))
+            (false, tr!("{n} dosya eklendi. Hatalar: {hatalar}", n = added, hatalar = j.errors.join("; ")))
         });
         drop(j);
         self.job = None;
@@ -176,17 +177,17 @@ impl MediaWin {
 
     fn settings_part(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         let mut on = lock(sh).data.settings.show_media;
-        if ui.checkbox(&mut on, RichText::new("Kilit ekranında tam ekran resim / video göster").strong()).changed() {
+        if ui.checkbox(&mut on, RichText::new(tr!("Kilit ekranında tam ekran resim / video göster")).strong()).changed() {
             let mut s = lock(sh);
             s.data.settings.show_media = on;
             s.save();
             s.push_bundles();
         }
         ui.label(
-            RichText::new(
+            RichText::new(tr!(
                 "Bilgisayar kilitliyken medya sırayla tam ekran gösterilir. Öğrenci bir tuşa basınca veya \
-                 tıklayınca kilit kartı (mobil kod alanı) açılır; 30 saniye işlem yapılmazsa gösteri sürer.",
-            )
+                 tıklayınca kilit kartı (mobil kod alanı) açılır; 30 saniye işlem yapılmazsa gösteri sürer."
+            ))
             .weak(),
         );
         ui.add_space(4.0);
@@ -194,26 +195,26 @@ impl MediaWin {
 
     fn add_part(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         let all_groups = lock(sh).all_groups();
-        section(ui, "Resim / video ekle", |ui| {
+        section(ui, tr!("Resim / video ekle"), |ui| {
             ui.horizontal(|ui| {
                 let sel: Vec<String> = self.groups.iter().cloned().collect();
-                ui.label(format!("Gösterilecek sınıflar: {}", groups_text(&sel)));
-                if ui.button("Sınıf seçimi").clicked() {
+                ui.label(tr!("Gösterilecek sınıflar: {siniflar}", siniflar = groups_text(&sel)));
+                if ui.button(tr!("Sınıf seçimi")).clicked() {
                     self.show_groups = !self.show_groups;
                 }
             });
             if self.show_groups {
                 group_checkboxes(ui, &all_groups, &mut self.groups);
-                ui.weak("Hiçbiri seçilmezse tüm sınıflarda gösterilir.");
+                ui.weak(tr!("Hiçbiri seçilmezse tüm sınıflarda gösterilir."));
             }
             ui.horizontal(|ui| {
-                ui.label("Resim süresi:");
+                ui.label(tr!("Resim süresi:"));
                 seconds_combo(ui, "new_secs", &mut self.seconds);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let busy = self.job.is_some();
                     let btn = ui.add_enabled(
                         !busy,
-                        egui::Button::new(RichText::new("➕ Resim / Video Ekle…").color(Color32::from_rgb(20, 120, 50))),
+                        egui::Button::new(RichText::new(tr!("➕ Resim / Video Ekle…")).color(Color32::from_rgb(20, 120, 50))),
                     );
                     if btn.clicked() {
                         self.pick_and_add(sh);
@@ -224,22 +225,22 @@ impl MediaWin {
                 let j = job.lock().unwrap_or_else(|e| e.into_inner());
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(format!("Kopyalanıyor ({}/{}): {}", j.done + 1, j.total, j.current));
+                    ui.label(tr!("Kopyalanıyor ({sira}/{toplam}): {dosya}", sira = j.done + 1, toplam = j.total, dosya = j.current));
                 });
             }
-            ui.weak(
+            ui.weak(tr!(
                 "Resim: PNG, JPG, GIF (hareketli), BMP, WEBP. Video: MP4, WEBM, MKV, AVI, MOV, WMV, MPG. \
                  Videolar sessiz ve sonuna kadar oynatılır; öğrenci bilgisayarında ffmpeg gerekir \
-                 (Windows kurulumunda gelir, Debian/Pardus paketiyle birlikte kurulur).",
-            );
+                 (Windows kurulumunda gelir, Debian/Pardus paketiyle birlikte kurulur)."
+            ));
         });
     }
 
     fn pick_and_add(&mut self, sh: &SharedRef) {
         let Some(paths) = rfd::FileDialog::new()
-            .set_title("Kilit ekranında gösterilecek resim veya videoları seçin")
+            .set_title(tr!("Kilit ekranında gösterilecek resim veya videoları seçin"))
             .add_filter(
-                "Resim ve video",
+                tr!("Resim ve video"),
                 &["png", "jpg", "jpeg", "gif", "bmp", "webp", "mp4", "m4v", "webm", "mkv", "avi", "mov", "mpg", "mpeg", "wmv", "ogv", "flv"],
             )
             .pick_files()
@@ -257,7 +258,7 @@ impl MediaWin {
         let job = Arc::new(Mutex::new(CopyJob { total: paths.len(), ..Default::default() }));
         self.job = Some(job.clone());
         self.msg = (!large.is_empty()).then(|| {
-            (true, format!("Büyük dosya: {}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.", large.join(", ")))
+            (true, tr!("Büyük dosya: {dosyalar}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.", dosyalar = large.join(", ")))
         });
         let groups: Vec<String> = self.groups.iter().cloned().collect();
         let seconds = self.seconds;
@@ -280,10 +281,10 @@ impl MediaWin {
 
     fn list_part(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
         let list = lock(sh).data.media.clone();
-        ui.label(RichText::new(format!("Gösterim sırası ({} öğe)", list.len())).strong());
+        ui.label(RichText::new(tr!("Gösterim sırası ({n} öğe)", n = list.len())).strong());
         if list.is_empty() {
             ui.add_space(12.0);
-            ui.vertical_centered(|ui| ui.weak("Henüz resim veya video eklenmedi."));
+            ui.vertical_centered(|ui| ui.weak(tr!("Henüz resim veya video eklenmedi.")));
             return;
         }
         let missing_dir = media_source_dir();
@@ -292,7 +293,7 @@ impl MediaWin {
         let mut toggled: Option<(u64, bool)> = None;
         egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
             egui::Grid::new("medialist").striped(true).num_columns(7).spacing([10.0, 6.0]).show(ui, |ui| {
-                for h in ["#", "Dosya", "Tür", "Süre", "Sınıflar", "Göster", ""] {
+                for h in ["#", tr!("Dosya"), tr!("Tür"), tr!("Süre"), tr!("Sınıflar"), tr!("Göster"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
@@ -307,7 +308,7 @@ impl MediaWin {
                     ui.label(name).on_hover_text(if exists {
                         human_size(m.size)
                     } else {
-                        "Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.".into()
+                        tr!("Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.").into()
                     });
                     ui.label(m.kind.label());
                     match m.kind {
@@ -318,7 +319,7 @@ impl MediaWin {
                             }
                         }
                         MediaKind::Video => {
-                            ui.weak("sonuna kadar");
+                            ui.weak(tr!("sonuna kadar"));
                         }
                     }
                     ui.label(groups_text(&m.groups));
@@ -327,13 +328,13 @@ impl MediaWin {
                         toggled = Some((m.id, en));
                     }
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(i > 0, egui::Button::new("▲").small()).on_hover_text("Yukarı").clicked() {
+                        if ui.add_enabled(i > 0, egui::Button::new("▲").small()).on_hover_text(tr!("Yukarı")).clicked() {
                             action = Some((m.id, "up"));
                         }
-                        if ui.add_enabled(i + 1 < list.len(), egui::Button::new("▼").small()).on_hover_text("Aşağı").clicked() {
+                        if ui.add_enabled(i + 1 < list.len(), egui::Button::new("▼").small()).on_hover_text(tr!("Aşağı")).clicked() {
                             action = Some((m.id, "down"));
                         }
-                        if ui.small_button("🗑 Sil").clicked() {
+                        if ui.small_button(tr!("🗑 Sil")).clicked() {
                             action = Some((m.id, "delete"));
                         }
                     });
@@ -359,9 +360,9 @@ impl MediaWin {
 /// Resim süresi seçimi; değiştiyse `true`.
 fn seconds_combo(ui: &mut egui::Ui, id: &str, secs: &mut u32) -> bool {
     let mut changed = false;
-    egui::ComboBox::from_id_salt(id).selected_text(format!("{secs} sn")).width(70.0).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(id).selected_text(tr!("{n} sn", n = secs)).width(70.0).show_ui(ui, |ui| {
         for s in SECONDS_CHOICES {
-            changed |= ui.selectable_value(secs, s, format!("{s} sn")).changed();
+            changed |= ui.selectable_value(secs, s, tr!("{n} sn", n = s)).changed();
         }
     });
     changed

@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use eframe::egui::{self, pos2, vec2, Color32, Event, Key, PointerButton, Rect, Sense, TextureHandle, TextureOptions};
 use kilitx_common::protocol::{MouseButton, RemoteInput, ToClient};
+use kilitx_common::tr;
 
 use crate::state::{lock, ScreenImage, SharedRef};
 use crate::widgets::dialog;
@@ -146,14 +147,14 @@ impl DesktopWin {
         };
         let can_control = !self.legacy && control_error.is_none();
         let mut open = self.open;
-        dialog(ctx, &format!("Uzak Masaüstü — {name}"), &mut open, [1100.0, 720.0]).show(ctx, |ui| {
+        dialog(ctx, &tr!("Uzak Masaüstü — {ad}", ad = name), &mut open, [1100.0, 720.0]).show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 let max = if self.legacy { 5 } else { 15 };
                 if ui.add(egui::DragValue::new(&mut self.fps).range(1..=max).suffix(" FPS")).changed() && self.legacy {
                     lock(sh).send_to(std::iter::once(&id), ToClient::StartDesktop { fps: self.fps });
                 }
                 ui.separator();
-                ui.add_enabled(can_control, egui::Checkbox::new(&mut self.control, "🖱 Fare ve klavye ile kontrol et"));
+                ui.add_enabled(can_control, egui::Checkbox::new(&mut self.control, tr!("🖱 Fare ve klavye ile kontrol et")));
                 if can_control && self.control {
                     ui.separator();
                     let combo = |ui: &mut egui::Ui, label: &str, key: &str, ctrl: bool, alt: bool, meta: bool| {
@@ -161,21 +162,21 @@ impl DesktopWin {
                             self.send(sh, &id, RemoteInput::Key { key: key.into(), ctrl, shift: false, alt, meta });
                         }
                     };
-                    combo(ui, "⊞ Başlat", "Super", false, false, false);
+                    combo(ui, tr!("⊞ Başlat"), "Super", false, false, false);
                     combo(ui, "Alt+Tab", "Tab", false, true, false);
                     combo(ui, "Alt+F4", "F4", false, true, false);
                     combo(ui, "Ctrl+Esc", "Escape", true, false, false);
                 }
             });
             if self.legacy {
-                ui.weak("Bu bilgisayarda 1.6 öncesi bir sürüm var: ekran yalnızca izlenebilir. Uzaktan kontrol için istemciyi güncelleyin.");
+                ui.weak(tr!("Bu bilgisayarda 1.6 öncesi bir sürüm var: ekran yalnızca izlenebilir. Uzaktan kontrol için istemciyi güncelleyin."));
             } else if let Some(e) = &control_error {
                 ui.colored_label(Color32::from_rgb(190, 110, 0), e);
             } else if self.control {
-                ui.weak("Görüntüye tıklayınca klavye de öğrenci bilgisayarına gider. Ctrl+Alt+Del uzaktan gönderilemez.");
+                ui.weak(tr!("Görüntüye tıklayınca klavye de öğrenci bilgisayarına gider. Ctrl+Alt+Del uzaktan gönderilemez."));
             }
             if !online {
-                ui.colored_label(Color32::from_rgb(190, 40, 40), "Bilgisayar çevrimdışı.");
+                ui.colored_label(Color32::from_rgb(190, 40, 40), tr!("Bilgisayar çevrimdışı."));
             }
 
             let avail = ui.available_rect_before_wrap();
@@ -196,7 +197,7 @@ impl DesktopWin {
                     ui.painter().text(
                         rect_all.center(),
                         egui::Align2::CENTER_CENTER,
-                        "İstemciden ilk ekran görüntüsü bekleniyor…",
+                        tr!("İstemciden ilk ekran görüntüsü bekleniyor…"),
                         egui::FontId::proportional(15.0),
                         Color32::from_gray(100),
                     );

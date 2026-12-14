@@ -49,7 +49,7 @@ fn sync_into(dir: &Path, server: &str, port: u16, secret: &str, items: &[MediaIt
             Ok(n) if n == m.size => res.downloaded += 1,
             Ok(n) => {
                 let _ = fs::remove_file(&path);
-                res.errors.push(format!("{}: boyut uyuşmuyor ({n} / {})", m.title, m.size));
+                res.errors.push(kilitx_common::tr!("{baslik}: boyut uyuşmuyor ({gelen} / {beklenen})", baslik = m.title, gelen = n, beklenen = m.size));
             }
             Err(e) => res.errors.push(format!("{}: {e}", m.title)),
         }

@@ -10,6 +10,14 @@ on:
   workflow_dispatch:
 
 jobs:
+  i18n:
+    name: Çeviri denetimi (i18n)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kaynak katalog güncel, yer tutucular eşleşiyor
+        run: python3 araclar/ceviri.py denetle
+
   rust-linux:
     name: Rust test (Linux)
     runs-on: ubuntu-24.04

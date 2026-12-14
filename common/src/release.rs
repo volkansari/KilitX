@@ -96,25 +96,25 @@ pub fn setup_files(version: &str, platform: &str) -> Option<ClientFiles> {
 /// Kurulum paketi penceresindeki uzun platform adı.
 pub fn package_label(platform: &str) -> &'static str {
     match platform {
-        "windows-x86_64" => "Windows (64 bit)",
-        "windows-x86" => "Windows (32 bit)",
-        "linux-x86_64" => "Linux 64 bit: Ubuntu 24.04, Debian 13 ve sonrası",
-        "linux-x86" => "Linux 32 bit: Debian 12 ve sonrası",
-        "linux-x86_64-pardus23" => "Pardus 23 / Debian 12 (64 bit)",
-        _ => "Diğer",
+        "windows-x86_64" => crate::tr!("Windows (64 bit)"),
+        "windows-x86" => crate::tr!("Windows (32 bit)"),
+        "linux-x86_64" => crate::tr!("Linux 64 bit: Ubuntu 24.04, Debian 13 ve sonrası"),
+        "linux-x86" => crate::tr!("Linux 32 bit: Debian 12 ve sonrası"),
+        "linux-x86_64-pardus23" => crate::tr!("Pardus 23 / Debian 12 (64 bit)"),
+        _ => crate::tr!("Diğer"),
     }
 }
 
 /// Panelde gösterilecek kısa platform adı.
 pub fn platform_label(platform: &str) -> &'static str {
     match platform {
-        "windows-x86_64" => "Windows 64 bit",
-        "windows-x86" => "Windows 32 bit",
-        "linux-x86_64" => "Linux 64 bit",
-        "linux-x86" => "Linux 32 bit",
+        "windows-x86_64" => crate::tr!("Windows 64 bit"),
+        "windows-x86" => crate::tr!("Windows 32 bit"),
+        "linux-x86_64" => crate::tr!("Linux 64 bit"),
+        "linux-x86" => crate::tr!("Linux 32 bit"),
         "linux-x86_64-pardus23" => "Pardus 23",
         "" => "-",
-        _ => "Diğer",
+        _ => crate::tr!("Diğer"),
     }
 }
 

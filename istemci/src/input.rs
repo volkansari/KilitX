@@ -42,12 +42,12 @@ pub fn unavailable() -> Option<String> {
 #[cfg(all(unix, not(target_os = "macos")))]
 pub fn unavailable() -> Option<String> {
     crate::platform::is_wayland()
-        .then(|| "Wayland oturumunda uzaktan kontrol yapılamaz; öğrenci bilgisayarını X11 oturumuna geçirin.".to_string())
+        .then(|| kilitx_common::tr!("Wayland oturumunda uzaktan kontrol yapılamaz; öğrenci bilgisayarını X11 oturumuna geçirin.").to_string())
 }
 
 #[cfg(not(any(windows, all(unix, not(target_os = "macos")))))]
 pub fn unavailable() -> Option<String> {
-    Some("Bu işletim sisteminde uzaktan kontrol desteklenmiyor.".into())
+    Some(kilitx_common::tr!("Bu işletim sisteminde uzaktan kontrol desteklenmiyor.").into())
 }
 
 /// Değiştirici tuşlar (basılış sırası; bırakılırken ters sırada).

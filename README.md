@@ -520,6 +520,24 @@ Bağlantıyı kestiğinizde veya eşitlemeyi kapattığınızda öğrenci bilgis
 - Servisin indirdiği dosyalar herkesin okuyabildiği, yalnızca servisin yazabildiği bir klasörde durur (Windows: `%ProgramData%\LabKilit\servis\drive`, Linux: `/var/lib/lab-kilit-drive`).
 - "İndirilince Drive'dan sil" seçeneği sınıf hesaplarına uygulanmaz (salt okuma).
 
+## Diller (çok dilli arayüz)
+
+Arayüz çok dillidir. Kaynak dil Türkçedir; çeviriler `locales/<dil>.json` (masaüstü) ve
+`mobil/assets/locales/<dil>.json` (mobil) dosyalarındadır. Dil, panelde **Ayarlar → Genel → Dil**
+bölümünden seçilir. Seçim öğrenci bilgisayarlarına da uygulanır.
+
+Yeni bir dil eklemek ve çevirmek için `araclar/ceviri.py` kullanılır. Araç yapay zekâ çevirisini
+(Claude), makine çevirisi servisleri ve çevirmenler için CSV dışa/içe aktarmayı ve CI denetimini
+destekler:
+
+```sh
+python araclar/ceviri.py yeni-dil de Deutsch
+python araclar/ceviri.py cevir --dil de          # ANTHROPIC_API_KEY gerekir
+python araclar/ceviri.py denetle
+```
+
+Ayrıntılar: [locales/README.md](locales/README.md).
+
 ## Ağ mimarisi
 
 ```
