@@ -181,7 +181,7 @@ fn attr<'a>(attrs: &'a str, name: &str) -> Option<&'a str> {
 fn text_of(xml: &str) -> String {
     let parts = elements(xml, "t");
     let s: String = if parts.is_empty() { xml.to_string() } else { parts.iter().map(|(_, t)| *t).collect() };
-    lab_common::html::decode_entities(&s)
+    kilitx_common::html::decode_entities(&s)
 }
 
 /// "BC12" -> 54 (sıfırdan sütun numarası)
@@ -217,7 +217,7 @@ fn xlsx_rows(b: &[u8]) -> Result<Vec<Vec<String>>, String> {
             let value = match attr(attrs, "t") {
                 Some("s") => elements(body, "v").first().and_then(|(_, v)| v.trim().parse::<usize>().ok()).and_then(|i| shared.get(i).cloned()).unwrap_or_default(),
                 Some("inlineStr") => text_of(body),
-                _ => elements(body, "v").first().map(|(_, v)| lab_common::html::decode_entities(v)).unwrap_or_default(),
+                _ => elements(body, "v").first().map(|(_, v)| kilitx_common::html::decode_entities(v)).unwrap_or_default(),
             };
             let col = attr(attrs, "r").and_then(column_of).unwrap_or(cells.len());
             if col > 1000 {

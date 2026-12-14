@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, pos2, vec2, Color32, ColorImage, Rect, TextureHandle, TextureOptions, Vec2};
 use image::imageops::FilterType;
 use image::AnimationDecoder;
-use lab_common::models::MediaKind;
+use kilitx_common::models::MediaKind;
 
 use crate::ipc::LockMedia;
 

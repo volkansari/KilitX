@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lab Kilit @VERSION@ - Debian / Ubuntu / Pardus kurulum programı
+# KilitX @VERSION@ - Debian / Ubuntu / Pardus kurulum programı
 #
 # Bu dosya kendi içinde lab-yonetim ve lab-istemci .deb paketlerini taşır.
 #
@@ -17,7 +17,7 @@
 #   --grup <ad>        öğrenci bilgisayarının sınıfı / grubu
 #   --sessiz           soru sormaz
 #   --cikar <klasör>   yalnızca .deb paketlerini klasöre çıkarır
-#   --kaldir           Lab Kilit'i kaldırır
+#   --kaldir           KilitX'i kaldırır
 #   --x11              giriş ekranını ve masaüstünü X11'e geçirir (tek başına da kullanılabilir)
 #   --x11-yok          öğrenci kurulumunda X11 önerisini sorma
 #   --wayland          --x11 ile yapılan değişikliği geri alır
@@ -127,12 +127,12 @@ use_dialog() {
 
 ask_role() {
   if use_dialog; then
-    ROLE=$(whiptail --title "Lab Kilit $VERSION Kurulumu" --menu "Bu bilgisayar hangisi?" 15 70 3 \
+    ROLE=$(whiptail --title "KilitX $VERSION Kurulumu" --menu "Bu bilgisayar hangisi?" 15 70 3 \
       ogrenci "Öğrenci bilgisayarı (kilit ekranı, istemci)" \
       ogretmen "Öğretmen / yönetim bilgisayarı (yönetim paneli)" \
       tam "Tam kurulum (ikisi birden)" 3>&1 1>&2 2>&3) || exit 1
   else
-    say "Lab Kilit $VERSION kurulumu"
+    say "KilitX $VERSION kurulumu"
     say "  1) Öğrenci bilgisayarı"
     say "  2) Öğretmen / yönetim bilgisayarı"
     say "  3) Tam kurulum"
@@ -181,7 +181,7 @@ install_debs() {
 
 do_uninstall() {
   if [ "$SILENT" -eq 0 ] && [ -t 0 ]; then
-    printf 'Lab Kilit kaldırılsın mı? [e/H]: '
+    printf 'KilitX kaldırılsın mı? [e/H]: '
     read -r ans || ans=""
     case "$ans" in e|E|evet|Evet) ;; *) say "Vazgeçildi."; exit 0 ;; esac
   fi
@@ -201,7 +201,7 @@ do_uninstall() {
     for p in $SERVER_TCP_PORTS; do ufw delete allow "$p/tcp" >/dev/null 2>&1 || true; done
     ufw delete allow "$DISCOVERY_PORT/udp" >/dev/null 2>&1 || true
   fi
-  say "Lab Kilit kaldırıldı."
+  say "KilitX kaldırıldı."
   exit 0
 }
 
@@ -287,7 +287,7 @@ enable_x11() {
       ;;
     sddm)
       mkdir -p /etc/sddm.conf.d
-      printf '# Lab Kilit: giriş ekranı X11 ile çalışsın (geri almak için: --wayland)\n[General]\nDisplayServer=x11\n' > "$SDDM_CONF"
+      printf '# KilitX: giriş ekranı X11 ile çalışsın (geri almak için: --wayland)\n[General]\nDisplayServer=x11\n' > "$SDDM_CONF"
       # Varsayılan oturum olarak Plasma (X11) seçilsin.
       xs=$(ls /usr/share/xsessions/plasmax11.desktop /usr/share/xsessions/plasma.desktop 2>/dev/null | head -n 1)
       if [ -z "$xs" ] && command -v apt-get >/dev/null 2>&1; then
@@ -366,13 +366,13 @@ kilit ekranı daha kolay atlatılabilir.
 
 # ---------------------------------------------------------------------------
 # Otomatik giriş: öğrenci bilgisayarı açılınca işletim sistemi şifre sormadan oturum açar
-# (ekranı Lab Kilit korur). Kaldırınca ya da --otomatik-giris-kaldir ile eski hâline döner.
+# (ekranı KilitX korur). Kaldırınca ya da --otomatik-giris-kaldir ile eski hâline döner.
 # ---------------------------------------------------------------------------
 
 AUTOLOGIN_LIGHTDM=/etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
 AUTOLOGIN_SDDM=/etc/sddm.conf.d/90-labkilit-otomatik-giris.conf
 AUTOLOGIN_MARK="# labkilit-otomatik-giris"
-# Lab Kilit'in devre dışı bıraktığı eski otomatik giriş satırlarının öneki (geri alınırken silinir)
+# KilitX'in devre dışı bıraktığı eski otomatik giriş satırlarının öneki (geri alınırken silinir)
 AUTOLOGIN_OFF="#labkilit# "
 
 # Kurulumu başlatan kullanıcı (sudo / pkexec), yoksa açık oturumun sahibi. Root ve sistem hesapları hariç.
@@ -436,7 +436,7 @@ autologin_on() {
       mkdir -p /etc/lightdm/lightdm.conf.d
       # lightdm.conf, conf.d dosyalarından sonra okunur: oradaki eski ayar bizimkini ezmesin.
       comment_keys /etc/lightdm/lightdm.conf autologin-user autologin-user-timeout
-      printf '# Lab Kilit: öğrenci bilgisayarı şifre sormadan açılır (geri almak için: --otomatik-giris-kaldir)\n[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$u" > "$AUTOLOGIN_LIGHTDM"
+      printf '# KilitX: öğrenci bilgisayarı şifre sormadan açılır (geri almak için: --otomatik-giris-kaldir)\n[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$u" > "$AUTOLOGIN_LIGHTDM"
       # Bazı dağıtımlarda (Ubuntu) LightDM otomatik girişi "autologin" grubundaki kullanıcılara izin verir.
       if getent group autologin >/dev/null 2>&1; then usermod -aG autologin "$u" 2>/dev/null || true; fi
       ;;
@@ -455,7 +455,7 @@ autologin_on() {
       # /etc/sddm.conf, conf.d dosyalarını ezer.
       comment_keys /etc/sddm.conf User Session
       s=$(sddm_session)
-      printf '# Lab Kilit: öğrenci bilgisayarı şifre sormadan açılır (geri almak için: --otomatik-giris-kaldir)\n[Autologin]\nUser=%s\nSession=%s\nRelogin=false\n' "$u" "$s" > "$AUTOLOGIN_SDDM"
+      printf '# KilitX: öğrenci bilgisayarı şifre sormadan açılır (geri almak için: --otomatik-giris-kaldir)\n[Autologin]\nUser=%s\nSession=%s\nRelogin=false\n' "$u" "$s" > "$AUTOLOGIN_SDDM"
       ;;
     *)
       say "UYARI: Giriş yöneticisi tanınmadı (${dm:-bilinmiyor}); otomatik giriş ayarlanamadı. Sistem ayarlarından elle açın."
@@ -473,7 +473,7 @@ autologin_wizard() {
   if [ "$SILENT" -eq 0 ] && [ "$AUTOLOGIN" != "evet" ]; then
     if use_dialog; then
       AUTOLOGIN_USER=$(whiptail --title "Otomatik giriş" --inputbox \
-        "Bilgisayar açılınca işletim sistemi şifre sormadan bu hesapla oturum açsın.\nEkranı Lab Kilit korur.\n\nHesap adı (boş bırakırsanız otomatik giriş ayarlanmaz):" \
+        "Bilgisayar açılınca işletim sistemi şifre sormadan bu hesapla oturum açsın.\nEkranı KilitX korur.\n\nHesap adı (boş bırakırsanız otomatik giriş ayarlanmaz):" \
         13 74 "$AUTOLOGIN_USER" 3>&1 1>&2 2>&3) || AUTOLOGIN_USER=""
     else
       printf 'Bilgisayar açılınca şifre sormadan oturum açılacak hesap (boş: otomatik giriş yok) [%s]: ' "$AUTOLOGIN_USER"
@@ -575,9 +575,9 @@ if [ "$ROLE" != "ogretmen" ]; then
 fi
 
 say ""
-say "Lab Kilit $VERSION kuruldu."
+say "KilitX $VERSION kuruldu."
 case "$ROLE" in
-  ogretmen) say "Yönetim panelini uygulama menüsünden \"Lab Kilit Yönetim\" ile açın." ;;
+  ogretmen) say "Yönetim panelini uygulama menüsünden \"KilitX Yönetim\" ile açın." ;;
   ogrenci) say "İstemci, kullanıcılar oturum açtığında otomatik başlar. Denemek için oturumu kapatıp açın." ;;
   tam) say "Yönetim paneli uygulama menüsünde; istemci oturum açılışında otomatik başlar." ;;
 esac

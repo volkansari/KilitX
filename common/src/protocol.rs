@@ -57,7 +57,7 @@ pub enum ToServer {
     MobileCode { code: String },
     // --- 1.6.0 ve sonrası (yalnızca panel 1.6.0+ ise gönderilir) ---
     /// İstemci bilgileri: platform ("windows-x86_64", "linux-x86_64-pardus23" ...) ve
-    /// yönetici yetkili Lab Kilit servisinin durumu.
+    /// yönetici yetkili KilitX servisinin durumu.
     Info(ClientInfo),
     /// `ToClient::Screen` isteğine yanıt: ekran görüntüsü (JPEG).
     Screen {
@@ -83,7 +83,7 @@ pub enum ToServer {
 #[serde(default)]
 pub struct ClientInfo {
     pub platform: String,
-    /// Lab Kilit servisi çalışıyor (uzaktan güncelleme ve çevrimdışı mobil kod için gerekir).
+    /// KilitX servisi çalışıyor (uzaktan güncelleme ve çevrimdışı mobil kod için gerekir).
     pub service: bool,
     /// Servisin sakladığı mobil kod anahtarı sayısı.
     pub mobile_keys: usize,
@@ -129,7 +129,7 @@ pub enum ToClient {
     Update { version: String },
     /// Servis için şifrelenmiş sınıf Drive hesabı (`DriveOffer` yanıtı; düz metin [`DirectDrive`]).
     DriveCreds(SealedKeys),
-    /// Lab Kilit'i bu bilgisayardan kaldır (yalnızca istemci [`PROTOCOL_V3`]+ ise gönderilir).
+    /// KilitX'i bu bilgisayardan kaldır (yalnızca istemci [`PROTOCOL_V3`]+ ise gönderilir).
     /// İmza: [`crate::sign::uninstall_message`] (servis kimliği + zaman); servis doğrular.
     Uninstall {
         unix: i64,
@@ -140,12 +140,12 @@ pub enum ToClient {
     /// Bu MAC adreslerine kendi ağından sihirli paket gönder (panel başka ağdayken aracılık).
     Wake { macs: Vec<String> },
     // --- 1.11.0 ve sonrası (yalnızca istemci [`PROTOCOL_V5`]+ ise gönderilir) ---
-    /// Bilgisayarın Lab Kilit'te görünen adı (boş: sistemin bilgisayar adı). İstemci
+    /// Bilgisayarın KilitX'te görünen adı (boş: sistemin bilgisayar adı). İstemci
     /// `ToServer::Name` ile geçerli adını bildirir.
     SetName(String),
 }
 
-/// Sınıfın kendi Google Drive hesabı: öğrenci bilgisayarındaki Lab Kilit servisi bu klasörü
+/// Sınıfın kendi Google Drive hesabı: öğrenci bilgisayarındaki KilitX servisi bu klasörü
 /// yönetim paneline gerek kalmadan doğrudan eşitler (yalnızca okuma izni).
 /// Servise yalnızca şifreli ve panel imzalı gelir; servis klasöründe (öğrenci okuyamaz) saklanır.
 /// `refresh_token` boşsa servis kayıtlı hesabı siler.
@@ -222,7 +222,7 @@ pub struct SealedKeys {
 }
 
 /// Kurulum paketindeki `anahtarlar.lkp`: panelin açık anahtarı ve (istenirse) kilit açma anahtarları.
-/// Kurulum yönetici yetkisiyle Lab Kilit servisine aktarır (`lab-istemci anahtar-yukle`); böylece
+/// Kurulum yönetici yetkisiyle KilitX servisine aktarır (`lab-istemci anahtar-yukle`); böylece
 /// bilgisayar yönetime hiç bağlanmadan da açılabilir. İlk bağlantıda güncel anahtarlar panelden gelir.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -242,6 +242,7 @@ const PACKAGE_MAGIC: &[u8] = b"LKP1";
 /// Gömülü paket anahtarı. Amaç dosyanın bilgisayarda ya da tahtada açılınca doğrudan
 /// okunmamasıdır; program açık kaynak olduğundan kararlı birine karşı koruma değildir.
 fn package_key() -> ring::aead::LessSafeKey {
+    // Eski proje adı bilerek korunur: değişirse mevcut kurulum paketlerinin anahtarı çözülemez.
     let k = crate::crypto::sha256(b"Lab Kilit kurulum anahtar paketi / v1 / 7f3c9a1e");
     ring::aead::LessSafeKey::new(ring::aead::UnboundKey::new(&ring::aead::CHACHA20_POLY1305, &k).expect("anahtar uzunluğu"))
 }

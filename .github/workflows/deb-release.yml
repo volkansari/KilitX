@@ -358,7 +358,7 @@ jobs:
           path: dist/*
 
   build-android:
-    name: Build Lab Kilit Mobil (Android APK)
+    name: Build KilitX Mobil (Android APK)
     runs-on: ubuntu-24.04
 
     steps:
@@ -416,7 +416,7 @@ jobs:
           path: dist/*
 
   build-ios:
-    name: Build Lab Kilit Mobil (iOS, unsigned IPA)
+    name: Build KilitX Mobil (iOS, unsigned IPA)
     runs-on: macos-15
 
     steps:
@@ -514,7 +514,7 @@ jobs:
           name: lab-kilit-mobil-web
           path: release/web
 
-      # Öğrenci bilgisayarlarındaki Lab Kilit servisi yalnızca bu imzayı taşıyan sürümleri kurar
+      # Öğrenci bilgisayarlarındaki KilitX servisi yalnızca bu imzayı taşıyan sürümleri kurar
       # (uzaktan güncelleme). Açık anahtar: common/src/sign.rs RELEASE_PUBLIC_KEY.
       - name: Sign checksum lists
         env:
@@ -541,5 +541,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Lab Kilit $TAG" --notes "Windows x64 and 32-bit (x86) installers (LabKilit-Setup), Windows zips, Linux amd64 and i386 (32-bit), Pardus 23 / Debian 12 (amd64, *-pardus23-*), Debian packages and Debian setups (.run), Lab Kilit Mobil (Android APK, unsigned iOS IPA, web zip)"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "KilitX $TAG" --notes "Windows x64 and 32-bit (x86) installers (LabKilit-Setup), Windows zips, Linux amd64 and i386 (32-bit), Pardus 23 / Debian 12 (amd64, *-pardus23-*), Debian packages and Debian setups (.run), KilitX Mobil (Android APK, unsigned iOS IPA, web zip)"
           gh release upload "$TAG" release/windows/* release/windows-x86/* release/linux/*.deb release/linux/*.run release/linux/*.tar.gz release/linux/LINUX-SHA256SUMS.txt release/linux/LINUX-SHA256SUMS.txt.sig release/linux-i386/* release/pardus23/* release/android/* release/ios/* release/web/* --clobber

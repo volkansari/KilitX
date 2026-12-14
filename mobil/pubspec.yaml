@@ -1,5 +1,5 @@
 name: lab_kilit_mobil
-description: "Lab Kilit Mobil - öğretmen telefonu için 5 haneli kilit açma kodu üretici."
+description: "KilitX Mobil - öğretmen telefonu için 5 haneli kilit açma kodu üretici."
 publish_to: "none"
 version: 1.17.0+24
 

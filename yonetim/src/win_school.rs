@@ -1,6 +1,6 @@
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use lab_common::models::{default_lessons, generate_lessons, Lesson, SchoolInfo};
-use lab_common::util::hm;
+use kilitx_common::models::{default_lessons, generate_lessons, Lesson, SchoolInfo};
+use kilitx_common::util::hm;
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, section, status_line, tab_bar, time_edit};

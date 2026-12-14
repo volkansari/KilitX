@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use eframe::egui::{self, pos2, vec2, Color32, Event, Key, PointerButton, Rect, Sense, TextureHandle, TextureOptions};
-use lab_common::protocol::{MouseButton, RemoteInput, ToClient};
+use kilitx_common::protocol::{MouseButton, RemoteInput, ToClient};
 
 use crate::state::{lock, ScreenImage, SharedRef};
 use crate::widgets::dialog;
@@ -59,7 +59,7 @@ impl Default for DesktopWin {
     }
 }
 
-/// egui tuşu -> uzaktan kontrol tuş adı (`lab_common::protocol::KEY_NAMES`). İkinci değer:
+/// egui tuşu -> uzaktan kontrol tuş adı (`kilitx_common::protocol::KEY_NAMES`). İkinci değer:
 /// tuş yazı da üretir (değiştirici yoksa yazı olayıyla gönderilir).
 fn key_name(key: Key) -> Option<(String, bool)> {
     let named = |s: &str| Some((s.to_string(), false));
@@ -324,7 +324,7 @@ mod tests {
         for k in [Key::A, Key::Z, Key::Num0, Key::Enter, Key::ArrowLeft, Key::F12, Key::Space] {
             let (name, _) = key_name(k).unwrap();
             let single = name.len() == 1 && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
-            assert!(single || lab_common::protocol::KEY_NAMES.contains(&name.as_str()), "{name}");
+            assert!(single || kilitx_common::protocol::KEY_NAMES.contains(&name.as_str()), "{name}");
         }
         assert_eq!(key_name(Key::A), Some(("A".into(), true)));
         assert_eq!(key_name(Key::Num5), Some(("5".into(), true)));

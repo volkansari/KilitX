@@ -1,4 +1,4 @@
-// Lab Kilit mobil kod algoritması.
+// KilitX mobil kod algoritması.
 //
 // Yönetim panelindeki `common/src/totp.rs` ile birebir aynıdır:
 // - Anahtar: öğretmene verilen şifre; harf ve rakam dışındaki karakterler atılır,
@@ -34,7 +34,7 @@ String? secretProblem(String s) {
   final bad = n.split('').where((c) => !secretAlphabet.contains(c)).toSet().toList()..sort();
   if (bad.isNotEmpty) {
     return 'Anahtarda şu karakter(ler) bulunmaz: ${bad.join(', ')}. '
-        'Lab Kilit anahtarlarında 0 (sıfır), 1 (bir), I ve O kullanılmaz; '
+        'KilitX anahtarlarında 0 (sıfır), 1 (bir), I ve O kullanılmaz; '
         'büyük olasılıkla benzer bir harf/rakam yanlış okundu (ör. 0 yerine D veya Q, 1 yerine L). '
         'Anahtarı yönetim panelinde tekrar kontrol edin.';
   }
@@ -70,7 +70,7 @@ final _schoolId = RegExp(r'^[A-Za-z0-9_-]{22,64}$');
 /// Yönetim panelinin gösterdiği QR kodu çözer (bkz. `common/src/totp.rs`: `key_uri`):
 /// `labkilit://anahtar?ad=<öğretmen>&k=<ABCD-EFGH-JKLM-NPQR>[&o=<okul>&n=<no>[&y=1]]`.
 /// Yalnızca anahtar yazılı bir QR kod da kabul edilir (ad boş döner).
-/// Lab Kilit anahtarı değilse null döner.
+/// KilitX anahtarı değilse null döner.
 KeyLink? parseKeyUri(String raw) {
   final text = raw.trim();
   if (text.toLowerCase().startsWith('labkilit:')) {

@@ -3,7 +3,7 @@
 //! Panel bir tarayıcı motoru içermediği için editör, panelin yalnızca bu bilgisayardan
 //! (127.0.0.1) erişilebilen küçük bir HTTP sunucusunda açılır ve varsayılan tarayıcıda gösterilir.
 //! Adreste rastgele bir anahtar bulunur; anahtarı bilmeyen (ör. başka bir web sayfası) içeriği
-//! okuyamaz ve değiştiremez. "Kaydet" ile gelen HTML [`lab_common::html::sanitize`] ile
+//! okuyamaz ve değiştiremez. "Kaydet" ile gelen HTML [`kilitx_common::html::sanitize`] ile
 //! temizlenir ve panele aktarılır. Editör sayfası dışarıdan hiçbir dosya yüklemez (çevrimdışı çalışır).
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use lab_common::html::{sanitize, MAX_HTML_BYTES};
+use kilitx_common::html::{sanitize, MAX_HTML_BYTES};
 
 const PAGE: &str = include_str!("editor.html");
 
@@ -41,7 +41,7 @@ impl EditorSession {
         let listener = TcpListener::bind(("127.0.0.1", 0))?;
         listener.set_nonblocking(true)?;
         let port = listener.local_addr()?.port();
-        let token = lab_common::crypto::random_token(16);
+        let token = kilitx_common::crypto::random_token(16);
         let shared = Arc::new(Mutex::new(Shared { title: title.to_string(), html: html.to_string(), saved: None }));
         let stop = Arc::new(AtomicBool::new(false));
         let (sh, st) = (shared.clone(), stop.clone());

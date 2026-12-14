@@ -1,5 +1,5 @@
 //! Windows otomatik giriş: öğrenci bilgisayarı açılınca Windows şifre sormadan oturum açar
-//! (ekranı Lab Kilit korur). Kurulum programı yönetici yetkisiyle çağırır:
+//! (ekranı KilitX korur). Kurulum programı yönetici yetkisiyle çağırır:
 //!
 //!   lab-kilit-servis.exe otomatik-giris-kur <kullanıcı>   şifre LABKILIT_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
 //!   lab-kilit-servis.exe otomatik-giris-kaldir
@@ -37,7 +37,7 @@ pub fn uninstall() {
     #[cfg(windows)]
     match win::disable() {
         Ok(true) => println!("Otomatik giriş kapatıldı."),
-        Ok(false) => println!("Lab Kilit otomatik giriş ayarlamamış; değişiklik yapılmadı."),
+        Ok(false) => println!("KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı."),
         Err(e) => {
             eprintln!("Otomatik giriş kapatılamadı: {e}");
             std::process::exit(1);
@@ -71,7 +71,7 @@ mod win {
     const WINLOGON: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
     /// Windows 10/11: "Windows Hello ile oturum açmayı zorunlu kıl" açıkken otomatik giriş yok sayılır.
     const PASSWORDLESS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device";
-    /// Lab Kilit'in ayarladığını hatırlar: kaldırırken başkasının ayarına dokunulmasın.
+    /// KilitX'in ayarladığını hatırlar: kaldırırken başkasının ayarına dokunulmasın.
     const MARK_KEY: &str = r"SOFTWARE\LabKilit";
     const MARK_VALUE: &str = "OtomatikGiris";
     /// ERROR_ACCOUNT_RESTRICTION: boş şifreli hesaplar LogonUser ile doğrulanamaz (ilke), giriş yine çalışır.
@@ -195,7 +195,7 @@ mod win {
         Ok(())
     }
 
-    /// Yalnızca Lab Kilit'in açtığı otomatik girişi kapatır. Kapattıysa `true`.
+    /// Yalnızca KilitX'in açtığı otomatik girişi kapatır. Kapattıysa `true`.
     pub fn disable() -> Result<bool, String> {
         if get_sz(MARK_KEY, MARK_VALUE).is_none() {
             return Ok(false);

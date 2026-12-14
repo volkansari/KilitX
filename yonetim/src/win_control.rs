@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use eframe::egui::{self, Color32, RichText};
-use lab_common::models::PowerAction;
-use lab_common::protocol::ToClient;
+use kilitx_common::models::PowerAction;
+use kilitx_common::protocol::ToClient;
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, resolve, section, status_line, target_picker, Target};

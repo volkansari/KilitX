@@ -9,7 +9,7 @@
 //!
 //! Öğrenci bilgisayarları "İstemcileri Güncelle" penceresinden bu panelin sürümüne güncellenir:
 //! panel dosyaları GitHub'dan indirip imzasını doğrular ve yerel ağda istemcilere verir; kurulumu
-//! istemcideki Lab Kilit servisi, imzayı kendisi de doğrulayarak yapar (`win_clientupdate`).
+//! istemcideki KilitX servisi, imzayı kendisi de doğrulayarak yapar (`win_clientupdate`).
 
 use std::fs::{self, File};
 use std::io::{BufWriter, Read, Write};
@@ -18,16 +18,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, RichText};
-use lab_common::VERSION;
+use kilitx_common::VERSION;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::dialog;
 
-const API_URL: &str = "https://api.github.com/repos/volkansari/lab-kilit/releases/latest";
-const TAG_API_URL: &str = "https://api.github.com/repos/volkansari/lab-kilit/releases/tags/v";
-pub const RELEASES_URL: &str = "https://github.com/volkansari/lab-kilit/releases";
+const API_URL: &str = "https://api.github.com/repos/volkansari/KilitX/releases/latest";
+const TAG_API_URL: &str = "https://api.github.com/repos/volkansari/KilitX/releases/tags/v";
+pub const RELEASES_URL: &str = "https://github.com/volkansari/KilitX/releases";
 /// Debian derlemesinin türü: Pardus 23 / Debian 12 yapısında derleme sırasında "pardus23" verilir.
 const VARIANT: Option<&str> = option_env!("LABKILIT_VARIANT");
 
@@ -50,8 +50,8 @@ struct GhAsset {
 }
 
 #[allow(unused_imports)]
-pub use lab_common::release::{is_newer, parse_version, sum_for};
-use lab_common::release::ClientFiles;
+pub use kilitx_common::release::{is_newer, parse_version, sum_for};
+use kilitx_common::release::ClientFiles;
 
 /// Bu bilgisayar için indirilecek dosyalar ve doğrulama listesi.
 #[derive(Debug, PartialEq)]
@@ -112,7 +112,7 @@ fn agent() -> ureq::Agent {
     crate::http::builder()
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(60))
-        .user_agent("lab-kilit-yonetim")
+        .user_agent("kilitx-yonetim")
         .build()
 }
 
@@ -132,7 +132,7 @@ fn fetch_release(url: &str) -> Result<GhRelease, String> {
 
 /// Panelin öğrenci bilgisayarlarına dağıttığı güncelleme dosyalarının klasörü.
 pub fn dist_dir() -> PathBuf {
-    lab_common::util::data_dir().join("guncelleme-dagitim")
+    kilitx_common::util::data_dir().join("guncelleme-dagitim")
 }
 
 /// İstemcilerin çektiği güncelleme dosyası (yalnızca bu klasördeki düz dosya adları).
@@ -188,7 +188,7 @@ pub fn prepare_client_files(version: &str, platforms: &[String], progress: &dyn 
     }
     let mut seen = std::collections::BTreeSet::new();
     for platform in platforms {
-        let Some(files) = lab_common::release::client_files(version, platform) else { continue };
+        let Some(files) = kilitx_common::release::client_files(version, platform) else { continue };
         if seen.insert(files.file.clone()) {
             fetch_verified(&rel, &files, &dir, progress)?;
         }
@@ -202,14 +202,14 @@ fn fetch_verified(rel: &GhRelease, files: &ClientFiles, dir: &Path, progress: &d
     let find = |name: &str| rel.assets.iter().find(|a| a.name == name).ok_or_else(|| format!("Sürümde {name} dosyası yok."));
     let sums = download_small(find(&files.sums)?)?;
     let sig = download_small(find(&files.sig())?).map_err(|e| format!("{e} (imzalı sürümler 1.6.0 ile başlar)"))?;
-    if !lab_common::sign::verify_release(&sums, &sig) {
+    if !kilitx_common::sign::verify_release(&sums, &sig) {
         return Err(format!("{} imzası doğrulanamadı.", files.sums));
     }
     let want = sum_for(&String::from_utf8_lossy(&sums), &files.file).ok_or_else(|| format!("{} doğrulama listesinde yok.", files.file))?;
     let path = dir.join(&files.file);
     if sha256_file(&path).as_deref() != Some(want.as_str()) {
         let asset = find(&files.file)?;
-        progress(format!("{} indiriliyor ({})…", files.file, lab_common::util::human_size(asset.size)));
+        progress(format!("{} indiriliyor ({})…", files.file, kilitx_common::util::human_size(asset.size)));
         let resp = agent().get(&asset.browser_download_url).call().map_err(|e| format!("{} indirilemedi: {}", files.file, crate::http::describe(&e)))?;
         let part = dir.join(format!("{}.part", files.file));
         let mut w = BufWriter::new(File::create(&part).map_err(|e| e.to_string())?);
@@ -230,8 +230,8 @@ fn fetch_verified(rel: &GhRelease, files: &ClientFiles, dir: &Path, progress: &d
 /// Kurulum paketi için `platform`a uygun tam kurulum programını (bu panelin sürümü) GitHub'dan
 /// indirir ve doğrular. İndirilenler saklanır; aynı dosya bir daha indirilmez.
 pub fn download_setup(platform: &str, progress: &dyn Fn(String)) -> Result<PathBuf, String> {
-    let files = lab_common::release::setup_files(VERSION, platform).ok_or("Bu işletim sistemi için kurulum yok.")?;
-    let dir = lab_common::util::data_dir().join("kurulum-indirilen");
+    let files = kilitx_common::release::setup_files(VERSION, platform).ok_or("Bu işletim sistemi için kurulum yok.")?;
+    let dir = kilitx_common::util::data_dir().join("kurulum-indirilen");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Başka sürümlerin dosyaları silinir.
     if let Ok(entries) = fs::read_dir(&dir) {
@@ -456,7 +456,7 @@ impl UpdateWin {
                         let s = lock(&sh);
                         s.save();
                     }
-                    lock(&sh).log(format!("⬆ Lab Kilit {} kuruluyor, panel yeniden başlatılacak", rel.version));
+                    lock(&sh).log(format!("⬆ KilitX {} kuruluyor, panel yeniden başlatılacak", rel.version));
                     // Kurulum programının dosyaları değiştirebilmesi için panel kapanır.
                     std::thread::sleep(Duration::from_millis(1500));
                     std::process::exit(0);
@@ -496,7 +496,7 @@ impl UpdateWin {
                     });
                 }
                 Status::UpToDate => {
-                    ui.colored_label(Color32::from_rgb(30, 130, 60), "✔ Lab Kilit güncel.");
+                    ui.colored_label(Color32::from_rgb(30, 130, 60), "✔ KilitX güncel.");
                     if ui.button("🔄 Yeniden denetle").clicked() {
                         self.start_check(ctx);
                     }
@@ -534,7 +534,7 @@ impl UpdateWin {
                     ui.label(format!("v{version} indiriliyor…"));
                     let frac = if *total > 0 { *done as f32 / *total as f32 } else { 0.0 };
                     ui.add(egui::ProgressBar::new(frac).show_percentage());
-                    ui.weak(format!("{} / {}", lab_common::util::human_size(*done), lab_common::util::human_size(*total)));
+                    ui.weak(format!("{} / {}", kilitx_common::util::human_size(*done), kilitx_common::util::human_size(*total)));
                 }
                 Status::Installing => {
                     ui.horizontal(|ui| {
@@ -634,8 +634,8 @@ mod tests {
             }
         }
         // Kurulum paketi penceresinin indirdiği tam kurulum programları da sürümde (imzalı listelerle).
-        for p in lab_common::release::PACKAGE_PLATFORMS {
-            let f = lab_common::release::setup_files(v, p).unwrap();
+        for p in kilitx_common::release::PACKAGE_PLATFORMS {
+            let f = kilitx_common::release::setup_files(v, p).unwrap();
             for n in [f.file.clone(), f.sums.clone(), f.sig()] {
                 assert!(names.contains(&n.as_str()), "{n} yok ({p})");
             }

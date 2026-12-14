@@ -1,8 +1,8 @@
-//! Lab Kilit servisi: öğrenci bilgisayarında yönetici (Windows: SYSTEM, Linux: root) yetkisiyle
+//! KilitX servisi: öğrenci bilgisayarında yönetici (Windows: SYSTEM, Linux: root) yetkisiyle
 //! çalışır ve yalnızca 127.0.0.1 üzerinden istemci ajanına hizmet verir.
 //!
 //! - Uzaktan güncelleme: ajan, yönetim panelinin istediği sürümü servise bildirir. Servis dosyaları
-//!   panelden çeker, SHA-256 listesinin resmi Lab Kilit imzasını ve dosyanın özetini doğrular, yalnızca
+//!   panelden çeker, SHA-256 listesinin resmi KilitX imzasını ve dosyanın özetini doğrular, yalnızca
 //!   daha yeni bir sürümse kurar. İmza denetimi sayesinde ne öğrenci ne de ağdaki sahte bir "yönetim"
 //!   bu yolla bilgisayara başka bir program kurdurabilir.
 //! - Çevrimdışı mobil kod: öğretmenlerin mobil kod anahtarları panelden şifreli gelir ve yalnızca
@@ -21,11 +21,11 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use lab_common::net::{read_frame, write_frame};
-use lab_common::protocol::{DirectDrive, KeyPackage, MobileOffer, MobileSecret, SealedKeys};
-use lab_common::release::{self, UPDATE_FETCH_FOLDER};
-use lab_common::sign::{self, Identity, PendingOffer};
-use lab_common::{totp, transfer, SERVER_FILE_PORT, SERVICE_PORT, VERSION};
+use kilitx_common::net::{read_frame, write_frame};
+use kilitx_common::protocol::{DirectDrive, KeyPackage, MobileOffer, MobileSecret, SealedKeys};
+use kilitx_common::release::{self, UPDATE_FETCH_FOLDER};
+use kilitx_common::sign::{self, Identity, PendingOffer};
+use kilitx_common::{totp, transfer, SERVER_FILE_PORT, SERVICE_PORT, VERSION};
 use serde::{Deserialize, Serialize};
 
 /// Ajan -> servis
@@ -48,9 +48,9 @@ pub enum SvcReq {
     Uninstall { unix: i64, sig: Vec<u8> },
     /// Telefonun bulut kaydını (komut / işlem) servisteki mobil anahtarla doğrulayıp açar.
     /// Mobil anahtarların gizli değerleri yalnızca serviste olduğundan öğrenci komut uyduramaz.
-    CloudOpen { sid: String, kind: String, id: String, rec: lab_common::bulut::Kayit },
+    CloudOpen { sid: String, kind: String, id: String, rec: kilitx_common::bulut::Kayit },
     /// Panelin buluta yazdığı imzalı geçerli anahtar listesi (silinen anahtarlar hemen reddedilsin).
-    CloudKeys { sid: String, list: lab_common::bulut::ImzaliListe },
+    CloudKeys { sid: String, list: kilitx_common::bulut::ImzaliListe },
 }
 
 /// Servis -> ajan
@@ -93,7 +93,7 @@ const FAIL_WINDOW: Duration = Duration::from_secs(60);
 
 fn connect_service(timeout: Duration) -> Result<TcpStream, String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], SERVICE_PORT));
-    let s = TcpStream::connect_timeout(&addr, Duration::from_millis(800)).map_err(|_| "Lab Kilit servisi çalışmıyor".to_string())?;
+    let s = TcpStream::connect_timeout(&addr, Duration::from_millis(800)).map_err(|_| "KilitX servisi çalışmıyor".to_string())?;
     let _ = s.set_read_timeout(Some(timeout));
     Ok(s)
 }
@@ -237,11 +237,11 @@ fn load_store(dir: &Path) -> Store {
 /// Sabitlenmiş panel anahtarı (`panel.pub`, base64).
 fn load_panel_pub(dir: &Path) -> Option<Vec<u8>> {
     let text = fs::read_to_string(dir.join("panel.pub")).ok()?;
-    lab_common::b64::decode(text.trim()).filter(|k| k.len() == 32)
+    kilitx_common::b64::decode(text.trim()).filter(|k| k.len() == 32)
 }
 
 fn save_panel_pub(dir: &Path, key: &[u8]) -> Result<(), String> {
-    write_private(&dir.join("panel.pub"), lab_common::b64::encode(key).as_bytes())
+    write_private(&dir.join("panel.pub"), kilitx_common::b64::encode(key).as_bytes())
         .map_err(|e| format!("Panel anahtarı kaydedilemedi: {e}"))
 }
 
@@ -364,7 +364,7 @@ impl State {
         }
     }
 
-    fn cloud_keys(&mut self, sid: &str, list: &lab_common::bulut::ImzaliListe) -> SvcResp {
+    fn cloud_keys(&mut self, sid: &str, list: &kilitx_common::bulut::ImzaliListe) -> SvcResp {
         let Some(pin) = self.panel_pub.as_deref() else {
             return SvcResp::Error("Yönetim paneli anahtarı yok; anahtar listesi doğrulanamaz".into());
         };
@@ -382,8 +382,8 @@ impl State {
         }
     }
 
-    fn cloud_open(&self, sid: &str, kind: &str, id: &str, rec: &lab_common::bulut::Kayit) -> SvcResp {
-        use lab_common::bulut::{aad, key_from_secret};
+    fn cloud_open(&self, sid: &str, kind: &str, id: &str, rec: &kilitx_common::bulut::Kayit) -> SvcResp {
+        use kilitx_common::bulut::{aad, key_from_secret};
         if !matches!(kind, "komut" | "islem") {
             return SvcResp::Error("Geçersiz kayıt türü".into());
         }
@@ -523,7 +523,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
             let s = lock(&state);
             match sign::check_uninstall(s.panel_pub.as_deref(), &s.id.public(), unix, totp::unix_now(), &sig).and_then(|()| uninstall()) {
                 Ok(()) => {
-                    eprintln!("[lab-kilit-servis] Yönetim panelinin isteğiyle Lab Kilit kaldırılıyor");
+                    eprintln!("[lab-kilit-servis] Yönetim panelinin isteğiyle KilitX kaldırılıyor");
                     SvcResp::Ok
                 }
                 Err(e) => {
@@ -602,13 +602,13 @@ fn handle(state: StateRef, mut stream: TcpStream) {
 }
 
 fn file_sha256(path: &Path) -> Result<String, String> {
-    fs::read(path).map(|b| lab_common::crypto::sha256_hex(&b)).map_err(|e| e.to_string())
+    fs::read(path).map(|b| kilitx_common::crypto::sha256_hex(&b)).map_err(|e| e.to_string())
 }
 
 /// İndirilen sürümü doğrular: imzalı SHA-256 listesi + dosyanın özeti.
 pub fn verify_download(sums: &[u8], sig: &[u8], file_name: &str, file: &Path) -> Result<(), String> {
     if !sign::verify_release(sums, sig) {
-        return Err("İmza geçersiz: dosyalar resmi bir Lab Kilit sürümüne ait değil.".into());
+        return Err("İmza geçersiz: dosyalar resmi bir KilitX sürümüne ait değil.".into());
     }
     let list = String::from_utf8_lossy(sums);
     let want = release::sum_for(&list, file_name).ok_or_else(|| format!("{file_name} imzalı listede yok."))?;
@@ -680,7 +680,7 @@ fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), St
     Ok((format!("{version} sürümü kuruldu."), true))
 }
 
-/// Lab Kilit istemcisini kaldırır (panelin imzalı isteğiyle). Kaldırma bu servisi de durdurduğu için
+/// KilitX istemcisini kaldırır (panelin imzalı isteğiyle). Kaldırma bu servisi de durdurduğu için
 /// servisten bağımsız bir süreçte, birkaç saniye sonra başlar; yanıt önce panele ulaşsın.
 #[cfg(not(windows))]
 fn uninstall() -> Result<(), String> {
@@ -694,7 +694,7 @@ fn uninstall() -> Result<(), String> {
     } else {
         // kur.sh ile kurulmuş: paketteki kaldir.sh'nin adımları
         let path = Path::new("/var/tmp/lab-kilit-kaldir.sh");
-        fs::write(path, lab_common::kurulum::linux_uninstall_script()).map_err(|e| format!("Kaldırma betiği yazılamadı: {e}"))?;
+        fs::write(path, kilitx_common::kurulum::linux_uninstall_script()).map_err(|e| format!("Kaldırma betiği yazılamadı: {e}"))?;
         format!("sleep 3; sh {0}; rm -f {0}", path.display())
     };
     // systemd-run: servis durdurulunca kaldırma işlemi de sonlanmasın (servisin cgroup'u dışında çalışır).
@@ -732,9 +732,9 @@ pub fn install_task() {
     #[cfg(windows)]
     {
         match win::install_task() {
-            Ok(()) => println!("Lab Kilit servisi kuruldu ve başlatıldı."),
+            Ok(()) => println!("KilitX servisi kuruldu ve başlatıldı."),
             Err(e) => {
-                eprintln!("Lab Kilit servisi kurulamadı: {e}");
+                eprintln!("KilitX servisi kurulamadı: {e}");
                 std::process::exit(1);
             }
         }
@@ -775,7 +775,7 @@ mod win {
         format!(
             r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Lab Kilit servisi: uzaktan güncelleme ve çevrimdışı mobil kod</Description></RegistrationInfo>
+  <RegistrationInfo><Description>KilitX servisi: uzaktan güncelleme ve çevrimdışı mobil kod</Description></RegistrationInfo>
   <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
@@ -866,7 +866,7 @@ mod win {
             (unins, vec!["/VERYSILENT".into(), "/SUPPRESSMSGBOXES".into(), "/NORESTART".into()])
         } else {
             // kaldir.bat: yönetici denetimi ve "pause" satırları olmadan, bu klasör için.
-            let script: String = lab_common::kurulum::windows_uninstall_script()
+            let script: String = kilitx_common::kurulum::windows_uninstall_script()
                 .lines()
                 .skip_while(|l| !l.starts_with("set \"HEDEF="))
                 .skip(1)
@@ -1027,7 +1027,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("lab-istemci_9.9.9-1_amd64.deb");
         fs::write(&file, b"paket").unwrap();
-        let sums = format!("{}  lab-istemci_9.9.9-1_amd64.deb\n", lab_common::crypto::sha256_hex(b"paket"));
+        let sums = format!("{}  lab-istemci_9.9.9-1_amd64.deb\n", kilitx_common::crypto::sha256_hex(b"paket"));
         let err = verify_download(sums.as_bytes(), &[0u8; 64], "lab-istemci_9.9.9-1_amd64.deb", &file).unwrap_err();
         assert!(err.contains("İmza geçersiz"), "{err}");
         let _ = fs::remove_dir_all(&dir);
@@ -1063,7 +1063,7 @@ mod tests {
         assert!(matches!(s.verify(&code), SvcResp::Verified { teacher: None, message } if message.contains("Çok fazla")));
 
         // Telefonun bulut kaydı yalnızca kendi yerinde (tür, okul, kimlik) açılır.
-        use lab_common::bulut::{aad, key_from_secret, Kayit};
+        use kilitx_common::bulut::{aad, key_from_secret, Kayit};
         let rec = Kayit::seal("1", &key_from_secret(&secret), &aad("komut", "okul", "17"), &1u8);
         assert!(matches!(s.cloud_open("okul", "komut", "17", &rec), SvcResp::CloudOpened { key: 1, admin: false, ref plain, .. } if plain == b"1"));
         assert!(matches!(s.cloud_open("okul", "komut", "18", &rec), SvcResp::Error(_)));
@@ -1072,7 +1072,7 @@ mod tests {
         assert!(matches!(s.cloud_open("okul", "komut", "17", &other), SvcResp::Error(_)));
 
         // Panelde silinen anahtar: imzalı listeyle kodu da komutu da reddedilir.
-        use lab_common::bulut::{GecerliAnahtarlar, ImzaliListe};
+        use kilitx_common::bulut::{GecerliAnahtarlar, ImzaliListe};
         let dir = std::env::temp_dir().join(format!("labkilit-servis-bulut-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         s.dir = dir.clone();

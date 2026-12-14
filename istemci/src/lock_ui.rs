@@ -12,10 +12,10 @@ use std::time::{Duration, Instant};
 
 use chrono::Local;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke};
-use lab_common::html::Block;
-use lab_common::html_view::{HtmlView, Theme};
-use lab_common::models::{Announcement, KeyKind};
-use lab_common::util::{countdown, lesson_status, now_min, now_secs, tr_date};
+use kilitx_common::html::Block;
+use kilitx_common::html_view::{HtmlView, Theme};
+use kilitx_common::models::{Announcement, KeyKind};
+use kilitx_common::util::{countdown, lesson_status, now_min, now_secs, tr_date};
 
 use crate::ipc::{LockIn, LockOut, LockScreenData};
 use crate::media_player::{MediaSlot, SlotState};
@@ -73,7 +73,7 @@ struct LockApp {
     preview: bool,
 }
 
-/// Tahta QR kodunu (`lab_common::tahta`) ekranda keskin görünecek bir görüntüye çevirir.
+/// Tahta QR kodunu (`kilitx_common::tahta`) ekranda keskin görünecek bir görüntüye çevirir.
 fn qr_texture(ctx: &egui::Context, uri: &str) -> Option<egui::TextureHandle> {
     use qrcode::{Color, EcLevel, QrCode};
     let code = QrCode::with_error_correction_level(uri, EcLevel::M).ok()?;
@@ -178,7 +178,7 @@ pub fn run() {
     }
 
     let sh = Arc::new(Mutex::new(Incoming::default()));
-    let viewport = egui::ViewportBuilder::default().with_title("Lab Kilit").with_icon(crate::app_icon());
+    let viewport = egui::ViewportBuilder::default().with_title("KilitX").with_icon(crate::app_icon());
     let viewport = if preview {
         viewport.with_inner_size([1280.0, 800.0]).with_position([30.0, 30.0]).with_always_on_top()
     } else {
@@ -187,11 +187,11 @@ pub fn run() {
     let options = eframe::NativeOptions { viewport, ..Default::default() };
     let sh2 = sh.clone();
     let res = eframe::run_native(
-        "Lab Kilit",
+        "KilitX",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::light());
-            lab_common::html_view::install_fonts(&cc.egui_ctx);
+            kilitx_common::html_view::install_fonts(&cc.egui_ctx);
             let ctx = cc.egui_ctx.clone();
             let sh3 = sh2.clone();
             std::thread::spawn(move || {
@@ -349,7 +349,7 @@ impl LockApp {
             let html = a.content_html();
             let stale = self.anns.get(&a.id).is_none_or(|v| v.html != html);
             if stale {
-                let blocks = lab_common::html::parse(&html);
+                let blocks = kilitx_common::html::parse(&html);
                 self.anns.insert(a.id, AnnView { html, title: a.title.clone(), seconds: a.display_seconds(), blocks });
             } else if let Some(v) = self.anns.get_mut(&a.id) {
                 v.title.clone_from(&a.title);
@@ -506,7 +506,7 @@ impl LockApp {
                                     ui.label(RichText::new("📱 Telefonla okutun").size(16.0).strong().color(Color32::from_gray(35)));
                                     ui.add(
                                         egui::Label::new(
-                                            RichText::new("Lab Kilit Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.")
+                                            RichText::new("KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.")
                                                 .size(13.0)
                                                 .color(Color32::from_gray(100)),
                                         )
@@ -689,7 +689,7 @@ impl eframe::App for LockApp {
 
             // Üst şerit: okul, ders durumu, saat
             let top = Rect::from_min_max(screen.min, pos2(screen.right(), content.top()));
-            let name = if d.school.name.is_empty() { "Lab Kilit".to_string() } else { d.school.name.clone() };
+            let name = if d.school.name.is_empty() { "KilitX".to_string() } else { d.school.name.clone() };
             let place = [d.school.il.as_str(), d.school.ilce.as_str()].iter().filter(|x| !x.is_empty()).cloned().collect::<Vec<_>>().join(" / ");
             let fs = top_h * 0.32;
             if place.is_empty() {
@@ -773,7 +773,7 @@ impl eframe::App for LockApp {
             let dot = if d.connected { Color32::from_rgb(80, 210, 120) } else { Color32::from_rgb(240, 90, 90) };
             painter.circle_filled(pos2(bottom.left() + 22.0, bottom.center().y), 5.0, dot);
             painter.text(pos2(bottom.left() + 34.0, bottom.center().y), Align2::LEFT_CENTER, footer, FontId::proportional(14.0), light);
-            painter.text(pos2(bottom.right() - 20.0, bottom.center().y), Align2::RIGHT_CENTER, "Lab Kilit", FontId::proportional(14.0), light);
+            painter.text(pos2(bottom.right() - 20.0, bottom.center().y), Align2::RIGHT_CENTER, "KilitX", FontId::proportional(14.0), light);
             if !self.panel && self.unlocked_at.is_none() {
                 let size = vec2((screen.width() * 0.14).clamp(190.0, 300.0), (bot_h * 0.62).clamp(40.0, 60.0));
                 let btn_rect = Rect::from_center_size(bottom.center(), size);

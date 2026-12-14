@@ -1,4 +1,4 @@
-//! Sınıf Drive hesabının doğrudan eşitlenmesi (Lab Kilit servisi, yönetici yetkisiyle).
+//! Sınıf Drive hesabının doğrudan eşitlenmesi (KilitX servisi, yönetici yetkisiyle).
 //!
 //! Panel, bilgisayarın grubuna bağlanmış Google hesabının yetkisini (salt okuma) servise şifreli ve
 //! imzalı gönderir; yetki yalnızca servisin okuyabildiği klasörde (`drive-hesap.json`) saklanır.
@@ -12,10 +12,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use lab_common::gdrive::{plan_entries, ReadDrive};
-use lab_common::models::{DriveFileInfo, DriveFolderSync};
-use lab_common::protocol::DirectDrive;
-use lab_common::transfer::sanitize_file_name;
+use kilitx_common::gdrive::{plan_entries, ReadDrive};
+use kilitx_common::models::{DriveFileInfo, DriveFolderSync};
+use kilitx_common::protocol::DirectDrive;
+use kilitx_common::transfer::sanitize_file_name;
 use serde::{Deserialize, Serialize};
 
 /// Ajanın okuduğu liste dosyası (paylaşılan klasörde).

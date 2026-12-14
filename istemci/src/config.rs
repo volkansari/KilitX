@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use lab_common::crypto::random_token;
-use lab_common::kurulum::load_kurulum;
-use lab_common::models::{ClientBundle, Settings};
-use lab_common::util::{data_dir, load_json, save_json};
+use kilitx_common::crypto::random_token;
+use kilitx_common::kurulum::load_kurulum;
+use kilitx_common::models::{ClientBundle, Settings};
+use kilitx_common::util::{data_dir, load_json, save_json};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Default, Serialize, Deserialize)]

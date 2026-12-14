@@ -10,13 +10,13 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, Timelike};
-use lab_common::models::{ClientBundle, IdleAction, KeyKind, PeerInfo, Settings};
-use lab_common::net::{connect, read_frame, write_frame};
-use lab_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOCOL_V2};
-use lab_common::release;
-use lab_common::transfer::{self, SecretFn};
-use lab_common::util::{countdown, incoming_dir};
-use lab_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, VERSION};
+use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, PeerInfo, Settings};
+use kilitx_common::net::{connect, read_frame, write_frame};
+use kilitx_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOCOL_V2};
+use kilitx_common::release;
+use kilitx_common::transfer::{self, SecretFn};
+use kilitx_common::util::{countdown, incoming_dir};
+use kilitx_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, VERSION};
 use sysinfo::System;
 
 use crate::config::ClientConfig;
@@ -56,7 +56,7 @@ pub struct Agent {
     /// 1.6+ ekran görüntüsü akışı: (aralık ms, en büyük genişlik, JPEG kalitesi); aralık 0 = kapalı
     screen: (u32, u32, u8),
     screen_gen: u64,
-    /// Lab Kilit servisinin durumu (çalışmıyorsa None)
+    /// KilitX servisinin durumu (çalışmıyorsa None)
     svc: Option<SvcInfo>,
     /// Yönetime son gönderilen istemci bilgisi (değişince yeniden gönderilir)
     info_sent: Option<ClientInfo>,
@@ -65,15 +65,15 @@ pub struct Agent {
     /// Son sınıf Drive hesabı teklifi: (paket sürümü, zaman)
     drive_offer_sent: Option<(String, Instant)>,
     /// Servisin doğrudan eşitlediği klasörün son durumu (değişince yerel kopya güncellenir)
-    direct_seen: Option<lab_common::models::DriveFolderSync>,
+    direct_seen: Option<kilitx_common::models::DriveFolderSync>,
     updating: bool,
     /// Açılışta kilitlenecekti ama kilidi açacak bir anahtar yoktu: anahtar gelince kilitlenir.
     start_lock_pending: bool,
     /// Fiziksel ağ kartları (Wake on LAN/WLAN için panele bildirilir)
-    nics: Vec<lab_common::wol::NetIface>,
+    nics: Vec<kilitx_common::wol::NetIface>,
     /// Telefonlardan gelen, doğrulanmış yönetici değişiklikleri (kimlik sırasıyla); panelin henüz
     /// uygulamadıkları (`bulut.son` sonrası) paketin üzerine işlenir.
-    cloud_ops: std::collections::BTreeMap<String, lab_common::bulut::Islem>,
+    cloud_ops: std::collections::BTreeMap<String, kilitx_common::bulut::Islem>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -235,7 +235,7 @@ impl Agent {
     fn lock_screen_data(&self) -> LockScreenData {
         let b = self.cfg.bundle.clone().unwrap_or_default();
         let media = if b.settings.show_media {
-            let dir = lab_common::util::media_cache_dir();
+            let dir = kilitx_common::util::media_cache_dir();
             b.media
                 .iter()
                 .filter(|m| crate::media_sync::is_ready(&dir, m))
@@ -257,7 +257,7 @@ impl Agent {
             connected: self.to_server.is_some(),
             // Bağlıyken kodu yönetim, bağlı değilken servis doğrular.
             mobile_unlock: (self.to_server.is_some() && b.mobile_unlock) || self.offline_mobile(),
-            qr: lab_common::tahta::TahtaQr::new(&self.hostname, &self.cfg.group, &self.cfg.id, &self.nics).uri(),
+            qr: kilitx_common::tahta::TahtaQr::new(&self.hostname, &self.cfg.group, &self.cfg.id, &self.nics).uri(),
         }
     }
 
@@ -314,7 +314,7 @@ impl Agent {
         }
     }
 
-    fn lessons(&self) -> Vec<lab_common::models::Lesson> {
+    fn lessons(&self) -> Vec<kilitx_common::models::Lesson> {
         self.cfg.bundle.as_ref().map(|b| b.lessons.clone()).unwrap_or_default()
     }
 
@@ -324,7 +324,7 @@ impl Agent {
         let lessons = self.lessons();
         let want = !self.locked
             && self.settings().show_lesson_timer
-            && countdown(&lessons, lab_common::util::now_secs()).is_some();
+            && countdown(&lessons, kilitx_common::util::now_secs()).is_some();
         if !want {
             self.kill_timer();
             return;
@@ -384,7 +384,7 @@ impl Agent {
                 // Panelin uyguladıkları pakette zaten var; kalanlar üzerine işlenir.
                 self.cloud_ops.retain(|id, _| *id > son);
                 for op in self.cloud_ops.values() {
-                    lab_common::bulut::apply_to_bundle(&mut b, op);
+                    kilitx_common::bulut::apply_to_bundle(&mut b, op);
                 }
             }
             None => self.cloud_ops.clear(),
@@ -412,9 +412,9 @@ impl Agent {
     }
 }
 
-/// Bilgisayarın Lab Kilit'te görünen adı: panelden verilen ad, yoksa sistemin adı.
+/// Bilgisayarın KilitX'te görünen adı: panelden verilen ad, yoksa sistemin adı.
 fn display_name(name: &str) -> String {
-    let name = lab_common::protocol::clean_name(name);
+    let name = kilitx_common::protocol::clean_name(name);
     if name.is_empty() {
         platform::hostname()
     } else {
@@ -465,7 +465,7 @@ fn verify_offline(me: AgentRef, code: String) {
     a.send_lock(&LockIn::CodeRejected { message });
 }
 
-/// Lab Kilit servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
+/// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
         Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, .. }) => {
@@ -700,7 +700,7 @@ fn status_text(me: &AgentRef, short: bool) -> String {
     let group = a.cfg.bundle.as_ref().map(|b| b.group.clone()).filter(|g| !g.is_empty()).unwrap_or_else(|| a.cfg.group.clone());
     let lock_state = if a.locked { "Kilitli" } else { "Kilit açık" };
     if short {
-        let mut t = format!("Lab Kilit {VERSION}\n{conn}");
+        let mut t = format!("KilitX {VERSION}\n{conn}");
         if !group.is_empty() {
             t.push_str(&format!("\nGrup: {group}"));
         }
@@ -714,14 +714,14 @@ fn status_text(me: &AgentRef, short: bool) -> String {
         format!("Kilit: {lock_state}"),
     ];
     lines.push(format!(
-        "Lab Kilit servisi: {}",
+        "KilitX servisi: {}",
         match &a.svc {
             Some(s) if s.keys > 0 => format!("çalışıyor ({} mobil anahtar)", s.keys),
             Some(_) => "çalışıyor".to_string(),
             None => "çalışmıyor".to_string(),
         }
     ));
-    lines.push(format!("Drive klasörü: {}", lab_common::util::drive_dir().display()));
+    lines.push(format!("Drive klasörü: {}", kilitx_common::util::drive_dir().display()));
     lines.join("\n")
 }
 
@@ -730,7 +730,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
     let ctrl = match TcpListener::bind(("127.0.0.1", LOCAL_CTRL_PORT)) {
         Ok(l) => l,
         Err(_) => {
-            eprintln!("Lab Kilit istemcisi zaten çalışıyor.");
+            eprintln!("KilitX istemcisi zaten çalışıyor.");
             return;
         }
     };
@@ -895,7 +895,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                 let body = status_text(&status_me, false);
                 let data = PopupData {
                     kind: "message".into(),
-                    title: "Lab Kilit".into(),
+                    title: "KilitX".into(),
                     body,
                     size: None,
                     require_approval: false,
@@ -910,7 +910,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         });
     }
 
-    // Ekran görüntüsü akışı ve Lab Kilit servisi durumu
+    // Ekran görüntüsü akışı ve KilitX servisi durumu
     {
         let me = me.clone();
         thread::spawn(move || screen_loop(me));
@@ -995,7 +995,7 @@ fn start_drive_sync(me: &AgentRef) {
                 if res.updated.len() > 10 {
                     body.push(format!("… ve {} dosya daha", res.updated.len() - 10));
                 }
-                body.push(format!("\nKlasör: {}", lab_common::util::drive_dir().display()));
+                body.push(format!("\nKlasör: {}", kilitx_common::util::drive_dir().display()));
                 let data = PopupData {
                     kind: "message".into(),
                     title: "Öğretmenden yeni dosyalar".into(),
@@ -1063,7 +1063,7 @@ fn find_server(me: &AgentRef, next_wide: &mut Instant) -> Option<String> {
             a.nics.iter().filter_map(|n| Some((n.ipv4.parse().ok()?, n.prefix))).collect();
         (local, a.cfg.last_server.parse::<std::net::Ipv4Addr>().ok())
     };
-    let mut targets: Vec<std::net::Ipv4Addr> = local.iter().filter_map(|(ip, p)| lab_common::wol::directed_broadcast(*ip, *p)).collect();
+    let mut targets: Vec<std::net::Ipv4Addr> = local.iter().filter_map(|(ip, p)| kilitx_common::wol::directed_broadcast(*ip, *p)).collect();
     targets.extend(last);
     if let Some(ip) = discovery::discover(Duration::from_secs(3), &targets) {
         return Some(ip.to_string());
@@ -1260,7 +1260,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
             a.push_lock_state();
         }
         ToClient::SetName(n) => {
-            let n = lab_common::protocol::clean_name(&n);
+            let n = kilitx_common::protocol::clean_name(&n);
             if a.cfg.name != n {
                 a.cfg.name = n;
                 a.cfg.save();
@@ -1282,7 +1282,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
         }
         ToClient::Bell => {
             a.log("🔔 Zil çalındı (yönetim panelinden)");
-            lab_common::bell::play();
+            kilitx_common::bell::play();
         }
         ToClient::StopDesktop => {
             a.desktop_fps = 0;
@@ -1313,7 +1313,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
             // Servis imzayı doğrular ve kaldırmayı başlatır; sonuç panele bildirilir.
             thread::spawn(move || {
                 let (ok, message) = match servis::call(&SvcReq::Uninstall { unix, sig }) {
-                    Ok(SvcResp::Ok) => (true, "Lab Kilit bu bilgisayardan kaldırılıyor.".to_string()),
+                    Ok(SvcResp::Ok) => (true, "KilitX bu bilgisayardan kaldırılıyor.".to_string()),
                     Ok(SvcResp::Error(e)) | Err(e) => (false, format!("Kaldırılamadı: {e}")),
                     Ok(_) => (false, "Kaldırılamadı: beklenmeyen servis yanıtı".to_string()),
                 };
@@ -1342,11 +1342,11 @@ fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body
 
 /// Uyandıran (panel / telefon) başka ağdayken bu bilgisayar kendi ağına sihirli paket yayar.
 fn wake(a: &Agent, macs: &[String]) {
-    let macs: Vec<[u8; 6]> = macs.iter().filter_map(|m| lab_common::wol::parse_mac(m)).take(256).collect();
+    let macs: Vec<[u8; 6]> = macs.iter().filter_map(|m| kilitx_common::wol::parse_mac(m)).take(256).collect();
     let bcasts: Vec<std::net::Ipv4Addr> = a.nics.iter().filter_map(|n| n.broadcast()).collect();
     if !macs.is_empty() {
         thread::spawn(move || {
-            lab_common::wol::send(&macs, &bcasts);
+            kilitx_common::wol::send(&macs, &bcasts);
         });
     }
 }
@@ -1403,7 +1403,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                 let ends = lessons.iter().any(|l| l.end_min == minute);
                 let starts = lessons.iter().any(|l| l.start_min == minute);
                 if (settings.bell_at_lesson_end && ends) || (settings.bell_at_lesson_start && starts) {
-                    lab_common::bell::play();
+                    kilitx_common::bell::play();
                 }
                 if settings.lock_at_lesson_end && !a.locked && ends {
                     if a.can_unlock_later() {
@@ -1424,7 +1424,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
         {
             a.idle_action_done = true;
             a.log(format!("{} dakika anahtar kullanılmadı, bilgisayar kapatılıyor", settings.idle_minutes));
-            platform::power(lab_common::models::PowerAction::Shutdown);
+            platform::power(kilitx_common::models::PowerAction::Shutdown);
         }
 
         // Kilit açıkken bekleyen bildirimleri göster

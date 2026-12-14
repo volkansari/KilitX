@@ -1,5 +1,5 @@
 [package]
-name = "lab-common"
+name = "kilitx-common"
 version.workspace = true
 edition.workspace = true
 

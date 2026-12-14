@@ -2,16 +2,16 @@
 //!
 //! İçerik görsel editörde (tarayıcıda açılan [`crate::html_editor`]) ya da HTML kaynağı olarak
 //! düzenlenir. Önizleme, öğrenci bilgisayarının kilit ekranıyla aynı çiziciyi
-//! ([`lab_common::html_view`]) kullanır: kaydetmeden önce duyurunun tahtada nasıl görüneceği görülür.
+//! ([`kilitx_common::html_view`]) kullanır: kaydetmeden önce duyurunun tahtada nasıl görüneceği görülür.
 
 use std::collections::BTreeSet;
 
 use chrono::{Duration, Local, NaiveDate, NaiveTime};
 use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, FontId, Layout, Rect, RichText, Stroke};
 use egui_extras::DatePickerButton;
-use lab_common::html::{self, Block, MAX_HTML_BYTES};
-use lab_common::html_view::{HtmlView, Theme};
-use lab_common::models::{Announcement, ANNOUNCEMENT_SECONDS};
+use kilitx_common::html::{self, Block, MAX_HTML_BYTES};
+use kilitx_common::html_view::{HtmlView, Theme};
+use kilitx_common::models::{Announcement, ANNOUNCEMENT_SECONDS};
 
 use crate::html_editor::{open_browser, EditorSession};
 use crate::state::{lock, SharedRef};
@@ -462,7 +462,7 @@ impl AnnWin {
                         }
                     });
                     let kind = if a.html.is_empty() { "" } else { " (biçimli)" };
-                    ui.label(format!("{}{kind}", a.title)).on_hover_text(lab_common::html::to_text(&a.content_html()));
+                    ui.label(format!("{}{kind}", a.title)).on_hover_text(kilitx_common::html::to_text(&a.content_html()));
                     ui.label(a.start.format("%d.%m.%Y %H:%M").to_string());
                     ui.label(a.end.format("%d.%m.%Y").to_string());
                     ui.label(groups_text(&a.groups));

@@ -4,9 +4,9 @@ use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
 
 use chrono::Local;
-use lab_common::models::{KeyEntry, KeyKind, PowerAction};
-use lab_common::protocol::ToClient;
-use lab_common::totp;
+use kilitx_common::models::{KeyEntry, KeyKind, PowerAction};
+use kilitx_common::protocol::ToClient;
+use kilitx_common::totp;
 
 use crate::state::{lock, Shared, SharedRef};
 
@@ -36,7 +36,7 @@ fn targets(s: &Shared, arg: &str) -> Vec<String> {
 }
 
 pub fn run(sh: SharedRef) {
-    println!("Lab Kilit Yönetim — konsol modu\n{HELP}");
+    println!("KilitX Yönetim — konsol modu\n{HELP}");
     let stdin = io::stdin();
     print!("> ");
     let _ = io::stdout().flush();

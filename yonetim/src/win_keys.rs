@@ -2,16 +2,16 @@ use std::path::PathBuf;
 
 use chrono::Local;
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use lab_common::crypto::{random_token, sha256_hex};
-use lab_common::models::{KeyEntry, KeyKind};
-use lab_common::totp;
-use lab_common::util::human_size;
-use lab_common::USB_KEY_FILE;
+use kilitx_common::crypto::{random_token, sha256_hex};
+use kilitx_common::models::{KeyEntry, KeyKind};
+use kilitx_common::totp;
+use kilitx_common::util::human_size;
+use kilitx_common::USB_KEY_FILE;
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, status_line, tab_bar};
 
-/// Lab Kilit servisinin kimliği değişen bilgisayarlar: mobil kod anahtarları, yönetici onaylayana
+/// KilitX servisinin kimliği değişen bilgisayarlar: mobil kod anahtarları, yönetici onaylayana
 /// kadar bunlara gönderilmez (bilgisayar yeniden kurulduysa kimliğin değişmesi normaldir).
 fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
     let list: Vec<(String, String)> = {
@@ -27,7 +27,7 @@ fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
     ui.separator();
     ui.colored_label(Color32::from_rgb(190, 110, 0), RichText::new("⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar").strong());
     ui.weak(
-        "Bu bilgisayarların Lab Kilit servisi farklı bir kimlikle bağlandı; mobil kod anahtarları gönderilmedi. \
+        "Bu bilgisayarların KilitX servisi farklı bir kimlikle bağlandı; mobil kod anahtarları gönderilmedi. \
          Bilgisayar yeniden kurulduysa onaylayın. Beklemediğiniz bir değişiklikse onaylamayın.",
     );
     for (id, name) in list {
@@ -42,7 +42,7 @@ fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
                     // İstemci bir sonraki pakette anahtarları yeniden ister.
                     if let Some(c) = s.clients.get(&id) {
                         let bundle = s.bundle_for(&c.group);
-                        s.send_to(std::iter::once(&id), lab_common::protocol::ToClient::Bundle(bundle));
+                        s.send_to(std::iter::once(&id), kilitx_common::protocol::ToClient::Bundle(bundle));
                     }
                 }
             }
@@ -281,7 +281,7 @@ impl KeysWin {
                     }
                 }
                 ui.add_space(6.0);
-                ui.label("Öğretmen, Lab Kilit Mobil uygulamasında \"Anahtar ekle → QR kodu okut\" ile bu kodu okutur ya da kaydedilen resmi \"QR kod resmi yükle\" ile seçer; anahtar telefona kaydedilir.");
+                ui.label("Öğretmen, KilitX Mobil uygulamasında \"Anahtar ekle → QR kodu okut\" ile bu kodu okutur ya da kaydedilen resmi \"QR kod resmi yükle\" ile seçer; anahtar telefona kaydedilir.");
                 ui.add_space(4.0);
                 ui.colored_label(
                     Color32::from_rgb(190, 110, 20),
@@ -570,7 +570,7 @@ impl KeysWin {
         ui.add_space(6.0);
         ui.weak(
             "Öğretmene özel bir mobil anahtar (şifre) üretilir. Öğretmen bu anahtarı telefonundaki \
-             \"Lab Kilit Mobil\" uygulamasına bir kez girer; uygulama her 30 saniyede değişen 5 haneli bir kod gösterir. \
+             \"KilitX Mobil\" uygulamasına bir kez girer; uygulama her 30 saniyede değişen 5 haneli bir kod gösterir. \
              Kilit ekranındaki \"Mobil Kod\" alanına bu kod yazılınca kilit açılır.\n\
              Anahtarı elle yazmak yerine \"QR kodu göster\" ile telefona okutabilirsiniz.\n\
              Kod, yönetim bilgisayarına bağlı olmayan öğrenci bilgisayarlarında da çalışır. \

@@ -3,9 +3,9 @@
 
 use std::process::Command;
 
-use lab_common::crypto::sha256_hex;
-use lab_common::models::PowerAction;
-use lab_common::USB_KEY_FILE;
+use kilitx_common::crypto::sha256_hex;
+use kilitx_common::models::PowerAction;
+use kilitx_common::USB_KEY_FILE;
 use sysinfo::{Disks, ProcessesToUpdate, System};
 
 pub fn hostname() -> String {
@@ -175,9 +175,9 @@ pub fn power(a: PowerAction) {
 /// 1 dakika sonra kapanma (kullanıcıya sistem uyarısı gösterilir).
 pub fn scheduled_shutdown() {
     #[cfg(windows)]
-    hidden("shutdown", &["/s", "/t", "60", "/c", "Lab Kilit: Bilgisayar 1 dakika içinde kapanacak."]);
+    hidden("shutdown", &["/s", "/t", "60", "/c", "KilitX: Bilgisayar 1 dakika içinde kapanacak."]);
     #[cfg(not(windows))]
-    hidden("shutdown", &["-h", "+1", "Lab Kilit: Bilgisayar 1 dakika içinde kapanacak."]);
+    hidden("shutdown", &["-h", "+1", "KilitX: Bilgisayar 1 dakika içinde kapanacak."]);
 }
 
 /// Öğretmenin gönderdiği programı / web adresini açar.
@@ -295,7 +295,7 @@ pub fn install_autostart() {
         let _ = std::fs::create_dir_all(&dir);
         let file = dir.join("lab-kilit.desktop");
         let text = format!(
-            "[Desktop Entry]\nType=Application\nName=Lab Kilit\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n",
+            "[Desktop Entry]\nType=Application\nName=KilitX\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n",
             exe.display()
         );
         match std::fs::write(&file, text) {

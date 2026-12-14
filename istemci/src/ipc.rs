@@ -1,7 +1,7 @@
 //! Ajan ile alt süreçler (kilit ekranı, bildirim penceresi, dosya gönderme penceresi)
 //! arasındaki mesajlar.
 
-use lab_common::models::*;
+use kilitx_common::models::*;
 use serde::{Deserialize, Serialize};
 
 /// Kilit ekranında gösterilecek her şey.
@@ -23,7 +23,7 @@ pub struct LockScreenData {
     /// Kilit ekranında sırayla tam ekran gösterilecek, önbelleğe inmiş resim ve videolar.
     #[serde(default)]
     pub media: Vec<LockMedia>,
-    /// Tahta QR kodu (`lab_common::tahta`): telefon okutunca kodu gösterir, sınıfa dosya gönderir.
+    /// Tahta QR kodu (`kilitx_common::tahta`): telefon okutunca kodu gösterir, sınıfa dosya gönderir.
     #[serde(default)]
     pub qr: String,
 }

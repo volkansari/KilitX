@@ -1,4 +1,4 @@
-// Lab Kilit Mobil (web) çevrimdışı önbelleği.
+// KilitX Mobil (web) çevrimdışı önbelleği.
 // Önce ağ denenir (yeni sürüm hemen gelsin); ağ yoksa son kaydedilen kopya kullanılır.
 // Yalnızca bu sitenin dosyaları önbelleğe alınır. Anahtarlar burada değil, localStorage'dadır.
 const CACHE = 'lab-kilit-mobil';

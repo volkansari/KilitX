@@ -2,7 +2,7 @@
 //!
 //! - Drive'a yalnızca yönetim bilgisayarı bağlanır (OAuth, yönetici e-postasıyla).
 //!   Yetki anahtarı öğrenci bilgisayarlarına gönderilmez.
-//! - Drive'da "Lab Kilit Paylaşım" klasörü ve altında sınıf klasörleri oluşturulur,
+//! - Drive'da "KilitX Paylaşım" klasörü ve altında sınıf klasörleri oluşturulur,
 //!   öğretmenlere bu klasöre yükleme (düzenleyici) yetkisi verilir.
 //! - Yönetim klasörleri düzenli aralıklarla tarar, yeni/değişen dosyaları indirir ve
 //!   klasör içeriğini istemcilere yapılandırma paketiyle bildirir. İstemciler dosyaları
@@ -17,18 +17,18 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::Local;
-use lab_common::crypto::{random_token, sha256};
-use lab_common::models::{targets, DriveFileInfo, DriveFolderSync};
-use lab_common::transfer::sanitize_file_name;
-use lab_common::util::data_dir;
+use kilitx_common::crypto::{random_token, sha256};
+use kilitx_common::models::{targets, DriveFileInfo, DriveFolderSync};
+use kilitx_common::transfer::sanitize_file_name;
+use kilitx_common::util::data_dir;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::state::{lock, SharedRef};
-pub use lab_common::gdrive::{export_format, plan_entries, RemoteFile};
+pub use kilitx_common::gdrive::{export_format, plan_entries, RemoteFile};
 
-pub const ROOT_FOLDER_NAME: &str = "Lab Kilit Paylaşım";
-pub use lab_common::models::DRIVE_ALL_FOLDER as ALL_FOLDER_NAME;
+pub const ROOT_FOLDER_NAME: &str = "KilitX Paylaşım";
+pub use kilitx_common::models::DRIVE_ALL_FOLDER as ALL_FOLDER_NAME;
 pub const SCOPE: &str = "https://www.googleapis.com/auth/drive";
 const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -85,12 +85,12 @@ impl ClassDrive {
 
 impl DriveConfig {
     /// Grubun doğrudan eşitleme bilgileri (servise şifreli gider); hesap yoksa `None`.
-    pub fn direct_for(&self, group: &str) -> Option<lab_common::protocol::DirectDrive> {
+    pub fn direct_for(&self, group: &str) -> Option<kilitx_common::protocol::DirectDrive> {
         if group.is_empty() || self.client_id.trim().is_empty() {
             return None;
         }
         let a = self.class_accounts.iter().find(|a| a.group == group && a.ready())?;
-        Some(lab_common::protocol::DirectDrive {
+        Some(kilitx_common::protocol::DirectDrive {
             client_id: self.client_id.trim().into(),
             client_secret: self.client_secret.trim().into(),
             refresh_token: a.refresh_token.clone(),
@@ -104,7 +104,7 @@ impl DriveConfig {
     pub fn direct_rev(&self, group: &str) -> String {
         match self.direct_for(group) {
             None => String::new(),
-            Some(d) => lab_common::crypto::sha256_hex(&serde_json::to_vec(&d).unwrap_or_default())[..16].to_string(),
+            Some(d) => kilitx_common::crypto::sha256_hex(&serde_json::to_vec(&d).unwrap_or_default())[..16].to_string(),
         }
     }
 }
@@ -431,7 +431,7 @@ impl DriveApi {
                 .set("Content-Type", "application/octet-stream")
                 .send_bytes(data),
             None => {
-                let boundary = format!("labkilit-{}", lab_common::crypto::sha256_hex(&lab_common::bulut::random_key()));
+                let boundary = format!("labkilit-{}", kilitx_common::crypto::sha256_hex(&kilitx_common::bulut::random_key()));
                 let meta = json!({ "name": name, "parents": [folder_id] }).to_string();
                 let mut body = format!(
                     "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
@@ -571,7 +571,7 @@ impl DriveApi {
             &format!("{FILES_URL}/{}/permissions", enc(folder_id)),
             &[
                 ("sendNotificationEmail", "true"),
-                ("emailMessage", "Lab Kilit: Bu klasöre yüklediğiniz dosyalar laboratuvardaki öğrenci bilgisayarlarına otomatik gönderilir."),
+                ("emailMessage", "KilitX: Bu klasöre yüklediğiniz dosyalar laboratuvardaki öğrenci bilgisayarlarına otomatik gönderilir."),
                 ("supportsAllDrives", "true"),
             ],
             json!({ "role": "writer", "type": "user", "emailAddress": email }),
@@ -658,14 +658,14 @@ pub fn authorize(sh: &SharedRef, client_id: &str, client_secret: &str, email: &s
             if params.get("state") != Some(&state) {
                 (Some(Err("Güvenlik denetimi başarısız (state).".to_string())), "Geçersiz istek.")
             } else {
-                (Some(Ok(c.clone())), "Lab Kilit, Google Drive hesabınıza bağlandı. Bu pencereyi kapatıp Lab Kilit Yönetim'e dönebilirsiniz.")
+                (Some(Ok(c.clone())), "KilitX, Google Drive hesabınıza bağlandı. Bu pencereyi kapatıp KilitX Yönetim'e dönebilirsiniz.")
             }
         } else {
             (None, "")
         };
         let body = format!(
-            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Lab Kilit</title></head>\
-             <body style=\"font-family:sans-serif;text-align:center;margin-top:80px\"><h2>Lab Kilit</h2><p>{page_msg}</p></body></html>"
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>KilitX</title></head>\
+             <body style=\"font-family:sans-serif;text-align:center;margin-top:80px\"><h2>KilitX</h2><p>{page_msg}</p></body></html>"
         );
         let mut w = &stream;
         let _ = write!(
@@ -726,7 +726,7 @@ pub fn connect_class(sh: &SharedRef, group: &str, email: &str, folder: &str) -> 
         return Err("Önce 1. bölümde OAuth istemci kimliğini ve gizli anahtarı girin.".into());
     }
     let (refresh, got_email, _) =
-        authorize(sh, cfg.client_id.trim(), cfg.client_secret.trim(), email, lab_common::gdrive::READONLY_SCOPE)?;
+        authorize(sh, cfg.client_id.trim(), cfg.client_secret.trim(), email, kilitx_common::gdrive::READONLY_SCOPE)?;
     let mut probe = cfg.clone();
     probe.refresh_token = refresh.clone();
     let folder_name = match DriveApi::new(&probe).folder_name(&folder_id) {

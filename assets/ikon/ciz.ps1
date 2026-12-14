@@ -1,4 +1,4 @@
-# Lab Kilit simgesi: altın asma kilit tutan penguen (özgün çizim).
+# KilitX simgesi: altın asma kilit tutan penguen (özgün çizim).
 #
 # Windows PowerShell + System.Drawing (GDI+) ile çizilir; ek program gerekmez.
 #   powershell -ExecutionPolicy Bypass -File assets\ikon\ciz.ps1
@@ -169,7 +169,7 @@ foreach ($s in $sizes) {
 foreach ($s in $sizes) { $w.Write($pngs[$s]) }
 $w.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $dir 'lab-kilit.ico'), $ms.ToArray())
-# Lab Kilit Mobil (Flutter): flutter_launcher_icons bu dosyalardan Android ve iOS simgelerini üretir.
+# KilitX Mobil (Flutter): flutter_launcher_icons bu dosyalardan Android ve iOS simgelerini üretir.
 $mobil = Join-Path $dir '..\..\mobil\assets\ikon'
 New-Item -ItemType Directory -Force $mobil | Out-Null
 foreach ($m in @(@('kare', 'kare-1024.png'), @('on', 'on-1024.png'))) {

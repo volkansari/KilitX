@@ -1,4 +1,4 @@
-﻿; Lab Kilit - Windows kurulum programı (Inno Setup 6.3+)
+﻿; KilitX - Windows kurulum programı (Inno Setup 6.3+)
 ;
 ; Derleme (depo kökünden, önce: cargo build --release --workspace):
 ;   iscc /DAppVersion=1.0.0 installer\lab-kilit.iss
@@ -24,7 +24,7 @@
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppName "Lab Kilit"
+#define AppName "KilitX"
 #ifndef Arch
   #define Arch "x64"
 #endif
@@ -37,7 +37,7 @@ AppId={{6F1C7E2A-4B8D-4E6A-9C3B-1A2D5E7F9B10}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Lab Kilit
+AppPublisher=KilitX
 DefaultDirName={autopf}\LabKilit
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
@@ -79,7 +79,7 @@ Name: "masaustu"; Description: "Masaüstüne yönetim paneli kısayolu koy"; Gro
 [Files]
 Source: "{#BinDir}\lab-yonetim.exe"; DestDir: "{app}"; Components: yonetim; Flags: ignoreversion
 Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
-; Lab Kilit servisi (uzaktan güncelleme, çevrimdışı mobil kod): SYSTEM olarak ayrı adlı kopyadan çalışır,
+; KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): SYSTEM olarak ayrı adlı kopyadan çalışır,
 ; böylece güncelleme sırasında lab-istemci.exe kilitli kalmaz.
 Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; DestName: "lab-kilit-servis.exe"; Components: istemci; Flags: ignoreversion
 ; Yönetim panelindeki "Kurulum" penceresinin öğrenci paketi oluşturabilmesi için istemcinin bir kopyası
@@ -94,13 +94,22 @@ Source: "{#BinDir}\ffmpeg-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion s
 Source: "..\README.md"; DestDir: "{app}"; DestName: "BENIOKU.md"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+; Proje adı Lab Kilit -> KilitX: eski adlı kısayolları temizle
+Type: files; Name: "{autodesktop}\Lab Kilit Yönetim.lnk"
+Type: files; Name: "{commondesktop}\Lab Kilit Dosya Gönder.lnk"
+Type: files; Name: "{group}\Lab Kilit Yönetim.lnk"
+Type: files; Name: "{group}\Lab Kilit Yönetim (konsol).lnk"
+Type: files; Name: "{group}\Lab Kilit Dosya Gönder.lnk"
+Type: files; Name: "{group}\Lab Kilit Kaldır.lnk"
+
 [Icons]
-Name: "{group}\Lab Kilit Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim
-Name: "{group}\Lab Kilit Yönetim (konsol)"; Filename: "{app}\lab-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
-Name: "{autodesktop}\Lab Kilit Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim; Tasks: masaustu
-Name: "{group}\Lab Kilit Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci
-Name: "{commondesktop}\Lab Kilit Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci; Tasks: gonderkisayol
-Name: "{group}\Lab Kilit Kaldır"; Filename: "{uninstallexe}"
+Name: "{group}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim
+Name: "{group}\KilitX Yönetim (konsol)"; Filename: "{app}\lab-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
+Name: "{autodesktop}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim; Tasks: masaustu
+Name: "{group}\KilitX Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci
+Name: "{commondesktop}\KilitX Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci; Tasks: gonderkisayol
+Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
 
 [Registry]
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LabKilit"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci; Tasks: otobaslat
@@ -113,16 +122,16 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""L
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""LabKilit UDP"" dir=in action=allow protocol=UDP localport=7879"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit Dosya"""; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""LabKilit Dosya"" dir=in action=allow protocol=TCP localport=7880"; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
-; Lab Kilit servisini zamanlanmış görev olarak kaydet ve başlat (açılışta, SYSTEM)
-Filename: "{app}\lab-kilit-servis.exe"; Parameters: "servis-kur"; Flags: runhidden; Components: istemci; StatusMsg: "Lab Kilit servisi kuruluyor..."
+; KilitX servisini zamanlanmış görev olarak kaydet ve başlat (açılışta, SYSTEM)
+Filename: "{app}\lab-kilit-servis.exe"; Parameters: "servis-kur"; Flags: runhidden; Components: istemci; StatusMsg: "KilitX servisi kuruluyor..."
 ; Kurulum bitince
-Filename: "{app}\lab-yonetim.exe"; Description: "Lab Kilit Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
+Filename: "{app}\lab-yonetim.exe"; Description: "KilitX Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
 ; Panelden yapılan güncellemede (/PANELIBASLAT=1) kurulum bitince panel yeniden açılır.
 Filename: "{app}\lab-yonetim.exe"; Flags: nowait runasoriginaluser; Components: yonetim; Check: PanelBaslat
-Filename: "{app}\lab-istemci.exe"; Description: "Lab Kilit istemcisini şimdi başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Components: istemci
+Filename: "{app}\lab-istemci.exe"; Description: "KilitX istemcisini şimdi başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Components: istemci
 
 [UninstallRun]
-; Yalnızca Lab Kilit'in açtığı otomatik girişi kapatır.
+; Yalnızca KilitX'in açtığı otomatik girişi kapatır.
 Filename: "{app}\lab-kilit-servis.exe"; Parameters: "otomatik-giris-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "OtomatikGiris"
 Filename: "{app}\lab-kilit-servis.exe"; Parameters: "servis-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "Servis"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-kilit-servis.exe"; Flags: runhidden; RunOnceId: "KillServis"
@@ -146,7 +155,7 @@ var
 function SetEnvironmentVariable(lpName: String; lpValue: String): BOOL;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
 
-{ Önceki bir Lab Kilit kurulumu var mı? (güncellemede otomatik giriş ayarına dokunulmaz) }
+{ Önceki bir KilitX kurulumu var mı? (güncellemede otomatik giriş ayarına dokunulmaz) }
 function IsUpgrade: Boolean;
 begin
   Result := RegKeyExists(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C7E2A-4B8D-4E6A-9C3B-1A2D5E7F9B10}_is1')
@@ -170,9 +179,9 @@ begin
   AutoLoginPage := CreateInputQueryPage(ServerPage.ID,
     'Otomatik giriş',
     'Bilgisayar açılınca Windows şifre sormadan oturum açsın mı?',
-    'Öğrenci bilgisayarı açılınca bu hesapla doğrudan masaüstüne gelinir; ekranı Lab Kilit korur. ' +
+    'Öğrenci bilgisayarı açılınca bu hesapla doğrudan masaüstüne gelinir; ekranı KilitX korur. ' +
     'Hesabın şifresi varsa yazın (şifresizse boş bırakın). Şifre doğrulanır ve kayıt defterine düz metin ' +
-    'yazılmaz, Windows''un korumalı LSA deposunda saklanır. Lab Kilit kaldırılınca otomatik giriş kapanır.');
+    'yazılmaz, Windows''un korumalı LSA deposunda saklanır. KilitX kaldırılınca otomatik giriş kapanır.');
   AutoLoginPage.Add('Kullanıcı hesabı:', False);
   AutoLoginPage.Add('Şifre:', True);
   AutoLoginPage.Values[0] := ExpandConstant('{param:OTOMATIKGIRISKULLANICI|{username}}');
@@ -211,7 +220,7 @@ begin
 end;
 
 { /ANAHTARLAR=<dosya>: panelin Kurulum penceresinde oluşturulan anahtarlar.lkp (panel anahtarı ve
-  kilit açma anahtarları) Lab Kilit servisinin korumalı klasörüne aktarılır. }
+  kilit açma anahtarları) KilitX servisinin korumalı klasörüne aktarılır. }
 procedure ImportKeys;
 var
   F: String;
@@ -252,7 +261,7 @@ begin
       Log(Format('Otomatik giriş ayarlanamadı (çıkış kodu %d).', [Code]));
       if not WizardSilent then
         MsgBox('Otomatik giriş ayarlanamadı: "' + User + '" hesabının şifresi yanlış ya da hesap bulunamadı.' + #13#10 +
-               'Lab Kilit kuruldu; Windows açılışta şifre sormaya devam eder. Kurulumu yeniden çalıştırarak doğru şifreyle tekrar deneyebilirsiniz.',
+               'KilitX kuruldu; Windows açılışta şifre sormaya devam eder. Kurulumu yeniden çalıştırarak doğru şifreyle tekrar deneyebilirsiniz.',
                mbError, MB_OK);
     end;
   finally

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Lab Kilit Firestore kullanmaz (mobil bulut köprüsü Realtime Database üzerindedir:
+// KilitX Firestore kullanmaz (mobil bulut köprüsü Realtime Database üzerindedir:
 // database.rules.json). Tüm erişim kapalıdır.
 service cloud.firestore {
   match /databases/{database}/documents {

@@ -13,7 +13,7 @@ const SCALE: u32 = 10;
 const QUIET: u32 = 4;
 
 fn font() -> Option<FontVec> {
-    if let Some(f) = lab_common::html_view::bold_font_bytes().and_then(|b| FontVec::try_from_vec(b).ok()) {
+    if let Some(f) = kilitx_common::html_view::bold_font_bytes().and_then(|b| FontVec::try_from_vec(b).ok()) {
         return Some(f);
     }
     // Sistemde kalın yazı tipi yoksa egui'nin gömülü yazı tipi
@@ -137,7 +137,7 @@ pub fn file_names(teachers: &[String], ext: &str) -> Vec<String> {
         .map(|t| {
             // Ad bir yol gibi bölünmesin: / ve \\ tireye çevrilir.
             let t = t.trim().replace(['/', '\\'], "-");
-            let mut base = if t.chars().any(|c| c.is_alphanumeric()) { lab_common::transfer::sanitize_file_name(&t) } else { String::new() };
+            let mut base = if t.chars().any(|c| c.is_alphanumeric()) { kilitx_common::transfer::sanitize_file_name(&t) } else { String::new() };
             if base.is_empty() {
                 base = "Anahtar".into();
             }

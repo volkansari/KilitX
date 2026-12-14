@@ -476,7 +476,7 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
               padding: EdgeInsets.all(24),
               child: Text(
                 'Henüz bilgisayar yok. Öğrenci bilgisayarları yönetim panelinden mobil köprü bilgisini aldıktan '
-                '(panel bir kez açıkken) sonra burada görünür. Lab Kilit 1.10 ve sonrası gerekir.',
+                '(panel bir kez açıkken) sonra burada görünür. KilitX 1.10 ve sonrası gerekir.',
                 textAlign: TextAlign.center,
               ),
             ),
@@ -1310,7 +1310,7 @@ class AnahtarlarView extends StatelessWidget {
             SelectableText(formatSecret(secret), style: const TextStyle(fontFamily: 'monospace', fontSize: 18, letterSpacing: 2)),
             const SizedBox(height: 8),
             const Text(
-              'Öğretmen bu QR kodu Lab Kilit Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca '
+              'Öğretmen bu QR kodu KilitX Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca '
               'bilgisayarlara dağıtılır ve o zaman çalışmaya başlar. Bu kod bir daha gösterilmez.',
               textAlign: TextAlign.center,
             ),

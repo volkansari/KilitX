@@ -1,4 +1,4 @@
-//! Lab Kilit - yönetim paneli ve istemciler arasında paylaşılan kod:
+//! KilitX - yönetim paneli ve istemciler arasında paylaşılan kod:
 //! veri modelleri, ağ protokolü, çerçeveleme, şifreleme yardımcıları,
 //! dosya transferi ve sunucu keşfi.
 
@@ -36,7 +36,7 @@ pub const CLIENT_FILE_PORT: u16 = 7880;
 pub const SERVER_FILE_PORT: u16 = 7877;
 /// İstemci ajanının yalnızca 127.0.0.1 üzerinde açtığı yerel kontrol portu.
 pub const LOCAL_CTRL_PORT: u16 = 7881;
-/// Öğrenci bilgisayarındaki yönetici yetkili Lab Kilit servisinin yalnızca 127.0.0.1 üzerindeki portu
+/// Öğrenci bilgisayarındaki yönetici yetkili KilitX servisinin yalnızca 127.0.0.1 üzerindeki portu
 /// (uzaktan güncelleme, çevrimdışı mobil kod).
 pub const SERVICE_PORT: u16 = 7882;
 

@@ -11,9 +11,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use lab_common::models::{MediaItem, MediaKind};
-use lab_common::transfer::sanitize_file_name;
-use lab_common::util::{human_size, media_source_dir};
+use kilitx_common::models::{MediaItem, MediaKind};
+use kilitx_common::transfer::sanitize_file_name;
+use kilitx_common::util::{human_size, media_source_dir};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, group_checkboxes, groups_text, section, status_line};

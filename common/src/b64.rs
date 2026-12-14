@@ -1,6 +1,6 @@
 //! Base64 (RFC 4648, standart alfabe). İkili verinin (ekran görüntüsü, şifreli paket) JSON
 //! mesajlarında sayı dizisi yerine kısa bir metin olarak taşınması için:
-//! `#[serde(with = "lab_common::b64")]`.
+//! `#[serde(with = "kilitx_common::b64")]`.
 
 use serde::{Deserialize, Deserializer, Serializer};
 

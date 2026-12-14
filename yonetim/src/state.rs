@@ -4,11 +4,11 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use chrono::Local;
-use lab_common::crypto::random_token;
-use lab_common::models::*;
-use lab_common::protocol::{ClientInfo, MobileSecret, ToClient, PROTOCOL_V2};
-use lab_common::util::{data_dir, load_json, save_json};
-use lab_common::SERVER_FILE_PORT;
+use kilitx_common::crypto::random_token;
+use kilitx_common::models::*;
+use kilitx_common::protocol::{ClientInfo, MobileSecret, ToClient, PROTOCOL_V2};
+use kilitx_common::util::{data_dir, load_json, save_json};
+use kilitx_common::SERVER_FILE_PORT;
 use serde::{Deserialize, Serialize};
 
 /// Diskte saklanan yönetim verisi.
@@ -40,7 +40,7 @@ pub struct ServerData {
     pub skip_update_check: bool,
     /// Bilgisayar kartlarında ekran önizlemesi gösterilmesin
     pub hide_thumbs: bool,
-    /// İstemci kimliği -> Lab Kilit servisinin sabitlenmiş kimlik anahtarı (base64). Mobil kod
+    /// İstemci kimliği -> KilitX servisinin sabitlenmiş kimlik anahtarı (base64). Mobil kod
     /// anahtarları yalnızca bu anahtara şifrelenir; anahtar değişirse yönetici onayı gerekir.
     pub service_keys: HashMap<String, String>,
     /// Yönetim paneli girişi: yönetici şifresinin Argon2id özeti (boş: henüz belirlenmedi)
@@ -59,7 +59,7 @@ pub struct KnownClient {
     pub group: String,
     /// Ağ kartları (MAC adresleri): bilgisayar kapalıyken Wake on LAN / WLAN ile uyandırmak için
     #[serde(default)]
-    pub nics: Vec<lab_common::wol::NetIface>,
+    pub nics: Vec<kilitx_common::wol::NetIface>,
 }
 
 /// Uyandırma sonucu.
@@ -128,7 +128,7 @@ pub struct UpdateState {
 impl ClientConn {
     /// İstemci yeni mesajları (ekran önizlemesi, uzaktan kontrol, güncelleme) anlıyor mu?
     pub fn v2(&self) -> bool {
-        lab_common::release::at_least(&self.version, PROTOCOL_V2)
+        kilitx_common::release::at_least(&self.version, PROTOCOL_V2)
     }
 }
 
@@ -182,7 +182,7 @@ pub struct Shared {
     pub drive_status: crate::drive::DriveStatus,
     /// Panelin kalıcı imza kimliği (`panel.key`): öğrenci bilgisayarlarındaki servis yalnızca bu
     /// kimliğin imzaladığı anahtar paketlerini kabul eder.
-    pub panel_id: Arc<lab_common::sign::Identity>,
+    pub panel_id: Arc<kilitx_common::sign::Identity>,
     path: PathBuf,
     conn_counter: u64,
 }
@@ -220,7 +220,7 @@ impl Shared {
                         os: k.os.clone(),
                         version: String::new(),
                         group: k.group.clone(),
-                        file_port: lab_common::CLIENT_FILE_PORT,
+                        file_port: kilitx_common::CLIENT_FILE_PORT,
                         locked: false,
                         unlocked_by: None,
                         online: false,
@@ -319,7 +319,7 @@ impl Shared {
             mobile_unlock: self.data.keys.iter().any(|k| matches!(k.kind, KeyKind::Mobile { .. })),
             drive: crate::drive::bundle_folders(&self.data.drive, group),
             media: self.data.media.iter().filter(|m| m.enabled && m.targets(group)).cloned().collect(),
-            panel_version: lab_common::VERSION.to_string(),
+            panel_version: kilitx_common::VERSION.to_string(),
             mobile_rev: self.mobile_rev(),
             drive_rev: Some(self.data.drive.direct_rev(group)),
             bulut: self.data.bulut.for_bundle(),
@@ -367,7 +367,7 @@ impl Shared {
             return String::new();
         }
         let json = serde_json::to_vec(&(&keys, &usb)).unwrap_or_default();
-        lab_common::crypto::sha256_hex(&json)[..16].to_string()
+        kilitx_common::crypto::sha256_hex(&json)[..16].to_string()
     }
 
     /// İstemcilerden istenen ekran görüntüsü akışını ayarlar: uzak masaüstü penceresindeki
@@ -441,26 +441,26 @@ impl Shared {
         n
     }
 
-    /// Lab Kilit'i seçilen bilgisayarlardan kaldırır. Her bilgisayara, kendi servis kimliğine ve zamana
+    /// KilitX'i seçilen bilgisayarlardan kaldırır. Her bilgisayara, kendi servis kimliğine ve zamana
     /// bağlı, panel anahtarıyla imzalı bir komut gider; servis yalnızca sabitlediği panelin imzasını
     /// kabul eder. Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
     pub fn uninstall(&mut self, ids: &[String]) -> (usize, Vec<String>) {
-        let now = lab_common::totp::unix_now();
+        let now = kilitx_common::totp::unix_now();
         let mut sent = 0;
         let mut skipped = Vec::new();
         for id in ids {
             let Some(c) = self.clients.get(id) else { continue };
             let why = if !c.online || c.tx.is_none() {
                 Some("çevrimdışı")
-            } else if !lab_common::release::at_least(&c.version, lab_common::protocol::PROTOCOL_V3) {
+            } else if !kilitx_common::release::at_least(&c.version, kilitx_common::protocol::PROTOCOL_V3) {
                 Some("istemci eski sürüm; önce güncelleyin")
             } else if c.ext.info.service_pub.len() != 32 {
-                Some("Lab Kilit servisi çalışmıyor")
+                Some("KilitX servisi çalışmıyor")
             } else if self
                 .data
                 .service_keys
                 .get(id)
-                .is_some_and(|k| *k != lab_common::b64::encode(&c.ext.info.service_pub))
+                .is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub))
             {
                 Some("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)")
             } else {
@@ -470,11 +470,11 @@ impl Shared {
                 skipped.push(format!("{}: {why}", c.hostname));
                 continue;
             }
-            let sig = self.panel_id.sign(&lab_common::sign::uninstall_message(&c.ext.info.service_pub, now));
+            let sig = self.panel_id.sign(&kilitx_common::sign::uninstall_message(&c.ext.info.service_pub, now));
             if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::Uninstall { unix: now, sig }).is_ok()) {
                 sent += 1;
                 let host = c.hostname.clone();
-                self.log(format!("🗑 {host}: Lab Kilit kaldırma komutu gönderildi"));
+                self.log(format!("🗑 {host}: KilitX kaldırma komutu gönderildi"));
             }
         }
         (sent, skipped)
@@ -484,7 +484,7 @@ impl Shared {
     /// bilgisayarların ağlarının yayın adreslerine gider. Panel başka bir ağdaysa (yönlendiriciler yayını
     /// geçirmez) aynı ağdaki çevrimiçi 1.9+ bilgisayarlardan en fazla ikisi paketi kendi ağına yayar.
     pub fn wake(&mut self, ids: &[String]) -> WakeReport {
-        use lab_common::wol;
+        use kilitx_common::wol;
         use std::net::Ipv4Addr;
         let mut rep = WakeReport::default();
         let mut macs: Vec<[u8; 6]> = Vec::new();
@@ -520,7 +520,7 @@ impl Shared {
             let near = self
                 .clients
                 .values()
-                .filter(|c| c.online && lab_common::release::at_least(&c.version, lab_common::protocol::PROTOCOL_V4))
+                .filter(|c| c.online && kilitx_common::release::at_least(&c.version, kilitx_common::protocol::PROTOCOL_V4))
                 .filter(|c| c.ip.parse::<Ipv4Addr>().is_ok_and(|ip| wol::same_subnet(ip, *b, *prefix)))
                 .filter(|c| !relays.contains(&c.id))
                 .take(2)
@@ -548,10 +548,10 @@ impl Shared {
         set.into_iter().collect()
     }
 
-    /// Bilgisayara Lab Kilit'te görünecek bir ad verir (boş: bilgisayarın kendi adı).
+    /// Bilgisayara KilitX'te görünecek bir ad verir (boş: bilgisayarın kendi adı).
     /// 1.11+ istemciler adı kilit ekranında, tahta QR kodunda ve mobilde de kullanır.
     pub fn set_name(&mut self, id: &str, name: &str) {
-        let name = lab_common::protocol::clean_name(name);
+        let name = kilitx_common::protocol::clean_name(name);
         if name.is_empty() {
             self.data.client_names.remove(id);
         } else {
@@ -567,7 +567,7 @@ impl Shared {
                 c.hostname = shown.clone();
             }
             if let Some(tx) = &c.tx {
-                if lab_common::release::at_least(&c.version, lab_common::protocol::PROTOCOL_V5) {
+                if kilitx_common::release::at_least(&c.version, kilitx_common::protocol::PROTOCOL_V5) {
                     let _ = tx.send(ToClient::SetName(name.clone()));
                 }
             }
@@ -606,8 +606,8 @@ impl Shared {
 /// Panelin imza kimliğini yükler; yoksa üretip `panel.key` dosyasına kaydeder.
 /// Bu dosya kaybolursa (ör. panel başka bilgisayara taşındı) öğrenci bilgisayarları yeni panelin
 /// paketlerini reddeder: yeni kurulum paketiyle ya da `lab-istemci panel-sifirla` ile sıfırlanır.
-fn load_panel_identity() -> lab_common::sign::Identity {
-    use lab_common::sign::Identity;
+fn load_panel_identity() -> kilitx_common::sign::Identity {
+    use kilitx_common::sign::Identity;
     let path = data_dir().join("panel.key");
     if let Ok(bytes) = std::fs::read(&path) {
         if let Ok(id) = Identity::from_pkcs8(&bytes) {

@@ -7,7 +7,7 @@
 use std::sync::mpsc;
 use std::sync::OnceLock;
 
-use lab_common::protocol::{MouseButton, RemoteInput};
+use kilitx_common::protocol::{MouseButton, RemoteInput};
 
 static TX: OnceLock<mpsc::Sender<RemoteInput>> = OnceLock::new();
 

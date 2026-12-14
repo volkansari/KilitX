@@ -1,6 +1,6 @@
 // Mobil bulut: Firebase Realtime Database (REST) üzerinden öğrenci bilgisayarlarına komut ve
 // değişiklik gönderme. Yönetim panelinin açık olması gerekmez; bilgisayarlar kayıtları kendileri
-// dinler ve Lab Kilit servisi telefonun anahtarıyla doğrular. Ayrıntılar: `common/src/bulut.rs`.
+// dinler ve KilitX servisi telefonun anahtarıyla doğrular. Ayrıntılar: `common/src/bulut.rs`.
 
 import 'dart:convert';
 

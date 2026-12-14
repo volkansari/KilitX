@@ -8,15 +8,15 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Align, Layout, RichText};
-use lab_common::kurulum::{
+use kilitx_common::kurulum::{
     linux_install_script, linux_setup_install_script, linux_setup_uninstall_script, linux_uninstall_script,
     windows_install_script, windows_setup_install_script, windows_setup_uninstall_script, windows_uninstall_script,
     KurulumAyarlari, KURULUM_FILE,
 };
-use lab_common::release::{package_label, PACKAGE_PLATFORMS};
-use lab_common::protocol::{KeyPackage, KEY_PACKAGE_FILE};
-use lab_common::util::{open_path, save_json};
-use lab_common::{DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
+use kilitx_common::release::{package_label, PACKAGE_PLATFORMS};
+use kilitx_common::protocol::{KeyPackage, KEY_PACKAGE_FILE};
+use kilitx_common::util::{open_path, save_json};
+use kilitx_common::{DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, section, status_line};
@@ -55,7 +55,7 @@ pub struct SetupWin {
 
 /// Panelin kendi işletim sistemi; paket bu sistem içinse yanındaki istemci programı kullanılır.
 fn own_platform() -> String {
-    lab_common::release::platform()
+    kilitx_common::release::platform()
 }
 
 impl SetupWin {
@@ -76,7 +76,7 @@ impl SetupWin {
     fn server(&self) -> String {
         match self.mode {
             ServerMode::Auto => String::new(),
-            ServerMode::ThisPc => lab_common::net::local_ip().map(|i| i.to_string()).unwrap_or_default(),
+            ServerMode::ThisPc => kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_default(),
             ServerMode::Custom => self.custom_server.trim().to_string(),
         }
     }
@@ -119,7 +119,7 @@ impl SetupWin {
             ui.add_space(4.0);
             ui.label("Yönetim bilgisayarının adresi:");
             ui.radio_value(&mut self.mode, ServerMode::Auto, "Ağda otomatik bulunsun (aynı alt ağ için önerilir)");
-            let ip = lab_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "bilinmiyor".into());
+            let ip = kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "bilinmiyor".into());
             ui.radio_value(&mut self.mode, ServerMode::ThisPc, format!("Bu bilgisayarın adresi ({ip})"));
             ui.horizontal(|ui| {
                 ui.radio_value(&mut self.mode, ServerMode::Custom, "Başka adres:");
@@ -155,7 +155,7 @@ impl SetupWin {
                     }
                 });
             } else {
-                let name = lab_common::release::setup_files(lab_common::VERSION, &self.platform).map(|f| f.file).unwrap_or_default();
+                let name = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform).map(|f| f.file).unwrap_or_default();
                 ui.weak(format!(
                     "Kurulum programı ({name}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir)."
                 ));
@@ -295,7 +295,7 @@ impl SetupWin {
                  Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve \
                  kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):",
             );
-            let setup = lab_common::release::setup_files(lab_common::VERSION, &self.platform)
+            let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
                 .unwrap_or_else(|| "LabKilit-Setup.exe".into());
             ui.label(format!("{} ({setup}):", package_label(&self.platform)));
@@ -404,7 +404,7 @@ pub fn build_package(dir: &Path, client_exe: &Path, k: &KurulumAyarlari, keys: &
     };
     let nl = if windows { "\r\n" } else { "\n" };
     let readme = format!(
-        "Lab Kilit - Öğrenci bilgisayarı kurulum paketi{nl}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}"
+        "KilitX - Öğrenci bilgisayarı kurulum paketi{nl}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}"
     );
     fs::write(dir.join("BENIOKU.txt"), readme)?;
     Ok(dir.to_path_buf())
@@ -436,7 +436,7 @@ pub fn build_installer_package(dir: &Path, platform: &str, setup: &Path, k: &Kur
     };
     let nl = if windows { "\r\n" } else { "\n" };
     let readme = format!(
-        "Lab Kilit - Öğrenci bilgisayarı kurulum paketi{nl}{nl}İşletim sistemi: {}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}",
+        "KilitX - Öğrenci bilgisayarı kurulum paketi{nl}{nl}İşletim sistemi: {}{nl}Sunucu: {server}{nl}Grup: {group}{nl}{nl}{how}{nl}",
         package_label(platform)
     );
     fs::write(dir.join("BENIOKU.txt"), readme)?;
@@ -498,7 +498,7 @@ mod tests {
         assert_eq!(fs::read(out.join("ffmpeg.exe")).unwrap(), b"MZ-ffmpeg");
         assert!(out.join("kur.bat").is_file());
         assert!(out.join("kaldir.bat").is_file());
-        let back: KurulumAyarlari = lab_common::util::load_json(&out.join(KURULUM_FILE)).unwrap();
+        let back: KurulumAyarlari = kilitx_common::util::load_json(&out.join(KURULUM_FILE)).unwrap();
         assert_eq!(back, k);
         let _ = fs::remove_dir_all(&base);
     }

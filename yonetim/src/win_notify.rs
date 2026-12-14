@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use chrono::{Duration, Local, NaiveDate};
 use eframe::egui::{self, Align, Color32, Layout, RichText};
 use egui_extras::DatePickerButton;
-use lab_common::models::{Notification, PopupSize};
+use kilitx_common::models::{Notification, PopupSize};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, group_checkboxes, groups_text, section, status_line, tab_bar};

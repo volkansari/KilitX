@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use lab_common::util::{human_size, incoming_dir, open_path};
+use kilitx_common::util::{human_size, incoming_dir, open_path};
 
 use crate::net::send_files;
 use crate::state::{lock, SharedRef, TStatus};

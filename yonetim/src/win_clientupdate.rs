@@ -3,16 +3,16 @@
 //! Panel, öğrenci bilgisayarlarını kendi sürümüne getirir: gerekli dosyaları GitHub'dan indirip
 //! resmi imzayla doğrular, ardından seçilen bilgisayarlara "güncelle" komutu gönderir. Dosyaları
 //! istemciler panelin dosya portundan çeker (öğrenci bilgisayarlarının internete çıkması gerekmez)
-//! ve istemcideki Lab Kilit servisi imzayı yeniden doğrulayarak kurar.
+//! ve istemcideki KilitX servisi imzayı yeniden doğrulayarak kurar.
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, Color32, RichText};
-use lab_common::protocol::ToClient;
-use lab_common::release::{client_files, is_newer, platform_label};
-use lab_common::VERSION;
+use kilitx_common::protocol::ToClient;
+use kilitx_common::release::{client_files, is_newer, platform_label};
+use kilitx_common::VERSION;
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::dialog;
@@ -58,7 +58,7 @@ impl Row {
         } else if !self.v2 {
             Some("1.6 öncesi sürüm: bir kez elle kurun")
         } else if !self.service {
-            Some("Lab Kilit servisi çalışmıyor")
+            Some("KilitX servisi çalışmıyor")
         } else if client_files(VERSION, &self.platform).is_none() {
             Some("Bu platform için güncelleme yok")
         } else {
@@ -147,7 +147,7 @@ impl ClientUpdateWin {
                  Dosyalar GitHub'dan bir kez indirilir, resmi imzayla doğrulanır ve yerel ağdan dağıtılır."
             ));
             ui.weak(
-                "Uzaktan güncelleme için öğrenci bilgisayarında 1.6.0 veya sonrası (Lab Kilit servisiyle) kurulu olmalıdır. \
+                "Uzaktan güncelleme için öğrenci bilgisayarında 1.6.0 veya sonrası (KilitX servisiyle) kurulu olmalıdır. \
                  Daha eski bilgisayarlara yeni sürümü bir kez elle kurun. Önce paneli güncelleyin: istemciler panelden yeni olamaz.",
             );
             ui.add_space(6.0);

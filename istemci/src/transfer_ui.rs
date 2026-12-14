@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use lab_common::net::{connect, read_frame, write_frame};
-use lab_common::transfer::send_file;
-use lab_common::util::{drive_dir, human_size, incoming_dir, open_path};
-use lab_common::{CLIENT_FILE_PORT, LOCAL_CTRL_PORT, VERSION};
+use kilitx_common::net::{connect, read_frame, write_frame};
+use kilitx_common::transfer::send_file;
+use kilitx_common::util::{drive_dir, human_size, incoming_dir, open_path};
+use kilitx_common::{CLIENT_FILE_PORT, LOCAL_CTRL_PORT, VERSION};
 
 use crate::ipc::{CtrlReq, CtrlResp};
 
@@ -36,7 +36,7 @@ struct TransferApp {
 /// Ajana yerel kontrol portundan istek gönderir.
 fn ask(req: CtrlReq) -> Result<CtrlResp, String> {
     let mut s = connect(&format!("127.0.0.1:{LOCAL_CTRL_PORT}"), LOCAL_CTRL_PORT, Duration::from_secs(2))
-        .map_err(|_| "Lab Kilit istemcisi çalışmıyor. Önce lab-istemci programını başlatın.".to_string())?;
+        .map_err(|_| "KilitX istemcisi çalışmıyor. Önce lab-istemci programını başlatın.".to_string())?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
     write_frame(&mut s, &req).map_err(|e| e.to_string())?;
     read_frame(&mut s).map_err(|e| e.to_string())
@@ -48,12 +48,12 @@ fn fetch() -> Result<CtrlResp, String> {
 
 pub fn run(files: Vec<PathBuf>) {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("Lab Kilit İstemci").with_icon(crate::app_icon()).with_inner_size([560.0, 620.0]),
+        viewport: egui::ViewportBuilder::default().with_title("KilitX İstemci").with_icon(crate::app_icon()).with_inner_size([560.0, 620.0]),
         centered: true,
         ..Default::default()
     };
     let _ = eframe::run_native(
-        "Lab Kilit İstemci",
+        "KilitX İstemci",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::light());
@@ -105,7 +105,7 @@ impl TransferApp {
                         ui.close_menu();
                     }
                     ui.separator();
-                    if ui.button("🗂 Tüm Lab Kilit dosyaları").clicked() {
+                    if ui.button("🗂 Tüm KilitX dosyaları").clicked() {
                         if let Some(dir) = incoming_dir().parent() {
                             open_path(dir);
                         }
@@ -170,7 +170,7 @@ impl TransferApp {
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new("🔒").size(48.0).color(Color32::from_rgb(30, 120, 200)));
-                    ui.heading(format!("Lab Kilit İstemci  v{VERSION}"));
+                    ui.heading(format!("KilitX İstemci  v{VERSION}"));
                     ui.label("Bilgisayar laboratuvarı kilit ve yönetim sistemi");
                     ui.label("Rust + egui ile yazılmıştır.");
                     ui.label("Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.");

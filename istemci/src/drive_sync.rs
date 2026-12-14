@@ -4,7 +4,7 @@
 //! - Yönetim paneli: panel Drive'a bağlanır, klasörlerin içerik listesini yapılandırma paketiyle
 //!   (`ClientBundle::drive`) gönderir; istemci eksik veya değişmiş dosyaları yönetimden çeker
 //!   (`transfer::fetch_file`).
-//! - Sınıf hesabı (doğrudan): bilgisayardaki Lab Kilit servisi grubun Drive klasörünü kendisi indirir
+//! - Sınıf hesabı (doğrudan): bilgisayardaki KilitX servisi grubun Drive klasörünü kendisi indirir
 //!   (`servis_drive`); ajan dosyaları servisin paylaşılan klasöründen kopyalar. Panel gerekmez.
 //!
 //! Aynı dosya her iki kaynakta da varsa (aynı klasör ve sürüm) yerel kopya kullanılır.
@@ -15,10 +15,10 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use lab_common::models::DriveFolderSync;
-use lab_common::transfer::{fetch_file, sanitize_file_name};
-use lab_common::util::{data_dir, drive_dir, load_json, save_json};
-use lab_common::SERVER_FILE_PORT;
+use kilitx_common::models::DriveFolderSync;
+use kilitx_common::transfer::{fetch_file, sanitize_file_name};
+use kilitx_common::util::{data_dir, drive_dir, load_json, save_json};
+use kilitx_common::SERVER_FILE_PORT;
 use serde::{Deserialize, Serialize};
 
 /// Eşitlenen her dosyanın kaydı: "klasör_id/ad" -> (yerel yol, sürüm)
@@ -124,10 +124,10 @@ pub fn sync(server: Option<&str>, secret: &str, folders: &[DriveFolderSync], dir
 fn plan<'a>(
     folders: &'a [DriveFolderSync],
     direct: Option<&'a (DriveFolderSync, PathBuf)>,
-) -> Vec<(&'a DriveFolderSync, String, Vec<(&'a lab_common::models::DriveFileInfo, Source<'a>)>)> {
+) -> Vec<(&'a DriveFolderSync, String, Vec<(&'a kilitx_common::models::DriveFileInfo, Source<'a>)>)> {
     let mut out = Vec::new();
     for folder in folders {
-        let files: Vec<(&lab_common::models::DriveFileInfo, Source)> = folder
+        let files: Vec<(&kilitx_common::models::DriveFileInfo, Source)> = folder
             .files
             .iter()
             .map(|f| {
@@ -176,7 +176,7 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lab_common::models::DriveFileInfo;
+    use kilitx_common::models::DriveFileInfo;
 
     fn folder(id: &str, name: &str, files: &[(&str, &str)]) -> DriveFolderSync {
         DriveFolderSync {

@@ -1,7 +1,7 @@
-//! Mobil bulut (bkz. [`lab_common::bulut`]): telefonların komut ve değişikliklerini yönetim paneli
+//! Mobil bulut (bkz. [`kilitx_common::bulut`]): telefonların komut ve değişikliklerini yönetim paneli
 //! kapalıyken de doğrudan uygular ve bu bilgisayarın durumunu telefonlara bildirir.
 //!
-//! - `olay` düğümü canlı dinlenir (SSE). Kayıtları Lab Kilit servisi mobil anahtarlarla doğrular.
+//! - `olay` düğümü canlı dinlenir (SSE). Kayıtları KilitX servisi mobil anahtarlarla doğrular.
 //! - Panelin imzaladığı geçerli anahtar listesi (`olay/gecerli`) servise iletilir: panelde silinen
 //!   anahtarın komutları ve kodları, bilgisayar panele bağlı olmasa da hemen reddedilir.
 //! - Anlık komutlar (kilitle, kilidi aç, mesaj, zil, güç, uyandır) son birkaç dakikadansa uygulanır.
@@ -19,13 +19,13 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use lab_common::bulut::{
+use kilitx_common::bulut::{
     aad, apply_event, decode_key, download_parts, download_upload, id_time_ms, targets_group, BilgisayarDurumu, ImzaliListe, Islem, IslemKaydi,
     Istek, Kayit, Komut, Rtdb, COMMAND_WINDOW_SECS,
 };
-use lab_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
-use lab_common::totp::unix_now;
-use lab_common::VERSION;
+use kilitx_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
+use kilitx_common::totp::unix_now;
+use kilitx_common::VERSION;
 use serde_json::Value;
 
 use super::{lock, show_message, wake, AgentRef};
@@ -265,7 +265,7 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
         }
         Komut::Zil { .. } => {
             a.log(format!("🔔 Zil çalındı ({who})"));
-            lab_common::bell::play();
+            kilitx_common::bell::play();
         }
         Komut::Guc { islem, .. } => {
             a.log(format!("{} komutu alındı ({who})", islem.label()));
@@ -291,7 +291,7 @@ pub fn start_media(me: &AgentRef) {
         loop {
             MEDIA_AGAIN.store(false, Ordering::SeqCst);
             for (item, upload, parts, digest, sid, kt) in media_jobs(&me) {
-                let dir = lab_common::util::media_cache_dir();
+                let dir = kilitx_common::util::media_cache_dir();
                 let res = Rtdb::new(&sid);
                 let res = download_upload(&res, &sid, &[kt], &item, &upload, parts, &digest).and_then(|data| {
                     let path = crate::media_sync::local_path(&dir, &item);
@@ -328,7 +328,7 @@ fn media_jobs(me: &AgentRef) -> Vec<MediaJob> {
     if !b.settings.show_media {
         return Vec::new();
     }
-    let dir = lab_common::util::media_cache_dir();
+    let dir = kilitx_common::util::media_cache_dir();
     a.cloud_ops
         .values()
         .filter_map(|op| match op {
@@ -383,7 +383,7 @@ fn start_files(me: &AgentRef, jobs: Vec<FileJob>) {
 /// sınıfı (panelin Drive'da açtığı klasörlerle aynı adlar; Drive eşitlemesi aynı dosyayı aynı yere yazar).
 fn file_dir(gruplar: &[String], group: &str) -> std::path::PathBuf {
     let folder = if gruplar.is_empty() || group.trim().is_empty() { DRIVE_ALL_FOLDER } else { group.trim() };
-    lab_common::util::drive_dir().join(lab_common::transfer::sanitize_file_name(folder))
+    kilitx_common::util::drive_dir().join(kilitx_common::transfer::sanitize_file_name(folder))
 }
 
 fn receive_file(me: &AgentRef, job: FileJob) {

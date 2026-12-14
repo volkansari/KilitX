@@ -2,11 +2,11 @@
 name = "lab-yonetim"
 version.workspace = true
 edition.workspace = true
-description = "Lab Kilit - Bilgisayar laboratuvarı yönetim paneli"
+description = "KilitX - Bilgisayar laboratuvarı yönetim paneli"
 
 [dependencies]
 # gdrive: Google Drive ve Firebase (HTTPS) istemcileri
-lab-common = { workspace = true, features = ["gdrive", "ui"] }
+kilitx-common = { workspace = true, features = ["gdrive", "ui"] }
 serde.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
@@ -32,14 +32,14 @@ miniz_oxide = "0.8"
 winresource = "0.1"
 
 [package.metadata.deb]
-maintainer = "Lab Kilit <volkansari40@gmail.com>"
-copyright = "2026, Lab Kilit"
+maintainer = "KilitX <volkansari40@gmail.com>"
+copyright = "2026, KilitX"
 license-file = ["../LICENSE", "0"]
 depends = "$auto"
 section = "admin"
 priority = "optional"
 extended-description = """
-Lab Kilit yönetim uygulamasıdır.
+KilitX yönetim uygulamasıdır.
 Laboratuvardaki istemcileri kilitleyebilir, açabilir, izleyebilir ve yönetebilir.
 """
 assets = [

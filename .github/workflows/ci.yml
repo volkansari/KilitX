@@ -68,7 +68,7 @@ jobs:
             curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-host i686-unknown-linux-gnu
             . "$HOME/.cargo/env"
             cargo check --workspace
-            cargo test -p lab-common
+            cargo test -p kilitx-common
           '
 
   rust-linux-pardus23:
@@ -97,7 +97,7 @@ jobs:
             sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
             dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
             /usr/bin/lab-istemci --help | head -1
-            # Lab Kilit servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
+            # KilitX servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
             test -f /lib/systemd/system/lab-kilit-servis.service
             /usr/bin/lab-istemci servis & svc=$!
             sleep 3
@@ -184,7 +184,7 @@ jobs:
           test ! -f /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
 
   flutter:
-    name: Flutter test (Lab Kilit Mobil)
+    name: Flutter test (KilitX Mobil)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

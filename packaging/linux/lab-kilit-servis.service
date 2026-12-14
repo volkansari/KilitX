@@ -1,5 +1,5 @@
 [Unit]
-Description=Lab Kilit servisi (uzaktan güncelleme, çevrimdışı mobil kod)
+Description=KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod)
 After=network.target
 
 [Service]

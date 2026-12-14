@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Lab Kilit - Öğrenci bilgisayarı istemcisi
+//! KilitX - Öğrenci bilgisayarı istemcisi
 //!
 //! Kullanım:
 //!   lab-istemci                       arka plan ajanını başlatır (sunucuyu otomatik bulur)
@@ -28,7 +28,7 @@ mod tray;
 mod uyandirma;
 mod yayin;
 
-const HELP: &str = "Lab Kilit İstemci
+const HELP: &str = "KilitX İstemci
 
 Kullanım:
   lab-istemci                         arka plan ajanını başlatır
@@ -37,7 +37,7 @@ Kullanım:
   lab-istemci gonder [dosyalar...]    dosya gönderme penceresini açar
   lab-istemci kur                     oturum açılışında otomatik başlat
   lab-istemci kaldir                  otomatik başlatmayı kaldır
-  lab-istemci servis                  Lab Kilit servisi (yönetici yetkisiyle; kurulum ayarlar)
+  lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
   lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
   lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
   lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;
@@ -77,8 +77,8 @@ fn main() {
     }
 }
 
-/// Pencerelerin ve görev çubuğunun simgesi (Lab Kilit penguen simgesi).
+/// Pencerelerin ve görev çubuğunun simgesi (KilitX penguen simgesi).
 pub fn app_icon() -> std::sync::Arc<eframe::egui::IconData> {
-    let (rgba, width, height) = lab_common::ikon::rgba().unwrap_or_default();
+    let (rgba, width, height) = kilitx_common::ikon::rgba().unwrap_or_default();
     std::sync::Arc::new(eframe::egui::IconData { rgba, width, height })
 }

@@ -2,7 +2,7 @@
 //!
 //! - Ajan bilgisayarın fiziksel ağ kartlarını (MAC adresi, kablosuz mu, IPv4 ağı) panele bildirir;
 //!   panel bunları saklar ve bilgisayar kapalıyken sihirli paketle uyandırır.
-//! - Lab Kilit servisi (yönetici yetkisi) açılışta kartlarda "sihirli paketle uyandır" ayarını açar.
+//! - KilitX servisi (yönetici yetkisi) açılışta kartlarda "sihirli paketle uyandır" ayarını açar.
 //!   Kartın ve BIOS/UEFI'nin de bunu desteklemesi gerekir (BIOS'ta "Wake on LAN / Power on by PCI-E").
 
 use std::process::Command;
@@ -10,9 +10,9 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
-use lab_common::wol::NetIface;
+use kilitx_common::wol::NetIface;
 #[cfg(target_os = "linux")]
-use lab_common::wol::{format_mac, parse_mac};
+use kilitx_common::wol::{format_mac, parse_mac};
 
 /// Servisin son uyandırma ayarı sonucu (ajan `SvcResp::Status` ile alır).
 static STATUS: Mutex<String> = Mutex::new(String::new());
@@ -38,7 +38,7 @@ fn powershell(script: &str) -> Option<String> {
     let utf16: Vec<u8> = script.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
     let out = command("powershell.exe")
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand"])
-        .arg(lab_common::b64::encode(&utf16))
+        .arg(kilitx_common::b64::encode(&utf16))
         .output()
         .ok()?;
     Some(String::from_utf8_lossy(&out.stdout).into_owned())
@@ -72,8 +72,8 @@ ConvertTo-Json -InputObject $l -Compress"#;
     let rows: Vec<Row> = serde_json::from_str(out.trim().trim_start_matches('\u{feff}')).unwrap_or_default();
     rows.into_iter()
         .filter_map(|r| {
-            let mac = lab_common::wol::parse_mac(&r.m)?;
-            Some(NetIface { name: r.n, mac: lab_common::wol::format_mac(&mac), wireless: r.w, ipv4: r.i, prefix: r.p })
+            let mac = kilitx_common::wol::parse_mac(&r.m)?;
+            Some(NetIface { name: r.n, mac: kilitx_common::wol::format_mac(&mac), wireless: r.w, ipv4: r.i, prefix: r.p })
         })
         .collect()
 }

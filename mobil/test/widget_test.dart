@@ -35,7 +35,7 @@ void main() {
     expect(find.text('16/16 karakter (tireler sayılmaz)'), findsOneWidget);
     await tester.tap(find.text('Kaydet'));
     await tester.pumpAndSettle();
-    expect(find.text('Lab Kilit'), findsOneWidget);
+    expect(find.text('KilitX'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d{5}$')), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });

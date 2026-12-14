@@ -2,10 +2,10 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, vec2, Align, Align2, Color32, CornerRadius, FontId, Layout, Rect, RichText, Sense, Stroke, StrokeKind};
-use lab_common::models::PowerAction;
-use lab_common::protocol::ToClient;
-use lab_common::util::{incoming_dir, open_path};
-use lab_common::{SERVER_FILE_PORT, SERVER_PORT, VERSION};
+use kilitx_common::models::PowerAction;
+use kilitx_common::protocol::ToClient;
+use kilitx_common::util::{incoming_dir, open_path};
+use kilitx_common::{SERVER_FILE_PORT, SERVER_PORT, VERSION};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, tool_button, Target};
@@ -85,7 +85,7 @@ pub struct App {
     rename_dlg: Option<RenameDlg>,
     msg_dlg: Option<MsgDlg>,
     confirm: Option<(PowerAction, Vec<String>)>,
-    /// Lab Kilit'i kaldırma onayı bekleyen bilgisayarlar
+    /// KilitX'i kaldırma onayı bekleyen bilgisayarlar
     uninstall_confirm: Option<Vec<String>>,
     toast: Option<(String, Instant)>,
     local_ip: String,
@@ -126,7 +126,7 @@ impl App {
             confirm: None,
             uninstall_confirm: None,
             toast: None,
-            local_ip: lab_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "?".into()),
+            local_ip: kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "?".into()),
             login: crate::win_login::LoginGate::new(&sh),
             sh,
         };
@@ -351,7 +351,7 @@ impl App {
                         }
                         if ui
                             .button(RichText::new("🗑 Programı Kaldır").color(Color32::from_rgb(180, 30, 30)))
-                            .on_hover_text("Lab Kilit'i seçilen bilgisayarlardan kaldırır")
+                            .on_hover_text("KilitX'i seçilen bilgisayarlardan kaldırır")
                             .clicked()
                         {
                             actions.push(Action::Uninstall(sel.clone()));
@@ -593,11 +593,11 @@ impl App {
         if let Some(d) = &mut self.rename_dlg {
             let mut open = true;
             dialog(ctx, "Adını Değiştir", &mut open, [420.0, 210.0]).show(ctx, |ui| {
-                ui.label("Bilgisayarın Lab Kilit'te görünen adı:");
+                ui.label("Bilgisayarın KilitX'te görünen adı:");
                 ui.add(
                     egui::TextEdit::singleline(&mut d.name)
                         .hint_text("ör: Tahta 10-A")
-                        .char_limit(lab_common::protocol::MAX_NAME_CHARS)
+                        .char_limit(kilitx_common::protocol::MAX_NAME_CHARS)
                         .desired_width(f32::INFINITY),
                 );
                 if !d.own.is_empty() {
@@ -611,7 +611,7 @@ impl App {
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui.button("Kaydet").clicked() {
-                        let name = lab_common::protocol::clean_name(&d.name);
+                        let name = kilitx_common::protocol::clean_name(&d.name);
                         lock(&self.sh).set_name(&d.id, &name);
                         toast = Some(if name.is_empty() { "✏ Bilgisayarın kendi adı kullanılacak".to_string() } else { format!("✏ Yeni ad: {name}") });
                         close = true;
@@ -658,11 +658,11 @@ impl App {
             let mut open = true;
             dialog(ctx, "Programı kaldır", &mut open, [420.0, 190.0]).show(ctx, |ui| {
                 ui.label(format!(
-                    "Lab Kilit {} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; \
+                    "KilitX {} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; \
                      yeniden kurmak için kurulum paketi gerekir. Emin misiniz?",
                     ids.len()
                 ));
-                ui.weak("Komut bu panelin anahtarıyla imzalanır; bilgisayardaki Lab Kilit servisi doğrulayıp kaldırır.");
+                ui.weak("Komut bu panelin anahtarıyla imzalanır; bilgisayardaki KilitX servisi doğrulayıp kaldırır.");
                 ui.add_space(8.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui.button(RichText::new("Evet, kaldır").color(Color32::from_rgb(180, 30, 30))).clicked() {
@@ -688,14 +688,22 @@ impl App {
         if self.about {
             let path = lock(&self.sh).data_path().display().to_string();
             let mut open = true;
-            dialog(ctx, "Hakkında", &mut open, [420.0, 260.0]).show(ctx, |ui| {
+            dialog(ctx, "Hakkında", &mut open, [440.0, 320.0]).show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new("🔒").size(48.0).color(Color32::from_rgb(30, 120, 200)));
-                    ui.heading(format!("Lab Kilit Yönetim  v{VERSION}"));
+                    ui.heading(format!("KilitX Yönetim  v{VERSION}"));
                     ui.label("Bilgisayar laboratuvarı kilit ve yönetim sistemi");
                     ui.label("Rust + egui ile yazılmıştır.");
                     ui.label("Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.");
                      ui.label("MIT lisansıyla dağıtılır.");
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(
+                            "Projenin adı \"Lab Kilit\" iken \"KilitX\" olarak değiştirildi. Amaç, uygulamayı daha global ve geniş kullanıma uygun hâle getirmektir.",
+                        )
+                        .italics()
+                        .small(),
+                    );
                 });
                 ui.separator();
                 egui::Grid::new("about").num_columns(2).show(ui, |ui| {
@@ -703,10 +711,10 @@ impl App {
                     ui.label(format!("TCP {SERVER_PORT}"));
                     ui.end_row();
                     ui.label("Dosya portu:");
-                    ui.label(format!("TCP {SERVER_FILE_PORT} (öğretmen), {} (istemci)", lab_common::CLIENT_FILE_PORT));
+                    ui.label(format!("TCP {SERVER_FILE_PORT} (öğretmen), {} (istemci)", kilitx_common::CLIENT_FILE_PORT));
                     ui.end_row();
                     ui.label("Keşif:");
-                    ui.label(format!("UDP {}", lab_common::DISCOVERY_PORT));
+                    ui.label(format!("UDP {}", kilitx_common::DISCOVERY_PORT));
                     ui.end_row();
                     ui.label("Veri dosyası:");
                     ui.label(path);
@@ -857,7 +865,7 @@ fn client_card(ui: &mut egui::Ui, c: &CardInfo, selected: bool, thumbs: bool) ->
 }
 
 /// Kart ipucundaki uyandırma satırı: MAC adresleri ve servisin ayar sonucu.
-fn wake_info(nics: &[lab_common::wol::NetIface], status: &str) -> String {
+fn wake_info(nics: &[kilitx_common::wol::NetIface], status: &str) -> String {
     if nics.is_empty() {
         return "Uyandırma: MAC adresi bilinmiyor".into();
     }

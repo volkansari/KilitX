@@ -1,6 +1,6 @@
 //! İmza ve şifreleme:
 //! - Resmi sürümlerin doğrulanması: GitHub Actions her sürümün SHA-256 listelerini gizli bir
-//!   Ed25519 anahtarıyla imzalar (`<liste>.sig`). Öğrenci bilgisayarlarındaki Lab Kilit servisi
+//!   Ed25519 anahtarıyla imzalar (`<liste>.sig`). Öğrenci bilgisayarlarındaki KilitX servisi
 //!   yalnızca bu imzayı taşıyan dosyaları kurar; başkası (ör. ağdaki sahte bir "yönetim")
 //!   bilgisayarlara program kurduramaz.
 //! - Mobil kod anahtarlarının aktarımı: Her öğrenci bilgisayarındaki servisin kalıcı bir

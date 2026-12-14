@@ -1,8 +1,10 @@
-<img src="assets/ikon/lab-kilit-128.png" width="96" align="right" alt="Lab Kilit simgesi">
+<img src="assets/ikon/lab-kilit-128.png" width="96" align="right" alt="KilitX simgesi">
 
-# Lab Kilit — Bilgisayar Laboratuvarı Kontrol Sistemi (Rust)
+# KilitX — Bilgisayar Laboratuvarı Kontrol Sistemi (Rust)
 
 Okul bilgisayar laboratuvarları ve akıllı tahtalar için kilit ve uzaktan yönetim sistemi.
+
+> **İsim değişikliği:** Projenin adı **Lab Kilit** iken **KilitX** olarak değiştirildi. Amaç, uygulamayı yalnızca okul laboratuvarlarıyla sınırlı kalmayan, daha global ve geniş kullanıma uygun bir ürün hâline getirmektir. Mevcut kurulumların güncelleme alabilmesi için program dosyası, servis, paket ve kurulum dosyası adları (`lab-istemci`, `lab-yonetim`, `lab-kilit-servis`, `LabKilit-Setup-…`) şimdilik aynı bırakılmıştır.
 İki programdan oluşur:
 
 | Program | Nerede çalışır | Görevi |
@@ -10,7 +12,7 @@ Okul bilgisayar laboratuvarları ve akıllı tahtalar için kilit ve uzaktan yö
 | `lab-yonetim` | Öğretmen / yönetim bilgisayarı | Bilgisayarları listeler, kilitler, açar, mesaj, dosya ve komut gönderir; anahtar, duyuru, bildirim ve ayarları yönetir |
 | `lab-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, dosya alır ve gönderir |
 
-Tanıtım sitesi: <https://volkansari.github.io/lab-kilit/>
+Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 
 ## Ekran görüntüleri
 
@@ -75,7 +77,7 @@ Tanıtım sitesi: <https://volkansari.github.io/lab-kilit/>
 - **Transfer:** Öğretmenden öğrencilere dosya gönderimi (çoklu dosya, sürükle-bırak, ilerleme çubuğu). Öğrencilerden gelen dosyalar da burada listelenir.
 - **Güncelle:** Öğrenci bilgisayarlarını panelin sürümüne uzaktan günceller (bkz. [Öğrenci bilgisayarlarını uzaktan güncelleme](#öğrenci-bilgisayarlarını-uzaktan-güncelleme)).
 - **Drive:** Google Drive ile ortak paylaşım. Öğretmenlerin Drive'daki sınıf klasörlerine yüklediği dosyalar öğrenci bilgisayarlarına otomatik gelir (bkz. [Google Drive paylaşımı](#google-drive-paylaşımı)).
-- **Bilgisayar kartları:** Yeşil kart açık, kırmızı kart kilitli, gri kart çevrimdışı bilgisayarı gösterir. Kartlarda **öğrenci ekranlarının canlı önizlemesi** görünür (birkaç saniyede bir yenilenir; listenin üstündeki "🖼 Ekran önizlemesi" kutusuyla kapatılır). Kilidi kimin açtığı kartta yazar. Kartlara tıklayarak seçim yapılır; sağ tık menüsünden kilitle, aç, mesaj, dosya, grup ata, **adını değiştir** ve güç komutlarına ulaşılır. **Adını Değiştir** bilgisayara Lab Kilit'te görünecek bir ad verir (ör. "Tahta 10-A"); ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür, boş bırakılırsa bilgisayarın kendi adına döner. Windows / Linux sistem adı değişmez. Öğrenci bilgisayarı 1.11 veya sonrası olmalıdır; eski sürümlerde ad yalnızca panelde değişir. Alt çubukta grup filtresi vardır.
+- **Bilgisayar kartları:** Yeşil kart açık, kırmızı kart kilitli, gri kart çevrimdışı bilgisayarı gösterir. Kartlarda **öğrenci ekranlarının canlı önizlemesi** görünür (birkaç saniyede bir yenilenir; listenin üstündeki "🖼 Ekran önizlemesi" kutusuyla kapatılır). Kilidi kimin açtığı kartta yazar. Kartlara tıklayarak seçim yapılır; sağ tık menüsünden kilitle, aç, mesaj, dosya, grup ata, **adını değiştir** ve güç komutlarına ulaşılır. **Adını Değiştir** bilgisayara KilitX'te görünecek bir ad verir (ör. "Tahta 10-A"); ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür, boş bırakılırsa bilgisayarın kendi adına döner. Windows / Linux sistem adı değişmez. Öğrenci bilgisayarı 1.11 veya sonrası olmalıdır; eski sürümlerde ad yalnızca panelde değişir. Alt çubukta grup filtresi vardır.
 
 **İstemci**
 - Tam ekran, her zaman üstte kalan **kilit ekranı:** okul adı, saat, Türkçe tarih, "3. Ders — dersin bitimine 12:34" ya da "Teneffüs — 4. derse 05:12" bilgisi, biçimli duyurular ve ekranın altında **🔒 Kilidi Aç** düğmesi. Kilidi Aç panelinin sağındaki **tahta QR kodu** telefonla okutulunca telefon kilit kodunu gösterir ve tahtanın sınıfı seçili olarak dosya gönderir (bkz. [Tahtayı okutma ve dosya gönderme](#tahtayı-okutma-ve-dosya-gönderme)).
@@ -83,11 +85,11 @@ Tanıtım sitesi: <https://volkansari.github.io/lab-kilit/>
 - Kilit ekranı medyayı ve duyuruları **yayın döngüsünde** gösterir (bkz. [Kilit ekranı yayın döngüsü](#kilit-ekranı-yayın-döngüsü)). Gösterilecek bir şey yoksa saat ve "Bu bilgisayar kilitli" bilgi ekranı görünür.
 - **Ders zili:** Ders bitiminde (isteğe bağlı olarak başlangıcında da) öğrenci bilgisayarlarında zil çalar. Ses kodla üretilir; Windows'ta sistemin ses işlevi, Linux'ta `paplay`, `pw-play` veya `aplay` kullanılır. Ayarlar > Genel > "Ders Zili ve Sayaç" bölümünden açılıp kapatılır ve denenebilir; konsolda `zil` komutu zili hemen çaldırır.
 - **Ders sayacı:** Kilit açıkken ekranın sağ üst köşesinde dersin bitimine (teneffüste sonraki derse) kalan süreyi gösteren küçük, her zaman üstte, sürüklenebilir bir pencere. Son 5 dakikada turuncuya döner.
-- Kilit, öğretmenin telefonundaki **Lab Kilit Mobil** uygulamasının ürettiği **5 haneli kodla**, **USB anahtar** takılarak veya yönetim panelinden açılır. Şifreyle giriş yoktur. 5 hatalı denemeden sonra 30 saniye bekletilir; yönetim bilgisayarı da bir bilgisayardan dakikada en fazla 5 hatalı kod kabul eder.
+- Kilit, öğretmenin telefonundaki **KilitX Mobil** uygulamasının ürettiği **5 haneli kodla**, **USB anahtar** takılarak veya yönetim panelinden açılır. Şifreyle giriş yoktur. 5 hatalı denemeden sonra 30 saniye bekletilir; yönetim bilgisayarı da bir bilgisayardan dakikada en fazla 5 hatalı kod kabul eder.
 - Windows'ta kilitliyken Win tuşu, Alt+Tab, Alt+F4, Alt+Esc ve Ctrl+Esc engellenir; Görev Yöneticisi kapatılır. Kilit ekranı zorla kapatılırsa ajan 2 saniye içinde yeniden açar.
-- Sunucuya ulaşılamasa da son alınan anahtarlarla çevrimdışı açılabilir: USB anahtarla ve **mobil kodla**. Mobil kod anahtarları öğrenci bilgisayarında yalnızca Lab Kilit servisinin okuyabildiği bir klasörde saklanır (bkz. [Lab Kilit servisi](#lab-kilit-servisi-öğrenci-bilgisayarı)).
+- Sunucuya ulaşılamasa da son alınan anahtarlarla çevrimdışı açılabilir: USB anahtarla ve **mobil kodla**. Mobil kod anahtarları öğrenci bilgisayarında yalnızca KilitX servisinin okuyabildiği bir klasörde saklanır (bkz. [KilitX servisi](#lab-kilit-servisi-öğrenci-bilgisayarı)).
 - **Bilgisayarlar arası dosya transferi:** `lab-istemci gonder` penceresinden başka bir öğrenciye veya öğretmene dosya gönderilir. Gelen dosyalar `~/LabKilit/Gelen` klasörüne kaydedilir ve bildirim gösterilir.
-- **İstemci penceresi menüsü:** Dosya gönderme penceresinin (masaüstündeki "Lab Kilit Dosya Gönder" kısayolu) üstünde **🔒 Kilitle**, **📂 Dosyalarım** ve **❓ Hakkında** menüleri vardır. Dosyalarım; gelen dosyalar (`~/LabKilit/Gelen`), öğretmenin Drive'dan ya da telefondan gönderdiği sınıf klasörleri (`~/LabKilit/Drive`) ve tüm Lab Kilit dosyaları klasörünü açar. Kilitle, onay sorup bilgisayarı kilitler; kilidi öğretmen açar. Yönetim paneline bağlı değilken ve USB anahtar kayıtlı değilken kilitleme engellenir, çünkü kilidi açacak bir yol olmaz. Hakkında; sürümü, bilgisayar adını, grubu ve yönetim bilgisayarı bağlantısını gösterir.
+- **İstemci penceresi menüsü:** Dosya gönderme penceresinin (masaüstündeki "KilitX Dosya Gönder" kısayolu) üstünde **🔒 Kilitle**, **📂 Dosyalarım** ve **❓ Hakkında** menüleri vardır. Dosyalarım; gelen dosyalar (`~/LabKilit/Gelen`), öğretmenin Drive'dan ya da telefondan gönderdiği sınıf klasörleri (`~/LabKilit/Drive`) ve tüm KilitX dosyaları klasörünü açar. Kilitle, onay sorup bilgisayarı kilitler; kilidi öğretmen açar. Yönetim paneline bağlı değilken ve USB anahtar kayıtlı değilken kilitleme engellenir, çünkü kilidi açacak bir yol olmaz. Hakkında; sürümü, bilgisayar adını, grubu ve yönetim bilgisayarı bağlantısını gösterir.
 - Sunucu ağda **otomatik bulunur**; adres girmek gerekmez. Önce UDP yayınıyla kendi ağına ve son bulunan sunucuya sorar. Bulamazsa diğer IP gruplarını da tarar (ör. istemci 10.0.0.2, panel 192.168.7.252): kendi /16 aralığı ve 192.168.0.0/16, 172.16.0.0/16, 10.0.0.0/16 ağları, saniyede en fazla 5000 istekle, en sık 10 dakikada bir. Bulunan adres saklanır, sonraki açılışta önce ona sorulur. Panel bu aralıkların dışındaysa (ör. 10.20.x.x) sunucu adresini kurulumda yazın.
 
 ## Derleme
@@ -139,9 +141,9 @@ Yönetim panelindeki **📦 Kurulum** düğmesi, öğrenci bilgisayarlarına USB
 - **Panelle aynı işletim sistemi:** `lab-istemci.exe`, seçilen sunucu adresi ve grupla `kurulum.json`, `anahtarlar.lkp` (şifreli), `kur.bat` / `kaldir.bat` (Linux'ta `kur.sh` / `kaldir.sh`) ve `BENIOKU.txt`. İnternet gerekmez.
 - **Başka işletim sistemi** (ör. Windows panelden Pardus tahtalar için): panelin sürümündeki resmi kurulum programı (`LabKilit-Setup-….exe` ya da `.run`) GitHub'dan indirilir ve imzalı SHA-256 listesiyle doğrulanır. Pakete kurulum programı, `anahtarlar.lkp`, `kurulum.json`, onu sessiz kurulumla çalıştıran `kur.bat` / `kur.sh` ve `kaldir.bat` / `kaldir.sh` konur. İndirilen dosya saklanır; aynı sürüm bir daha indirilmez.
 
-Öğrenci bilgisayarında `kur.bat` yönetici olarak çalıştırılınca programı `C:\Program Files\LabKilit` klasörüne kurar. Ayrıca Lab Kilit servisini, güvenlik duvarı kuralını, tüm kullanıcılar için otomatik başlatmayı ve masaüstü kısayolunu ekler. Linux'ta `sudo sh kur.sh` Lab Kilit servisini de kurar.
+Öğrenci bilgisayarında `kur.bat` yönetici olarak çalıştırılınca programı `C:\Program Files\LabKilit` klasörüne kurar. Ayrıca KilitX servisini, güvenlik duvarı kuralını, tüm kullanıcılar için otomatik başlatmayı ve masaüstü kısayolunu ekler. Linux'ta `sudo sh kur.sh` KilitX servisini de kurar.
 
-**Anahtarlar pakette.** `anahtarlar.lkp` her zaman yönetim panelinin açık imza anahtarını içerir. **Kilit açma anahtarlarını pakete ekle** seçiliyse (varsayılan) tüm mobil ve USB anahtarlar da eklenir. Kurulum bunları yönetici yetkisiyle Lab Kilit servisinin korumalı klasörüne aktarır (`lab-istemci anahtar-yukle`). Böylece bilgisayar yönetime hiç bağlanmadan da mobil kodla ya da USB anahtarla açılabilir. Bilgisayar yönetime ilk bağlandığında güncel anahtarlar panelden gelir ve paketten gelenlerin yerini alır. Dosya şifrelidir: bilgisayarda ya da tahtada açılınca içindeki anahtarlar okunmaz. Şifre programın içinde olduğundan bu, kaynak kodu inceleyen kararlı birine karşı tam koruma değildir; paketi yine de öğrencilerin erişemeyeceği yerde saklayın. Eski panellerin ürettiği düz `anahtarlar.json` dosyaları da kabul edilir.
+**Anahtarlar pakette.** `anahtarlar.lkp` her zaman yönetim panelinin açık imza anahtarını içerir. **Kilit açma anahtarlarını pakete ekle** seçiliyse (varsayılan) tüm mobil ve USB anahtarlar da eklenir. Kurulum bunları yönetici yetkisiyle KilitX servisinin korumalı klasörüne aktarır (`lab-istemci anahtar-yukle`). Böylece bilgisayar yönetime hiç bağlanmadan da mobil kodla ya da USB anahtarla açılabilir. Bilgisayar yönetime ilk bağlandığında güncel anahtarlar panelden gelir ve paketten gelenlerin yerini alır. Dosya şifrelidir: bilgisayarda ya da tahtada açılınca içindeki anahtarlar okunmaz. Şifre programın içinde olduğundan bu, kaynak kodu inceleyen kararlı birine karşı tam koruma değildir; paketi yine de öğrencilerin erişemeyeceği yerde saklayın. Eski panellerin ürettiği düz `anahtarlar.json` dosyaları da kabul edilir.
 
 > ⚠ Anahtarlar eklenmiş paket, tüm öğretmenlerin mobil anahtarlarını içerir. Paketi (USB bellek, paylaşım klasörü) öğrencilerin erişemeyeceği bir yerde saklayın.
 
@@ -151,7 +153,7 @@ Aynı pencerede sessiz kurulum komutu hazır olarak gösterilir; paket oluşturu
 
 ### Otomatik giriş (öğrenci bilgisayarı şifre sormadan açılır)
 
-Öğrenci kurulumunda işletim sistemi varsayılan olarak şifre sormadan oturum açacak şekilde ayarlanır; ekranı Lab Kilit korur. Lab Kilit kaldırılınca eski hâline döner.
+Öğrenci kurulumunda işletim sistemi varsayılan olarak şifre sormadan oturum açacak şekilde ayarlanır; ekranı KilitX korur. KilitX kaldırılınca eski hâline döner.
 
 - **Windows kurulum programı:** "Otomatik giriş" sayfasında hesap ve şifre sorulur. Şifre doğrulanır ve kayıt defterine düz metin yazılmaz, Windows'un korumalı LSA deposunda saklanır. Sessiz kurulum: `/OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...` (kapatmak için `/OTOMATIKGIRIS=0`). Panelden yapılan uzaktan güncellemeler bu ayara dokunmaz. Elle: `lab-kilit-servis.exe otomatik-giris-kur <kullanıcı>` (şifre `LABKILIT_OTOMATIK_GIRIS_SIFRE` ortam değişkeninden), `otomatik-giris-kaldir`.
 - **Linux kurulum programı (.run):** LightDM, GDM ve SDDM desteklenir. Varsayılan hesap kurulumu `sudo` ile çalıştıran kullanıcıdır. `--otomatik-giris [kullanıcı]`, `--otomatik-giris-yok`, `--otomatik-giris-kaldir`.
@@ -231,7 +233,7 @@ sudo apt install ./lab-yonetim_*.deb   # öğretmen
    netsh advfirewall firewall add rule name="LabKilit TCP" dir=in action=allow protocol=TCP localport=7877,7878
    netsh advfirewall firewall add rule name="LabKilit UDP" dir=in action=allow protocol=UDP localport=7879
    ```
-3. **Anahtarlar → Mobil Anahtar** bölümünden her öğretmen için bir mobil anahtar oluşturun ve öğretmenin telefonundaki uygulamaya girin (bkz. **Lab Kilit Mobil** bölümü).
+3. **Anahtarlar → Mobil Anahtar** bölümünden her öğretmen için bir mobil anahtar oluşturun ve öğretmenin telefonundaki uygulamaya girin (bkz. **KilitX Mobil** bölümü).
 
 #### 2. Öğrenci bilgisayarları
 1. `lab-istemci.exe` dosyasını örneğin `C:\Program Files\LabKilit\` klasörüne kopyalayın.
@@ -246,7 +248,7 @@ sudo apt install ./lab-yonetim_*.deb   # öğretmen
    lab-istemci.exe --sunucu 192.168.1.10
    ```
    Sunucu ve istemciler farklı alt ağlardaysa istemci paneli diğer IP gruplarını tarayarak da bulur (192.168.0.0/16, 172.16.0.0/16, 10.0.0.0/16); daha hızlı bağlanması ya da panel bu aralıkların dışındaysa `--sunucu` verin.
-5. **Dosya gönderme kısayolu:** Masaüstüne hedefi `"C:\Program Files\LabKilit\lab-istemci.exe" gonder` olan bir kısayol koyun. Aynı kısayolu `shell:sendto` klasörüne koyarsanız öğrenciler dosyaya sağ tıklayıp **Gönder → Lab Kilit** ile gönderebilir.
+5. **Dosya gönderme kısayolu:** Masaüstüne hedefi `"C:\Program Files\LabKilit\lab-istemci.exe" gonder` olan bir kısayol koyun. Aynı kısayolu `shell:sendto` klasörüne koyarsanız öğrenciler dosyaya sağ tıklayıp **Gönder → KilitX** ile gönderebilir.
 
 ### Güncelleme (GitHub üzerinden)
 
@@ -265,15 +267,15 @@ Yönetim paneli açılışta GitHub'daki son sürümü denetler. Yeni sürüm va
 
 ### Öğrenci bilgisayarlarından uzaktan kaldırma
 Ana ekranda bilgisayarları seçip **🗑 Programı Kaldır**'a basın ve onaylayın.
-- Her bilgisayara, o bilgisayarın Lab Kilit servisine ve o ana bağlı, panelin anahtarıyla imzalı bir komut gider. Servis yalnızca sabitlediği panelin imzasını kabul eder; komut 10 dakika sonra geçersizdir. Bu yüzden ağdaki sahte bir "yönetim" bilgisayarları kaldıramaz.
+- Her bilgisayara, o bilgisayarın KilitX servisine ve o ana bağlı, panelin anahtarıyla imzalı bir komut gider. Servis yalnızca sabitlediği panelin imzasını kabul eder; komut 10 dakika sonra geçersizdir. Bu yüzden ağdaki sahte bir "yönetim" bilgisayarları kaldıramaz.
 - Windows'ta kurulum programıyla kurulduysa onun kaldırıcısı çalışır (Programlar listesinden de silinir). Panelin kurulum paketiyle (`kur.bat`) kurulduysa `kaldir.bat` adımları uygulanır. Linux'ta paket (`apt-get purge lab-istemci`) ya da `kaldir.sh` adımları çalışır.
-- Gerekenler: istemci 1.8.0 veya üstü, Lab Kilit servisi çalışıyor ve bilgisayar çevrimiçi. Yönetim paneli de kurulu olan (öğretmen) bilgisayarlar uzaktan kaldırılmaz.
+- Gerekenler: istemci 1.8.0 veya üstü, KilitX servisi çalışıyor ve bilgisayar çevrimiçi. Yönetim paneli de kurulu olan (öğretmen) bilgisayarlar uzaktan kaldırılmaz.
 
 ### Bilgisayarları uzaktan açma (Wake on LAN / WLAN)
 Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandır** (seçili bilgisayarlar) ya da kartın sağ tık menüsündeki **Uyandır** ile açın. Konsolda: `uyandir hepsi` veya `uyandir PC-05`.
 - İstemci, fiziksel ağ kartlarının MAC adreslerini (kablolu ve Wi-Fi) panele bildirir. Panel bunları saklar, bilgisayar kapalıyken de kullanır. Kartın ipucunda MAC adresleri ve kartlarda uyandırmanın durumu görünür.
 - Panel "sihirli paketi" genel yayına ve bilgisayarların ağlarının yayın adreslerine (UDP 9 ve 7) gönderir. Panel başka bir ağdaysa yönlendiriciler yayını geçirmez. O zaman aynı ağdaki açık 1.9+ bilgisayarlardan en fazla ikisi paketi kendi ağına yayar.
-- Lab Kilit servisi açılışta ağ kartlarında "sihirli paketle uyandır" ayarını açar:
+- KilitX servisi açılışta ağ kartlarında "sihirli paketle uyandır" ayarını açar:
   - Windows: kartın güç yönetimi ve gelişmiş ayarları (`Wake on Magic Packet`, `Shutdown Wake-On-Lan` …), `powercfg /deviceenablewake`. Ayrıca **Hızlı başlatma** kapatılır; açıkken çoğu kart kapalı bilgisayarı uyandıramaz. Kart yeniden başlatılmaz, bağlantı kopmaz; bazı ayarlar ilk yeniden başlatmadan sonra etkinleşir.
   - Linux: kablolu kartta `ethtool -s <kart> wol g`, Wi-Fi'da `iw phy <phy> wowlan enable magic-packet`, NetworkManager varsa bağlantıya kalıcı olarak `wake-on-lan` / `wake-on-wlan magic`. Paket `ethtool` ve `iw`'yi önerir.
 - **BIOS/UEFI'de de açık olmalıdır:** "Wake on LAN", "Power On by PCI-E/PCI", "Resume by LAN" gibi. "ErP / EuP / Deep Sleep" kapalı olmalıdır. Bu ayar yazılımla değiştirilemez.
@@ -281,25 +283,25 @@ Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandı
 - **Wake on WLAN** çoğu bilgisayarda yalnızca **uyku** durumundan çalışır. Tamamen kapalı bilgisayar Wi-Fi üzerinden genellikle açılamaz; bunun için kablolu bağlantı gerekir.
 
 ### Bildirim alanı simgesi (Windows)
-Öğrenci bilgisayarında Lab Kilit, görev çubuğunun sağ altında simge olarak görünür. Üzerine gelince sürüm, yönetim bağlantısı ve grup; sağ tıklayınca **Lab Kilit durumu** ve **Öğretmene dosya gönder** seçenekleri çıkar. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir.
+Öğrenci bilgisayarında KilitX, görev çubuğunun sağ altında simge olarak görünür. Üzerine gelince sürüm, yönetim bağlantısı ve grup; sağ tıklayınca **KilitX durumu** ve **Öğretmene dosya gönder** seçenekleri çıkar. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir.
 
 ### Öğrenci bilgisayarlarını uzaktan güncelleme
 
 Araç çubuğundaki **⬆ Güncelle** penceresi, öğrenci bilgisayarlarını yönetim panelinin sürümüne getirir. Bilgisayarları önce panel güncellenir, sonra istemciler.
 
-1. Pencerede her bilgisayarın sürümü, platformu (Windows 64/32 bit, Linux 64/32 bit, Pardus 23) ve Lab Kilit servisinin durumu görünür. Güncellenebilenler seçili gelir.
+1. Pencerede her bilgisayarın sürümü, platformu (Windows 64/32 bit, Linux 64/32 bit, Pardus 23) ve KilitX servisinin durumu görünür. Güncellenebilenler seçili gelir.
 2. **⬆ … bilgisayarı güncelle** düğmesine basınca panel, gereken dosyaları GitHub'dan **bir kez** indirir ve sürümün resmi imzasını doğrular.
 3. Öğrenci bilgisayarları dosyaları panelden yerel ağ üzerinden çeker. Öğrenci bilgisayarlarının internete çıkması gerekmez.
-4. Öğrenci bilgisayarındaki **Lab Kilit servisi** imzayı ve SHA-256 özetini yeniden doğrular. Yalnızca daha yeni bir sürümse kurar.
+4. Öğrenci bilgisayarındaki **KilitX servisi** imzayı ve SHA-256 özetini yeniden doğrular. Yalnızca daha yeni bir sürümse kurar.
    - Windows'ta kurulum programını sessiz çalıştırır. İstemci kısa süre kapanıp yeni sürümle açılır.
    - Linux'ta paketi `apt-get` ile kurar ve istemciyi yeniden başlatır.
    - Kilitli bilgisayar kilitli kalır.
 
 Durum sütununda ilerleme ve hata iletileri görünür. Bilgisayar yeni sürümle bağlanınca **✔ Güncel** yazar.
 
-> **1.6.0'dan eski öğrenci bilgisayarlarına** yeni sürümü bir kez elle kurun: kurulum programı, `.run` dosyası veya **📦 Kurulum** paketi. Lab Kilit servisi 1.6.0 ile gelir ve sonraki güncellemeler uzaktan yapılır.
+> **1.6.0'dan eski öğrenci bilgisayarlarına** yeni sürümü bir kez elle kurun: kurulum programı, `.run` dosyası veya **📦 Kurulum** paketi. KilitX servisi 1.6.0 ile gelir ve sonraki güncellemeler uzaktan yapılır.
 
-### Lab Kilit servisi (öğrenci bilgisayarı)
+### KilitX servisi (öğrenci bilgisayarı)
 
 1.6.0 ile istemciyle birlikte yönetici yetkili küçük bir servis kurulur:
 
@@ -343,7 +345,7 @@ Panel ilk açılışta bir yönetici şifresi belirlemenizi ister (en az 6 karak
 - Şifreyi unuttuysanız paneli kapatıp `lab-yonetim --sifre-sifirla` çalıştırın; panel bir sonraki açılışta yeni şifre belirlemenizi ister.
 - Konsol modu (`--konsol`) şifre sormaz; yalnızca bilgisayarın yerel kullanıcısı tarafından başlatılabilir.
 
-## Lab Kilit Mobil (telefon uygulaması)
+## KilitX Mobil (telefon uygulaması)
 
 Öğretmenin telefonuna kurulan Flutter uygulamasıdır (`mobil/` klasörü). Android ve iPhone için derlenir.
 
@@ -358,7 +360,7 @@ Panel ilk açılışta bir yönetici şifresi belirlemenizi ister (en az 6 karak
 - ⚠ QR kodlar anahtarların kendisidir. ZIP dosyasını yalnızca ilgili öğretmenlerle paylaşın, işiniz bitince silin.
 
 - Kod üretmek için internet gerekmez; telefonun, yönetim bilgisayarının ve öğrenci bilgisayarlarının **saati doğru** olmalıdır (±30 saniye tolerans vardır). İnternet yalnızca aşağıdaki [mobil bulut](#internetten-sınıf-yönetimi-mobil-bulut) özellikleri için kullanılır.
-- Yönetim bilgisayarına bağlı bir öğrenci bilgisayarında kodu yönetim bilgisayarı doğrular. Bağlantı yokken kodu öğrenci bilgisayarındaki Lab Kilit servisi doğrular. Anahtarlar bu servise şifreli olarak gönderilir ve yalnızca servisin okuyabildiği bir klasörde saklanır. Öğrenci hesabı anahtarları okuyamadığı için öğrenciler kod üretemez (bkz. [Lab Kilit servisi](#lab-kilit-servisi-öğrenci-bilgisayarı)).
+- Yönetim bilgisayarına bağlı bir öğrenci bilgisayarında kodu yönetim bilgisayarı doğrular. Bağlantı yokken kodu öğrenci bilgisayarındaki KilitX servisi doğrular. Anahtarlar bu servise şifreli olarak gönderilir ve yalnızca servisin okuyabildiği bir klasörde saklanır. Öğrenci hesabı anahtarları okuyamadığı için öğrenciler kod üretemez (bkz. [KilitX servisi](#lab-kilit-servisi-öğrenci-bilgisayarı)).
 - Anahtarı kaybolan bir telefon için **Kayıtlı Anahtarlar** listesinden o anahtarı silin. Kodları yönetim bilgisayarında ve bağlı öğrenci bilgisayarlarında hemen geçersiz olur. O sırada bağlı olmayan bir bilgisayar, silinen anahtarı yönetim bilgisayarına yeniden bağlandığında öğrenir.
 - Kod algoritması: HMAC-SHA256, 30 saniyelik adım, 5 hane (`common/src/totp.rs` ve `mobil/lib/totp.dart`; iki tarafın test vektörleri aynıdır).
 
@@ -410,12 +412,12 @@ Mobil kodla açılabilen her öğrenci bilgisayarının ve akıllı tahtanın ki
 - Komutlar açık ve internete bağlı bilgisayarlara birkaç saniyede ulaşır; 3 dakikadan eski komutlar uygulanmaz (kapalı bir bilgisayar sonradan açılınca eski "kilidi aç" komutunu uygulamaz).
 - Kalıcı değişiklikler (duyuru, medya, ayarlar…) bilgisayarlara hemen uygulanır. Yönetim paneli açılınca bunları kendi verisine alır ve sonraki paketlerle tüm bilgisayarlara gönderir; değişiklikler 30 gün saklanır.
 - Uzak masaüstü, dosya gönderme, Google Drive, güncelleme, uzaktan kaldırma gibi işlemler yalnızca yönetim panelinden yapılır.
-- Telefondan eklenen ya da silinen öğretmen anahtarları yönetim paneli açılınca geçerli olur, çünkü anahtarları öğrenci bilgisayarlarındaki Lab Kilit servisine panel dağıtır. Yönetici anahtarları telefondan eklenemez ve silinemez.
+- Telefondan eklenen ya da silinen öğretmen anahtarları yönetim paneli açılınca geçerli olur, çünkü anahtarları öğrenci bilgisayarlarındaki KilitX servisine panel dağıtır. Yönetici anahtarları telefondan eklenemez ve silinemez.
 - **Panelde silinen anahtar hemen geçersiz olur:** telefon okula bağlanamaz (açık ekranı da en geç 30 saniyede kapanır) ve gönderdiği komutlar reddedilir. Panel, geçerli anahtarların listesini kendi imzasıyla buluta yazar; öğrenci bilgisayarları panele bağlı olmasalar da bu listeyi alır ve silinen anahtarın komutlarını ve 5 haneli kodlarını kabul etmez. Yöneticilikten çıkarılan anahtarın yönetici komutları da aynı şekilde reddedilir.
 - Altyapı: Firebase Realtime Database (`labkilit-bulut` projesi, kurallar `bulut/` klasöründe). Ücretsiz planda aynı anda yaklaşık **100 bağlantı** sınırı vardır: her açık öğrenci bilgisayarı bir bağlantı kullanır. Daha büyük okullar için Firebase projesinin ücretli plana (Blaze) geçirilmesi gerekir.
 
 **Güvenlik:** Firebase yalnızca bir posta kutusudur; her kayıt şifreli ve imzalıdır (ChaCha20-Poly1305).
-- Komut ve değişiklikler, gönderen telefonun mobil anahtarından türetilen anahtarla şifrelenir. Öğrenci bilgisayarında bunları mobil anahtarları saklayan Lab Kilit servisi doğrular; öğrenci veya okul dışından biri komut uyduramaz. Öğretmen anahtarının yönetici işlemleri reddedilir.
+- Komut ve değişiklikler, gönderen telefonun mobil anahtarından türetilen anahtarla şifrelenir. Öğrenci bilgisayarında bunları mobil anahtarları saklayan KilitX servisi doğrular; öğrenci veya okul dışından biri komut uyduramaz. Öğretmen anahtarının yönetici işlemleri reddedilir.
 - Bilgisayar durumları ve medya dosyaları okulun ortak anahtarıyla şifrelenir; bu anahtar telefonlara kendi anahtarlarıyla şifreli verilir ve bir anahtar silinince ya da yöneticilikten çıkarılınca yenilenir. Medya dosyalarının özeti imzalı değişiklik kaydında taşındığı için dosya değiştirilemez.
 - Ortak anahtar öğrenci bilgisayarının yapılandırma dosyasında da bulunur; bu dosyayı okuyabilen bir öğrenci bilgisayar durumlarını okuyabilir ya da sahte durum yazabilir, ancak komut gönderemez. Okul kimliğini bilen biri kayıtları silerek komutların ulaşmasını engelleyebilir.
 - Köprü panelden kapatılınca telefonların anahtar kayıtları silinir ve ortak anahtarlar yenilenir.
@@ -504,14 +506,14 @@ Video 1 → Duyuru 1 → Duyuru 2 → Duyuru 3 → Resim 1 → Duyuru 1 → Duyu
    - "Masaüstü uygulaması" türünde bir OAuth istemci kimliği oluşturun.
    - Harici izin ekranında yayın durumunu **Üretimde** yapın. "Test" durumunda Google bağlantıyı 7 günde bir düşürür.
 2. İstemci kimliğini, gizli anahtarı ve okulun Google hesabının e-postasını girip **Google ile bağlan**'a basın. Tarayıcıda bu hesapla giriş yapıp izin verin. Google, uygulamanın doğrulanmadığına dair bir uyarı gösterebilir; kendi projeniz olduğu için devam edebilirsiniz.
-3. Bağlanınca Drive'da otomatik olarak şu klasörler oluşturulur: `Lab Kilit Paylaşım`, altında `Tüm Sınıflar` ve her grup için bir klasör. Yeni grup eklediğinizde **Klasörleri oluştur / güncelle**'ye basın. Var olan bir Drive klasörünü bağlantısıyla da ekleyebilirsiniz.
+3. Bağlanınca Drive'da otomatik olarak şu klasörler oluşturulur: `KilitX Paylaşım`, altında `Tüm Sınıflar` ve her grup için bir klasör. Yeni grup eklediğinizde **Klasörleri oluştur / güncelle**'ye basın. Var olan bir Drive klasörünü bağlantısıyla da ekleyebilirsiniz.
 4. **Öğretmenler** bölümünden öğretmenlerin Google e-postalarını ekleyin. Öğretmenlere klasörde düzenleyici yetkisi verilir ve Google bilgilendirme e-postası gönderir.
 
 Bağlantıyı kestiğinizde veya eşitlemeyi kapattığınızda öğrenci bilgisayarlarındaki Drive dosyaları kaldırılır.
 
 **Sınıf hesabıyla doğrudan eşitleme (sunucusuz, isteğe bağlı)**
 - ☁ Drive → **5. Sınıf hesapları** bölümünde bir gruba (ör. `10-A`) ayrı bir Google hesabı ve o hesaptaki bir klasör bağlanır. Hesaba yalnızca **okuma** izni verilir.
-- O gruptaki bilgisayarların Lab Kilit servisi yetkiyi panelden şifreli ve panel imzalı alır. Yetki yalnızca servisin okuyabildiği klasörde saklanır; öğrenci hesabı okuyamaz.
+- O gruptaki bilgisayarların KilitX servisi yetkiyi panelden şifreli ve panel imzalı alır. Yetki yalnızca servisin okuyabildiği klasörde saklanır; öğrenci hesabı okuyamaz.
 - Servis klasörü Drive'dan kendisi indirir: yönetim bilgisayarı kapalıyken ya da başka bir ağdayken de çalışır. Dosyalar öğrencinin `LabKilit/Drive/<klasör>` klasörüne kopyalanır.
 - Yönetim üzerinden gelen klasörler de gelmeye devam eder. Aynı klasör iki yoldan da geliyorsa dosya bir kez kopyalanır. Farklı klasörlerin adı aynıysa sınıf hesabınınki "(sınıf hesabı)" ekiyle ayrılır.
 - Hesabı **✖ Kaldır** ile kaldırdığınızda bilgisayarlar bir sonraki bağlantıda hesabı ve bu klasörün dosyalarını siler.
@@ -533,7 +535,7 @@ Bağlantıyı kestiğinizde veya eşitlemeyi kapattığınızda öğrenci bilgis
 
 - Mesajlar uzunluk önekli JSON çerçeveleridir (`common/src/protocol.rs`).
 - Dosya transferleri, sunucunun istemcilere dağıttığı rastgele **laboratuvar anahtarı** ile yetkilendirilir. Anahtarı bilmeyen bir bilgisayar dosya gönderemez. Dosya adları temizlenir (dizin geçişi engellenir), aynı adlı dosyanın üzerine yazılmaz.
-- Mobil anahtarlar düz metin olarak yalnızca yönetim bilgisayarında saklanır. Öğrenci bilgisayarındaki Lab Kilit servisine yalnızca o servisin açabileceği şekilde şifreli gönderilir. Bağlıyken kodu yönetim bilgisayarı, bağlı değilken servis doğrular; aynı kod bir bilgisayarda yalnızca bir kez kullanılabilir.
+- Mobil anahtarlar düz metin olarak yalnızca yönetim bilgisayarında saklanır. Öğrenci bilgisayarındaki KilitX servisine yalnızca o servisin açabileceği şekilde şifreli gönderilir. Bağlıyken kodu yönetim bilgisayarı, bağlı değilken servis doğrular; aynı kod bir bilgisayarda yalnızca bir kez kullanılabilir.
 - Uzak masaüstü 1.6+ istemcilerde JPEG akışıdır. Kart önizlemeleri 3 saniyede bir 400 piksel genişliğindedir, açık uzak masaüstü penceresi ise seçilen FPS'te 1920 piksele kadardır.
 - Uzaktan güncelleme dosyaları istemcilere panelin dosya portundan (TCP 7877) verilir. Servis yalnızca `127.0.0.1:7882` adresini dinler.
 - Mobil bulut açıksa öğrenci bilgisayarları ve panel ayrıca Firebase Realtime Database'e HTTPS (443) ile bağlanır; telefon komutları canlı akışla (SSE) gelir (bkz. [mobil bulut](#internetten-sınıf-yönetimi-mobil-bulut), `common/src/bulut.rs`).
@@ -549,7 +551,7 @@ yonetim/   yönetim paneli (egui): app.rs ana ekran, win_*.rs pencereler,
            net.rs ağ sunucusu, state.rs kalıcı veri, console.rs konsol modu
 installer/ Inno Setup betiği (LabKilit-Setup.exe)
 packaging/ Linux .desktop dosyaları (deb paketleri için)
-mobil/     Lab Kilit Mobil: 5 haneli kod, internetten sınıf kilidi ve yönetim (Flutter: Android, iOS, web)
+mobil/     KilitX Mobil: 5 haneli kod, internetten sınıf kilidi ve yönetim (Flutter: Android, iOS, web)
 bulut/     mobil bulutun Firebase güvenlik kuralları (firebase deploy --only database)
 assets/ikon/ uygulama simgesi (penguen ve asma kilit); ciz.ps1 ile yeniden çizilir:
            powershell -ExecutionPolicy Bypass -File assets/ikon/ciz.ps1
@@ -567,7 +569,7 @@ Bu yazılım kullanıcı oturumunda çalışan bir **sınıf yönetim aracıdır
 - Ctrl+Alt+Del hiçbir uygulama tarafından engellenemez. Bu yüzden kilitliyken Görev Yöneticisi kapatılır ve kilit ekranı kapatılırsa ajan onu hemen yeniden açar.
 - İstemci yapılandırma dosyası öğrencinin yazabildiği bir yerdeyse değiştirilebilir. Okul ortamında `LABKILIT_DATA` değişkenini, yalnızca yöneticinin yazabildiği bir klasöre (ör. `C:\ProgramData\LabKilit`) yönlendirin.
 - Ağ trafiği şifrelenmez (yerel okul ağı için tasarlanmıştır). Şifreler ağda dolaşmaz, ancak laboratuvar anahtarı açık gönderilir.
-- Sunucu kapalıyken kilit USB anahtarla ya da mobil kodla açılabilir. Bunun için Lab Kilit servisinin anahtarları yönetimden ya da kurulum paketinden almış olması gerekir.
+- Sunucu kapalıyken kilit USB anahtarla ya da mobil kodla açılabilir. Bunun için KilitX servisinin anahtarları yönetimden ya da kurulum paketinden almış olması gerekir.
 - İstemci ajanı yönetim panelinin kimliğini doğrulamaz: aynı ağda sahte bir "yönetim" çalıştıran biri bilgisayarlara kilit/aç komutu gönderebilir. Anahtar paketleri ve uzaktan güncelleme imzalı olduğu için bu yolla anahtar yüklenemez ve program kurdurulamaz.
 - Uzak masaüstü kontrolü, öğrenci oturumunda çalışan ajan üzerinden yapılır. Yönetici yetkisi isteyen pencereler (UAC onayı) ve Ctrl+Alt+Del uzaktan kontrol edilemez.
 - Laboratuvar protokolü kimlik doğrulaması yapmaz; yerel ağa güvenilir. Uzaktan güncellemenin imzalı olması bu yüzden zorunludur. İmza anahtarı GitHub deposunda `LABKILIT_SIGNING_KEY` gizli değeridir; kaybedilirse yeni anahtar ve yeni açık anahtarlı bir sürümün elle kurulması gerekir.

@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, pos2, vec2, Color32, RichText, Sense};
-use lab_common::models::Lesson;
-use lab_common::util::{countdown, fmt_remaining, now_secs};
+use kilitx_common::models::Lesson;
+use kilitx_common::util::{countdown, fmt_remaining, now_secs};
 
 const SIZE: [f32; 2] = [250.0, 64.0];
 /// Son bu kadar saniyede sayaç turuncuya döner.
@@ -37,7 +37,7 @@ pub fn run() {
     }
 
     let vb = egui::ViewportBuilder::default()
-        .with_title("Lab Kilit - Ders Sayacı")
+        .with_title("KilitX - Ders Sayacı")
         .with_icon(crate::app_icon())
         .with_inner_size(SIZE)
         .with_resizable(false)
@@ -46,7 +46,7 @@ pub fn run() {
         .with_taskbar(false);
     let options = eframe::NativeOptions { viewport: vb, ..Default::default() };
     let _ = eframe::run_native(
-        "Lab Kilit Ders Sayacı",
+        "KilitX Ders Sayacı",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::dark());
@@ -79,7 +79,7 @@ impl eframe::App for TimerApp {
             }
             Some(c) if c.in_lesson => (Color32::from_rgb(18, 52, 96), c.title.clone(), c.label.clone(), fmt_remaining(c.remaining)),
             Some(c) => (Color32::from_rgb(30, 120, 70), c.title.clone(), c.label.clone(), fmt_remaining(c.remaining)),
-            None => (Color32::from_rgb(60, 60, 60), "Lab Kilit".into(), "Ders yok".into(), "--:--".into()),
+            None => (Color32::from_rgb(60, 60, 60), "KilitX".into(), "Ders yok".into(), "--:--".into()),
         };
 
         egui::CentralPanel::default()

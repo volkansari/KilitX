@@ -1,4 +1,4 @@
-//! Mobil bulut köprüsünün panel tarafı (Firebase Realtime Database; bkz. [`lab_common::bulut`]).
+//! Mobil bulut köprüsünün panel tarafı (Firebase Realtime Database; bkz. [`kilitx_common::bulut`]).
 //!
 //! Öğrenci bilgisayarları telefon komutlarını panel olmadan da uygular. Panel açıkken:
 //! - her mobil anahtara okulun ortak anahtarlarını yazar (`anahtarlar/{no}`),
@@ -13,10 +13,10 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Local};
-use lab_common::b64;
-use lab_common::bulut::*;
-use lab_common::models::*;
-use lab_common::totp;
+use kilitx_common::b64;
+use kilitx_common::bulut::*;
+use kilitx_common::models::*;
+use kilitx_common::totp;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -206,7 +206,7 @@ impl Publisher {
         cfg: &BulutConfig,
         keys: &BTreeMap<u64, (String, String, bool)>,
         admin: &Value,
-        panel_id: &lab_common::sign::Identity,
+        panel_id: &kilitx_common::sign::Identity,
     ) -> Result<(), String> {
         let sid = &cfg.school_id;
         let akey = decode_key(&cfg.admin_key).ok_or("yönetici anahtarı bozuk")?;
@@ -238,7 +238,7 @@ impl Publisher {
         }
 
         // 2. Yönetici durumu (değiştiyse, en fazla 15 saniyede bir)
-        let hash = lab_common::crypto::sha256_hex(admin.to_string().as_bytes());
+        let hash = kilitx_common::crypto::sha256_hex(admin.to_string().as_bytes());
         let due = match &self.written {
             None => true,
             Some((h, t)) => *h != hash && t.elapsed() >= STATE_MIN_INTERVAL,
@@ -330,7 +330,7 @@ fn admin_state(s: &Shared) -> Value {
         .collect();
     let acks: BTreeMap<String, &Vec<String>> = s.data.acks.iter().map(|(k, v)| (k.to_string(), v)).collect();
     json!({
-        "panel": lab_common::VERSION,
+        "panel": kilitx_common::VERSION,
         "son": s.data.bulut.son,
         "okul": s.data.school.name,
         "gruplar_hepsi": s.all_groups(),
@@ -340,7 +340,7 @@ fn admin_state(s: &Shared) -> Value {
         "ayarlar": s.data.settings,
         "gruplar": s.data.groups,
         // Biçimli içerik (gömülü resimler) buluta gönderilmez; telefon başlığı ve düz metni gösterir.
-        "duyurular": s.data.announcements.iter().map(|a| lab_common::models::Announcement { html: String::new(), ..a.clone() }).collect::<Vec<_>>(),
+        "duyurular": s.data.announcements.iter().map(|a| kilitx_common::models::Announcement { html: String::new(), ..a.clone() }).collect::<Vec<_>>(),
         "bildirimler": s.data.notifications,
         "onaylar": acks,
         "medya": s.data.media,
@@ -472,8 +472,8 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
             duyuru.groups = clean_groups(&duyuru.groups);
             // Biçimli içerik yalnızca süzülmüş hâliyle saklanır (istemci de ayrıca süzer).
             if !duyuru.html.is_empty() {
-                duyuru.html = lab_common::html::sanitize(&duyuru.html);
-                if duyuru.html.len() > lab_common::html::MAX_HTML_BYTES {
+                duyuru.html = kilitx_common::html::sanitize(&duyuru.html);
+                if duyuru.html.len() > kilitx_common::html::MAX_HTML_BYTES {
                     duyuru.html.clear();
                 }
             }
@@ -628,7 +628,7 @@ fn add_media(sh: &SharedRef, db: &Rtdb, sid: &str, medya: &MediaItem, upload: &s
         std::iter::once(&s.data.bulut.teacher_key).chain(&s.data.bulut.old_teacher_keys).filter_map(|k| decode_key(k)).collect()
     };
     let data = download_upload(db, sid, &keys, &item, upload, parts, digest)?;
-    let dir = lab_common::util::media_source_dir();
+    let dir = kilitx_common::util::media_source_dir();
     let tmp = dir.join(format!("{}.yaziliyor", item.file));
     std::fs::write(&tmp, &data).and_then(|_| std::fs::rename(&tmp, dir.join(&item.file))).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);

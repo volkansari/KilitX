@@ -7,7 +7,7 @@
 //! - Kod: HMAC-SHA256(anahtar, adım), RFC 4226 dinamik kesme, `mod 100000`, 5 hane.
 //!
 //! Kodu bağlı öğrenci bilgisayarlarında yönetim bilgisayarı, bağlantı yokken öğrenci
-//! bilgisayarındaki Lab Kilit servisi doğrular.
+//! bilgisayarındaki KilitX servisi doğrular.
 
 use rand::Rng;
 use sha2::{Digest, Sha256};

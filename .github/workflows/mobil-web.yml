@@ -1,4 +1,4 @@
-name: Lab Kilit Mobil (web)
+name: KilitX Mobil (web)
 
 # Mobil anahtarın web sürümü (Flutter web, PWA). Sürüm yayınında deb-release.yml tarafından çağrılır;
 # elle de çalıştırılabilir. FIREBASE_SERVICE_ACCOUNT gizli değeri tanımlıysa Firebase Hosting'e de yüklenir
@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   build-web:
-    name: Build Lab Kilit Mobil (web)
+    name: Build KilitX Mobil (web)
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout

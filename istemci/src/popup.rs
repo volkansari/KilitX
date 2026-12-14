@@ -3,7 +3,7 @@
 use std::io::{self, Read, Write};
 
 use eframe::egui::{self, vec2, Align, Color32, Layout, RichText};
-use lab_common::util::{incoming_dir, open_path};
+use kilitx_common::util::{incoming_dir, open_path};
 
 use crate::ipc::PopupData;
 
@@ -18,13 +18,13 @@ pub fn run() {
     let _ = io::stdin().read_to_string(&mut input);
     let data: PopupData = serde_json::from_str(&input).unwrap_or(PopupData {
         kind: "message".into(),
-        title: "Lab Kilit".into(),
+        title: "KilitX".into(),
         body: input,
         size: None,
         require_approval: false,
     });
 
-    let mut vb = egui::ViewportBuilder::default().with_title(format!("Lab Kilit - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
+    let mut vb = egui::ViewportBuilder::default().with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
     match data.size {
         Some(size) => match size.dims() {
             Some(d) => vb = vb.with_inner_size(d),
@@ -34,7 +34,7 @@ pub fn run() {
     }
     let options = eframe::NativeOptions { viewport: vb, centered: true, ..Default::default() };
     let _ = eframe::run_native(
-        "Lab Kilit Bildirim",
+        "KilitX Bildirim",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::light());

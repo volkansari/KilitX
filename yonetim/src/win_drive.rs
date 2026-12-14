@@ -1,7 +1,7 @@
 //! Google Drive ortak paylaşım penceresi.
 
 use eframe::egui::{self, Color32, RichText};
-use lab_common::util::{data_dir, open_path};
+use kilitx_common::util::{data_dir, open_path};
 
 use crate::drive::{self, DriveApi, DriveFolder, ALL_FOLDER_NAME, ROOT_FOLDER_NAME};
 use crate::state::{lock, SharedRef};
@@ -210,7 +210,7 @@ impl DriveWin {
                         for e in kept {
                             ui.horizontal(|ui| {
                                 ui.label(&e.name);
-                                ui.weak(lab_common::util::human_size(e.size));
+                                ui.weak(kilitx_common::util::human_size(e.size));
                                 if ui
                                     .small_button("🗑 Kaldır")
                                     .on_hover_text("Sunucudan ve öğrenci bilgisayarlarından kaldırır (Drive'da zaten yok)")
@@ -392,7 +392,7 @@ impl DriveWin {
     fn class_section(&mut self, ui: &mut egui::Ui, sh: &SharedRef, cfg: &drive::DriveConfig, groups: &[String]) {
         section(ui, "5. Sınıf hesapları (sunucusuz doğrudan eşitleme)", |ui| {
             ui.weak(
-                "İstenirse her sınıf (grup) kendi Google hesabıyla bağlanır. O gruptaki bilgisayarların Lab Kilit servisi \
+                "İstenirse her sınıf (grup) kendi Google hesabıyla bağlanır. O gruptaki bilgisayarların KilitX servisi \
                  klasörü yönetim bilgisayarına gerek kalmadan doğrudan Drive'dan eşitler; yönetim kapalıyken de çalışır. \
                  Hesaba yalnızca okuma izni verilir. Yetki öğrenci bilgisayarına şifreli gider ve yalnızca servisin \
                  okuyabildiği klasörde saklanır. Yönetim üzerinden gelen dosyalar da gelmeye devam eder.",

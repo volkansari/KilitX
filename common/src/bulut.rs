@@ -1,6 +1,6 @@
 //! Mobil bulut köprüsü (Firebase Realtime Database).
 //!
-//! Öğretmen ve yönetici telefonları (Lab Kilit Mobil) internet üzerinden öğrenci bilgisayarlarını
+//! Öğretmen ve yönetici telefonları (KilitX Mobil) internet üzerinden öğrenci bilgisayarlarını
 //! yönetir. **Yönetim panelinin açık olması gerekmez:**
 //!
 //! - Anlık komutlar ([`Komut`]: kilitle, kilidi aç, mesaj, zil, güç, uyandır) `olay/komutlar` altına
@@ -16,7 +16,7 @@
 //! - Okul kimliği (`sid`): panelin ürettiği 128 bit rastgele değer; QR kodla telefona, paketle bilgisayara geçer.
 //! - Komut ve işlemler gönderen mobil anahtarın türetilmiş anahtarıyla şifrelenir:
 //!   `SHA-256("labkilit-bulut-v1|" + normalize(gizli anahtar))`. Öğrenci bilgisayarında bunları mobil
-//!   anahtarları saklayan Lab Kilit servisi doğrular; öğrenci komut uyduramaz.
+//!   anahtarları saklayan KilitX servisi doğrular; öğrenci komut uyduramaz.
 //! - Bilgisayar durumları ve medya parçaları okulun ortak anahtarıyla (`kt`) şifrelenir. Yönetici
 //!   durumu (`durum/yonetici`) yalnızca yöneticilerin bildiği `ka` ile. Ortak anahtarlar telefonlara
 //!   `anahtarlar/{no}` altında kendi anahtarlarıyla şifreli verilir; anahtar silinince yenilenir.
@@ -757,7 +757,7 @@ mod tests {
     }
 
     /// Gerçek veritabanıyla uçtan uca deneme (internet gerekir):
-    /// `cargo test -p lab-common --features gdrive -- --ignored canli`
+    /// `cargo test -p kilitx-common --features gdrive -- --ignored canli`
     #[cfg(feature = "gdrive")]
     #[test]
     #[ignore]

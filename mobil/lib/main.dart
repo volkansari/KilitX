@@ -1,4 +1,4 @@
-// Lab Kilit Mobil
+// KilitX Mobil
 //
 // Öğretmene yönetim panelinde verilen mobil anahtar (ör. ABCD-EFGH-JKLM-NPQR) bir kez
 // girilir ya da paneldeki QR kodu okutulur; uygulama her 30 saniyede değişen 5 haneli kilit açma kodunu gösterir.
@@ -53,7 +53,7 @@ class AboutPage extends StatelessWidget {
         children: [
           Center(child: Image.asset('assets/ikon/lab-kilit-256.png', width: 112, height: 112)),
           const SizedBox(height: 12),
-          Text('Lab Kilit Mobil', style: t.headlineSmall, textAlign: TextAlign.center),
+          Text('KilitX Mobil', style: t.headlineSmall, textAlign: TextAlign.center),
           Text('Sürüm $appVersion', style: t.bodyMedium, textAlign: TextAlign.center),
           const SizedBox(height: 24),
           const Text(
@@ -87,7 +87,7 @@ class LabKilitApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Lab Kilit Mobil',
+      title: 'KilitX Mobil',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: const Color(0xFF123460), useMaterial3: true),
       darkTheme: ThemeData(colorSchemeSeed: const Color(0xFF123460), brightness: Brightness.dark, useMaterial3: true),
@@ -206,7 +206,7 @@ class _HomePageState extends State<HomePage> {
           parse: parseTahtaUri,
           title: 'Tahtayı okut',
           help: 'Tahtanın kilit ekranında "Kilidi Aç" düğmesine basın; açılan paneldeki QR kodu çerçeveye alın.',
-          wrong: 'Bu bir Lab Kilit tahta kodu değil. Kilit ekranında "Kilidi Aç" panelindeki QR kodu okutun.',
+          wrong: 'Bu bir KilitX tahta kodu değil. Kilit ekranında "Kilidi Aç" panelindeki QR kodu okutun.',
         ),
       ),
     );
@@ -235,7 +235,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lab Kilit Mobil'),
+        title: const Text('KilitX Mobil'),
         actions: [
           IconButton(
             tooltip: 'Tahtayı okut (kod ve dosya gönderme)',
@@ -407,7 +407,7 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
       return;
     }
     // Ad isteğe bağlıdır; boş bırakılırsa varsayılan ad kullanılır.
-    final name = _name.text.trim().isEmpty ? 'Lab Kilit' : _name.text.trim();
+    final name = _name.text.trim().isEmpty ? 'KilitX' : _name.text.trim();
     Navigator.pop(context, MobileKey(name, formatSecret(secret)));
   }
 
@@ -420,14 +420,14 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
           parse: parseKeyUri,
           help: 'Yönetim panelinde Anahtarlar → Kayıtlı Anahtarlar → "QR kodu göster" ile açılan kodu '
               'çerçeveye alın. Anahtar okununca kendiliğinden kaydedilir.',
-          wrong: 'Bu bir Lab Kilit anahtarı değil. Yönetim panelindeki QR kodu okutun.',
+          wrong: 'Bu bir KilitX anahtarı değil. Yönetim panelindeki QR kodu okutun.',
         ),
       ),
     );
     if (k == null || !mounted) return;
     // Ad önce QR koddan (öğretmen adı), yoksa elle yazılandan alınır.
     final typed = _name.text.trim();
-    final name = k.name.isNotEmpty ? k.name : (typed.isNotEmpty ? typed : 'Lab Kilit');
+    final name = k.name.isNotEmpty ? k.name : (typed.isNotEmpty ? typed : 'KilitX');
     Navigator.pop(context, MobileKey.fromLink(k, name));
   }
 
@@ -463,13 +463,13 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
       final k = parseKeyUri(t);
       if (k == null) continue;
       final typed = _name.text.trim();
-      final name = k.name.isNotEmpty ? k.name : (typed.isNotEmpty ? typed : 'Lab Kilit');
+      final name = k.name.isNotEmpty ? k.name : (typed.isNotEmpty ? typed : 'KilitX');
       Navigator.pop(context, MobileKey.fromLink(k, name));
       return;
     }
     setState(() => _error = texts.isEmpty
         ? 'Resimde QR kod bulunamadı. Yönetim panelinden alınan QR kod resmini seçin; resim net ve kırpılmamış olmalı.'
-        : 'Resimdeki QR kod bir Lab Kilit anahtarı değil.');
+        : 'Resimdeki QR kod bir KilitX anahtarı değil.');
   }
 
   @override
@@ -548,7 +548,7 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
   }
 }
 
-/// Yönetim panelindeki QR kodu kamerayla okur; geçerli bir Lab Kilit anahtarı bulunca
+/// Yönetim panelindeki QR kodu kamerayla okur; geçerli bir KilitX anahtarı bulunca
 /// `({name, secret})` ile kapanır.
 /// QR kod okutma sayfası; `parse` geçerli bir değer döndürünce sayfa onu döndürerek kapanır.
 class ScanPage<T> extends StatefulWidget {
@@ -606,7 +606,7 @@ class _ScanPageState<T> extends State<ScanPage<T>> {
                       ? (kIsWeb
                           ? 'Kamera izni verilmedi. Tarayıcının site ayarlarından bu sayfa için kamera iznini açın '
                               'ya da anahtarı elle girin.'
-                          : 'Kamera izni verilmedi. Telefonun ayarlarından Lab Kilit Mobil için kamera iznini açın '
+                          : 'Kamera izni verilmedi. Telefonun ayarlarından KilitX Mobil için kamera iznini açın '
                               'ya da anahtarı elle girin.')
                       : 'Kamera açılamadı. Anahtarı elle girebilirsiniz.',
                   textAlign: TextAlign.center,

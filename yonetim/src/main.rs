@@ -1,5 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-//! Lab Kilit - Yönetim paneli (öğretmen bilgisayarı)
+//! KilitX - Yönetim paneli (öğretmen bilgisayarı)
 
 mod app;
 mod bulut;
@@ -70,17 +70,17 @@ fn main() {
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Lab Kilit - Yönetim")
+            .with_title("KilitX - Yönetim")
             .with_icon(crate::app_icon())
             .with_inner_size([1280.0, 800.0])
             .with_min_inner_size([900.0, 560.0]),
         ..Default::default()
     };
     if let Err(e) = eframe::run_native(
-        "Lab Kilit - Yönetim",
+        "KilitX - Yönetim",
         options,
         Box::new(move |cc| {
-            lab_common::html_view::install_fonts(&cc.egui_ctx);
+            kilitx_common::html_view::install_fonts(&cc.egui_ctx);
             Ok(Box::new(app::App::new(cc, shared)))
         }),
     ) {
@@ -89,8 +89,8 @@ fn main() {
     }
 }
 
-/// Pencerelerin ve görev çubuğunun simgesi (Lab Kilit penguen simgesi).
+/// Pencerelerin ve görev çubuğunun simgesi (KilitX penguen simgesi).
 pub fn app_icon() -> std::sync::Arc<eframe::egui::IconData> {
-    let (rgba, width, height) = lab_common::ikon::rgba().unwrap_or_default();
+    let (rgba, width, height) = kilitx_common::ikon::rgba().unwrap_or_default();
     std::sync::Arc::new(eframe::egui::IconData { rgba, width, height })
 }

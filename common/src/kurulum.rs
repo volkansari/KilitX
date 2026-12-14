@@ -53,7 +53,7 @@ pub fn windows_install_script() -> String {
     let lines = [
         "@echo off".to_string(),
         "chcp 65001 >nul".to_string(),
-        "title Lab Kilit Istemci Kurulumu".to_string(),
+        "title KilitX Istemci Kurulumu".to_string(),
         "net session >nul 2>&1".to_string(),
         "if errorlevel 1 (".to_string(),
         "  echo Bu dosyayi YONETICI olarak calistirin: sag tik - Yonetici olarak calistir.".to_string(),
@@ -61,7 +61,7 @@ pub fn windows_install_script() -> String {
         "  exit /b 1".to_string(),
         ")".to_string(),
         "set \"HEDEF=%ProgramFiles%\\LabKilit\"".to_string(),
-        "echo Lab Kilit istemcisi kuruluyor: %HEDEF%".to_string(),
+        "echo KilitX istemcisi kuruluyor: %HEDEF%".to_string(),
         "taskkill /f /im lab-istemci.exe >nul 2>&1".to_string(),
         "if not exist \"%HEDEF%\" mkdir \"%HEDEF%\"".to_string(),
         "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\lab-istemci.exe\" >nul".to_string(),
@@ -71,7 +71,7 @@ pub fn windows_install_script() -> String {
         "  exit /b 1".to_string(),
         ")".to_string(),
         "if exist \"%~dp0kurulum.json\" copy /y \"%~dp0kurulum.json\" \"%HEDEF%\\kurulum.json\" >nul".to_string(),
-        // Lab Kilit servisi (uzaktan güncelleme, çevrimdışı mobil kod): ayrı adlı kopyadan SYSTEM olarak çalışır.
+        // KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): ayrı adlı kopyadan SYSTEM olarak çalışır.
         "taskkill /f /im lab-kilit-servis.exe >nul 2>&1".to_string(),
         "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\lab-kilit-servis.exe\" >nul".to_string(),
         "\"%HEDEF%\\lab-kilit-servis.exe\" servis-kur".to_string(),
@@ -85,7 +85,8 @@ pub fn windows_install_script() -> String {
             "netsh advfirewall firewall add rule name=\"LabKilit Dosya\" dir=in action=allow protocol=TCP localport={port} >nul"
         ),
         "reg add \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /t REG_SZ /d \"\\\"%HEDEF%\\lab-istemci.exe\\\"\" /f >nul".to_string(),
-        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut([Environment]::GetFolderPath('CommonDesktopDirectory')+'\\Lab Kilit Dosya Gonder.lnk'); $s.TargetPath=$env:HEDEF+'\\lab-istemci.exe'; $s.Arguments='gonder'; $s.Save()\" >nul 2>&1".to_string(),
+        "del /f /q \"%PUBLIC%\\Desktop\\Lab Kilit Dosya Gonder.lnk\" >nul 2>&1".to_string(),
+        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut([Environment]::GetFolderPath('CommonDesktopDirectory')+'\\KilitX Dosya Gonder.lnk'); $s.TargetPath=$env:HEDEF+'\\lab-istemci.exe'; $s.Arguments='gonder'; $s.Save()\" >nul 2>&1".to_string(),
         "echo.".to_string(),
         "echo Kurulum tamamlandi. Istemci, kullanicilar oturum actiginda otomatik baslar.".to_string(),
         "echo Simdi denemek icin oturumu kapatip yeniden acin.".to_string(),
@@ -113,9 +114,10 @@ pub fn windows_uninstall_script() -> String {
         "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /f >nul 2>&1",
         "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v DisableTaskMgr /f >nul 2>&1",
         "netsh advfirewall firewall delete rule name=\"LabKilit Dosya\" >nul 2>&1",
+        "del /f /q \"%PUBLIC%\\Desktop\\KilitX Dosya Gonder.lnk\" >nul 2>&1",
         "del /f /q \"%PUBLIC%\\Desktop\\Lab Kilit Dosya Gonder.lnk\" >nul 2>&1",
         "rmdir /s /q \"%HEDEF%\"",
-        "echo Lab Kilit istemcisi kaldirildi.",
+        "echo KilitX istemcisi kaldirildi.",
         "pause",
     ];
     lines.join("\r\n") + "\r\n"
@@ -125,7 +127,7 @@ pub fn windows_uninstall_script() -> String {
 pub fn linux_install_script() -> String {
     format!(
         r#"#!/bin/sh
-# Lab Kilit istemci kurulumu. Kullanım: sudo sh kur.sh
+# KilitX istemci kurulumu. Kullanım: sudo sh kur.sh
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 if [ "$(id -u)" -ne 0 ]; then
@@ -138,13 +140,13 @@ mkdir -p /etc/lab-kilit
 if [ -f "$DIR/kurulum.json" ]; then
   install -m 644 "$DIR/kurulum.json" /etc/lab-kilit/kurulum.json
 fi
-# Lab Kilit servisi (çevrimdışı mobil kod, USB anahtar, uzaktan güncelleme). .deb paketi
+# KilitX servisi (çevrimdışı mobil kod, USB anahtar, uzaktan güncelleme). .deb paketi
 # kuruluysa onun servis dosyası kullanılır.
 if command -v systemctl >/dev/null 2>&1; then
   if [ ! -f /lib/systemd/system/lab-kilit-servis.service ] && [ ! -f /usr/lib/systemd/system/lab-kilit-servis.service ]; then
     cat > /etc/systemd/system/lab-kilit-servis.service <<'EOF'
 [Unit]
-Description=Lab Kilit servisi (uzaktan güncelleme, çevrimdışı mobil kod)
+Description=KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod)
 After=network.target
 
 [Service]
@@ -170,7 +172,7 @@ mkdir -p /etc/xdg/autostart
 cat > /etc/xdg/autostart/lab-kilit.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Lab Kilit
+Name=KilitX
 Exec=/usr/bin/lab-istemci
 X-GNOME-Autostart-enabled=true
 NoDisplay=true
@@ -186,7 +188,7 @@ echo "Kurulum tamamlandı. İstemci, kullanıcılar oturum açtığında otomati
 /// Linux öğrenci bilgisayarından istemciyi kaldırma betiği.
 pub fn linux_uninstall_script() -> String {
     r#"#!/bin/sh
-# Lab Kilit istemcisini kaldırır. Kullanım: sudo sh kaldir.sh
+# KilitX istemcisini kaldırır. Kullanım: sudo sh kaldir.sh
 if [ "$(id -u)" -ne 0 ]; then
   echo "Bu betiği root olarak çalıştırın: sudo sh $0"
   exit 1
@@ -200,7 +202,7 @@ if [ -f /etc/systemd/system/lab-kilit-servis.service ]; then
 fi
 rm -f /usr/bin/lab-istemci /etc/xdg/autostart/lab-kilit.desktop /etc/lab-kilit/kurulum.json
 rmdir /etc/lab-kilit 2>/dev/null || true
-echo "Lab Kilit istemcisi kaldırıldı."
+echo "KilitX istemcisi kaldırıldı."
 "#
     .to_string()
 }
@@ -235,8 +237,8 @@ pub fn windows_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: 
     let lines = [
         "@echo off".to_string(),
         "chcp 65001 >nul".to_string(),
-        "title Lab Kilit Istemci Kurulumu".to_string(),
-        "echo Lab Kilit istemcisi kuruluyor (yonetici onayi istenebilir)...".to_string(),
+        "title KilitX Istemci Kurulumu".to_string(),
+        "echo KilitX istemcisi kuruluyor (yonetici onayi istenebilir)...".to_string(),
         format!("\"%~dp0{setup}\" {args}"),
         "if errorlevel 1 (".to_string(),
         "  echo Kurulum tamamlanamadi. Bu dosyayi yonetici olarak calistirip tekrar deneyin.".to_string(),
@@ -249,21 +251,21 @@ pub fn windows_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: 
     lines.join("\r\n") + "\r\n"
 }
 
-/// Windows: kurulum programıyla kurulmuş Lab Kilit'i kaldırır.
+/// Windows: kurulum programıyla kurulmuş KilitX'i kaldırır.
 pub fn windows_setup_uninstall_script() -> String {
     let lines = [
         "@echo off",
         "chcp 65001 >nul",
-        "title Lab Kilit Kaldirma",
+        "title KilitX Kaldirma",
         "set U=%ProgramFiles%\\LabKilit\\unins000.exe",
         "if not exist \"%U%\" set U=%ProgramFiles(x86)%\\LabKilit\\unins000.exe",
         "if not exist \"%U%\" (",
-        "  echo Lab Kilit bu bilgisayarda kurulu degil.",
+        "  echo KilitX bu bilgisayarda kurulu degil.",
         "  pause",
         "  exit /b 1",
         ")",
         "\"%U%\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
-        "echo Lab Kilit kaldirildi.",
+        "echo KilitX kaldirildi.",
         "pause",
     ];
     lines.join("\r\n") + "\r\n"
@@ -280,7 +282,7 @@ pub fn linux_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: &s
     }
     format!(
         r#"#!/bin/sh
-# Lab Kilit öğrenci bilgisayarı kurulumu. Kullanım: sudo sh kur.sh
+# KilitX öğrenci bilgisayarı kurulumu. Kullanım: sudo sh kur.sh
 set -e
 if [ "$(id -u)" -ne 0 ]; then
   echo "Bu betiği root olarak çalıştırın: sudo sh $0"
@@ -293,11 +295,11 @@ echo "Kurulum tamamlandı. İstemci, kullanıcılar oturum açtığında otomati
     )
 }
 
-/// Linux: kurulum programıyla kurulmuş Lab Kilit'i kaldırır (`sudo sh kaldir.sh`).
+/// Linux: kurulum programıyla kurulmuş KilitX'i kaldırır (`sudo sh kaldir.sh`).
 pub fn linux_setup_uninstall_script(setup: &str) -> String {
     format!(
         r#"#!/bin/sh
-# Lab Kilit'i kaldırır. Kullanım: sudo sh kaldir.sh
+# KilitX'i kaldırır. Kullanım: sudo sh kaldir.sh
 if [ "$(id -u)" -ne 0 ]; then
   echo "Bu betiği root olarak çalıştırın: sudo sh $0"
   exit 1

@@ -1,7 +1,7 @@
 use eframe::egui::{self, vec2, Align, Align2, Color32, FontId, Layout, RichText, Sense};
-use lab_common::crypto::random_token;
-use lab_common::models::{IdleAction, Settings};
-use lab_common::{CLIENT_FILE_PORT, DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
+use kilitx_common::crypto::random_token;
+use kilitx_common::models::{IdleAction, Settings};
+use kilitx_common::{CLIENT_FILE_PORT, DISCOVERY_PORT, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, section, status_line, tab_bar};
@@ -33,7 +33,7 @@ fn mobile_cloud(ui: &mut egui::Ui, sh: &SharedRef) {
             s.log(if on { "📱 Mobil bulut köprüsü açıldı" } else { "📱 Mobil bulut köprüsü kapatıldı" });
         }
         ui.label(
-            "Açıkken öğretmenler Lab Kilit Mobil uygulamasından (telefon ya da labkilit.web.app) istedikleri sınıfın \
+            "Açıkken öğretmenler KilitX Mobil uygulamasından (telefon ya da labkilit.web.app) istedikleri sınıfın \
              kilidini internet üzerinden açar veya kilitler. Yönetici anahtarı olanlar ayrıca mesaj, zil, kapatma, \
              uyandırma, duyuru, bildirim, kilit ekranı resmi / videosu gönderir ve buradaki ayarları değiştirir.",
         );
@@ -179,12 +179,12 @@ impl SettingsWin {
             ui.weak("Saatler, ana penceredeki ders programından alınır. Kilit ekranında da kalan süre gösterilir.");
             ui.horizontal(|ui| {
                 if ui.button("▶ Bu bilgisayarda dinle").clicked() {
-                    lab_common::bell::play();
+                    kilitx_common::bell::play();
                 }
                 if ui.button("🔔 Tüm öğrenci bilgisayarlarında şimdi çal").clicked() {
                     let mut s = lock(sh);
                     let ids: Vec<String> = s.clients.keys().cloned().collect();
-                    let n = s.send_to(&ids, lab_common::protocol::ToClient::Bell);
+                    let n = s.send_to(&ids, kilitx_common::protocol::ToClient::Bell);
                     s.log(format!("🔔 Zil {n} bilgisayarda çalındı"));
                     self.msg = Some((true, format!("Zil {n} bilgisayarda çalındı.")));
                 }
@@ -295,7 +295,7 @@ impl SettingsWin {
             (s.data.lab_secret.clone(), s.data_path().display().to_string())
         };
         section(ui, "Sunucu Adresi", |ui| {
-            let ip = lab_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "bilinmiyor".into());
+            let ip = kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| "bilinmiyor".into());
             ui.label(format!("Bu bilgisayarın IP adresi: {ip}"));
             ui.weak("İstemciler sunucuyu ağda otomatik bulur. Farklı bir alt ağdaysalar istemciyi şu şekilde başlatın:");
             ui.monospace(format!("lab-istemci --sunucu {ip}"));

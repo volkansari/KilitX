@@ -1,15 +1,15 @@
 #!/bin/sh
-# Lab Kilit Mobil: Android, iOS ve web platform klasörlerini üretir ve uygulama adını ayarlar.
+# KilitX Mobil: Android, iOS ve web platform klasörlerini üretir ve uygulama adını ayarlar.
 # Depoda yalnızca Dart kodu tutulur; `flutter create` var olan dosyaların üzerine yazmaz.
 # Kullanım (mobil/ klasöründe): sh hazirla.sh
 set -e
 cd "$(dirname "$0")"
 
-flutter create --platforms=android,ios,web --org com.labkilit --project-name lab_kilit_mobil --description "Lab Kilit Mobil" .
+flutter create --platforms=android,ios,web --org com.labkilit --project-name lab_kilit_mobil --description "KilitX Mobil" .
 
 # Uygulamanın telefonda görünen adı
 if [ -f android/app/src/main/AndroidManifest.xml ]; then
-  sed -i.bak 's/android:label="[^"]*"/android:label="Lab Kilit Mobil"/' android/app/src/main/AndroidManifest.xml
+  sed -i.bak 's/android:label="[^"]*"/android:label="KilitX Mobil"/' android/app/src/main/AndroidManifest.xml
   # QR kod okutmak için kamera izni (mobile_scanner da ekler; burada açıkça yazılı olsun)
   if ! grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml; then
     sed -i.bak 's|<application|<uses-permission android:name="android.permission.CAMERA" /> <application|' android/app/src/main/AndroidManifest.xml
@@ -29,8 +29,8 @@ for f in android/app/build.gradle.kts android/app/build.gradle; do
   fi
 done
 if [ -f ios/Runner/Info.plist ] && command -v plutil >/dev/null 2>&1; then
-  plutil -replace CFBundleDisplayName -string "Lab Kilit Mobil" ios/Runner/Info.plist
-  plutil -replace CFBundleName -string "Lab Kilit" ios/Runner/Info.plist
+  plutil -replace CFBundleDisplayName -string "KilitX Mobil" ios/Runner/Info.plist
+  plutil -replace CFBundleName -string "KilitX" ios/Runner/Info.plist
   plutil -replace NSCameraUsageDescription -string "Yönetim panelindeki mobil anahtar QR kodunu okutmak için kamera kullanılır." ios/Runner/Info.plist
   plutil -replace NSPhotoLibraryUsageDescription -string "Mobil anahtarın QR kod resmini ve kilit ekranında gösterilecek resim ve videoyu seçmek için kullanılır." ios/Runner/Info.plist
 fi

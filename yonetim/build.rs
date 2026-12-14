@@ -6,8 +6,8 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../assets/ikon/lab-kilit.ico");
-    res.set("ProductName", "Lab Kilit");
-    res.set("FileDescription", "Lab Kilit - Yönetim paneli");
+    res.set("ProductName", "KilitX");
+    res.set("FileDescription", "KilitX - Yönetim paneli");
     res.set("LegalCopyright", "MIT Lisansı");
     // Kaynak derleyici (rc.exe) bulunamazsa derleme durmasın; yalnızca simgesiz .exe üretilir.
     if let Err(e) = res.compile() {

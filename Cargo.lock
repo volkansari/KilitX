@@ -2186,7 +2186,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
-name = "lab-common"
+name = "kilitx-common"
 version = "1.17.0"
 dependencies = [
  "argon2",
@@ -2215,7 +2215,7 @@ dependencies = [
  "chrono",
  "eframe",
  "image 0.25.10",
- "lab-common",
+ "kilitx-common",
  "png 0.17.16",
  "qrcode",
  "rfd",
@@ -2237,7 +2237,7 @@ dependencies = [
  "eframe",
  "egui_extras",
  "image 0.25.10",
- "lab-common",
+ "kilitx-common",
  "miniz_oxide 0.8.9",
  "qrcode",
  "rfd",

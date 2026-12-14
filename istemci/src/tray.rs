@@ -1,4 +1,4 @@
-//! Windows bildirim alanı (görev çubuğunun sağ altı) simgesi: Lab Kilit'in çalıştığını gösterir.
+//! Windows bildirim alanı (görev çubuğunun sağ altı) simgesi: KilitX'in çalıştığını gösterir.
 //! Üzerine gelince bağlantı durumu görünür; sağ tıklama menüsünde durum ve "öğretmene dosya gönder"
 //! vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
 
@@ -59,7 +59,7 @@ unsafe fn notify(hwnd: HWND, op: u32) {
     // Programa gömülü simge (kaynak kimliği 1); yoksa Windows'un varsayılan simgesi.
     let icon = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
     nid.hIcon = if icon.is_null() { LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) } else { icon };
-    let tip = TRAY.get().map(|t| (t.tooltip)()).unwrap_or_else(|| "Lab Kilit".into());
+    let tip = TRAY.get().map(|t| (t.tooltip)()).unwrap_or_else(|| "KilitX".into());
     nid.szTip = tip_buf(&tip);
     Shell_NotifyIconW(op, &nid);
 }
@@ -69,7 +69,7 @@ unsafe fn show_menu(hwnd: HWND) {
     if menu.is_null() {
         return;
     }
-    let status = wide("ℹ Lab Kilit durumu");
+    let status = wide("ℹ KilitX durumu");
     let send = wide("📁 Öğretmene dosya gönder");
     AppendMenuW(menu, MF_STRING, ID_STATUS, status.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
@@ -132,7 +132,7 @@ pub fn start(tray: Tray) {
         RegisterClassW(&wc);
         let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()));
         // Görünmeyen pencere: yalnızca simgenin mesajlarını alır (hiç gösterilmez).
-        let title = wide("Lab Kilit");
+        let title = wide("KilitX");
         let hwnd = CreateWindowExW(
             0,
             class.as_ptr(),

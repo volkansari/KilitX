@@ -9,10 +9,10 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use lab_common::models::{MediaItem, MEDIA_FETCH_FOLDER};
-use lab_common::transfer::{fetch_file, sanitize_file_name};
-use lab_common::util::media_cache_dir;
-use lab_common::SERVER_FILE_PORT;
+use kilitx_common::models::{MediaItem, MEDIA_FETCH_FOLDER};
+use kilitx_common::transfer::{fetch_file, sanitize_file_name};
+use kilitx_common::util::media_cache_dir;
+use kilitx_common::SERVER_FILE_PORT;
 
 /// Öğenin önbellekteki yolu.
 pub fn local_path(dir: &Path, m: &MediaItem) -> PathBuf {
@@ -69,8 +69,8 @@ fn sync_into(dir: &Path, server: &str, port: u16, secret: &str, items: &[MediaIt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lab_common::models::MediaKind;
-    use lab_common::transfer::{serve_files_with_fetch, FetchFn, SecretFn};
+    use kilitx_common::models::MediaKind;
+    use kilitx_common::transfer::{serve_files_with_fetch, FetchFn, SecretFn};
     use std::sync::Arc;
 
     #[test]

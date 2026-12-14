@@ -5,13 +5,13 @@ use std::sync::{mpsc, Arc};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use lab_common::models::KeyKind;
-use lab_common::net::{read_frame, write_frame};
-use lab_common::totp;
-use lab_common::protocol::{SealedKeys, ToClient, ToServer};
-use lab_common::transfer::{self, SecretFn};
-use lab_common::util::incoming_dir;
-use lab_common::{discovery, SERVER_FILE_PORT, SERVER_PORT};
+use kilitx_common::models::KeyKind;
+use kilitx_common::net::{read_frame, write_frame};
+use kilitx_common::totp;
+use kilitx_common::protocol::{SealedKeys, ToClient, ToServer};
+use kilitx_common::transfer::{self, SecretFn};
+use kilitx_common::util::incoming_dir;
+use kilitx_common::{discovery, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, ClientConn, ClientExt, KnownClient, ScreenImage, SharedRef, TStatus, TransferJob, UpdateState};
 
@@ -38,9 +38,9 @@ pub fn start(shared: SharedRef) {
     // çekmesine de hizmet eder.
     let sh = shared.clone();
     let fetch: transfer::FetchFn = Arc::new(move |folder: &str, name: &str| {
-        if folder == lab_common::models::MEDIA_FETCH_FOLDER {
+        if folder == kilitx_common::models::MEDIA_FETCH_FOLDER {
             crate::media::fetch_path(&sh, name)
-        } else if folder == lab_common::release::UPDATE_FETCH_FOLDER {
+        } else if folder == kilitx_common::release::UPDATE_FETCH_FOLDER {
             crate::update::dist_path(name)
         } else {
             crate::drive::fetch_path(&sh, folder, name)
@@ -113,7 +113,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         conn_no = s.next_conn();
         // Yöneticinin verdiği ad, bilgisayarın bildirdiğinden önceliklidir.
         hostname = s.data.client_names.get(&id).cloned().unwrap_or_else(|| reported_name.clone());
-        if hostname != reported_name && lab_common::release::at_least(&version, lab_common::protocol::PROTOCOL_V5) {
+        if hostname != reported_name && kilitx_common::release::at_least(&version, kilitx_common::protocol::PROTOCOL_V5) {
             let _ = tx.send(ToClient::SetName(hostname.clone()));
         }
         // Yöneticinin atadığı grup, istemcinin kendi bildirdiğinden önceliklidir.
@@ -283,7 +283,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 s.repaint();
             }
             ToServer::Name(name) => {
-                let name = lab_common::protocol::clean_name(&name);
+                let name = kilitx_common::protocol::clean_name(&name);
                 // Panelde ad kayıtlıysa o geçerlidir; istemci yalnızca kendi adına dönüşünü bildirir.
                 if !name.is_empty() && !s.data.client_names.contains_key(&id) {
                     if let Some(c) = s.clients.get_mut(&id) {
@@ -327,28 +327,28 @@ fn decode_image(bytes: &[u8]) -> Option<Arc<eframe::egui::ColorImage>> {
     Some(Arc::new(eframe::egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw())))
 }
 
-/// İstemcideki Lab Kilit servisi mobil kod anahtarlarını istiyor. Servisin kimlik anahtarı ilk
+/// İstemcideki KilitX servisi mobil kod anahtarlarını istiyor. Servisin kimlik anahtarı ilk
 /// görüşte sabitlenir; anahtarlar yalnızca bu kimliğin imzaladığı geçici anahtara şifrelenir.
 /// Kimlik değişmişse (ör. bilgisayar yeniden kuruldu ya da başka bir program aynı kimlikle
 /// bağlandı) yönetici "Anahtarlar" penceresinden onaylayana kadar anahtar gönderilmez.
-fn handle_mobile_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, offer: lab_common::protocol::MobileOffer) {
+fn handle_mobile_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, offer: kilitx_common::protocol::MobileOffer) {
     let rev = s.mobile_rev();
     if offer.rev == rev {
         return;
     }
-    let key = lab_common::b64::encode(&offer.service_pub);
+    let key = kilitx_common::b64::encode(&offer.service_pub);
     let pinned = s.data.service_keys.get(id).cloned();
     if pinned.as_ref().is_some_and(|p| *p != key) {
         if s.key_conflicts.insert(id.to_string(), key).is_none() {
             s.log(format!(
-                "⚠ {hostname}: Lab Kilit servisinin kimliği değişmiş; mobil kod anahtarları gönderilmedi. \
+                "⚠ {hostname}: KilitX servisinin kimliği değişmiş; mobil kod anahtarları gönderilmedi. \
                  Bilgisayar yeniden kurulduysa Anahtarlar penceresinden onaylayın."
             ));
         }
         return;
     }
     let plain = serde_json::to_vec(&s.mobile_secrets()).unwrap_or_default();
-    match lab_common::sign::seal(&offer.service_pub, &offer.eph_pub, &offer.sig, &plain) {
+    match kilitx_common::sign::seal(&offer.service_pub, &offer.eph_pub, &offer.sig, &plain) {
         Ok((eph_pub, data)) => {
             if pinned.is_none() {
                 s.data.service_keys.insert(id.to_string(), key);
@@ -356,7 +356,7 @@ fn handle_mobile_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, o
             }
             // Panel imzası: servis yalnızca sabitlediği panelin paketlerini kabul eder.
             let usb = s.usb_hashes();
-            let msg = lab_common::sign::panel_message(&offer.eph_pub, &eph_pub, &data, &rev, &usb);
+            let msg = kilitx_common::sign::panel_message(&offer.eph_pub, &eph_pub, &data, &rev, &usb);
             let panel_sig = s.panel_id.sign(&msg);
             let panel_pub = s.panel_id.public();
             if let Some(tx) = s.clients.get(id).and_then(|c| c.tx.clone()) {
@@ -371,18 +371,18 @@ fn handle_mobile_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, o
 /// Servisin sınıf Drive hesabı teklifi: grubun hesabı (yoksa boş = sil) yalnızca bu servisin
 /// açabileceği biçimde şifrelenir ve panel anahtarıyla imzalanır. Mobil anahtarlardaki gibi servis
 /// kimliği ilk görüşte sabitlenir; değişmişse gönderilmez.
-fn handle_drive_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, offer: lab_common::protocol::MobileOffer) {
+fn handle_drive_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, offer: kilitx_common::protocol::MobileOffer) {
     let group = s.clients.get(id).map(|c| c.group.clone()).unwrap_or_default();
     let rev = s.data.drive.direct_rev(&group);
     if offer.rev == rev {
         return;
     }
-    let key = lab_common::b64::encode(&offer.service_pub);
+    let key = kilitx_common::b64::encode(&offer.service_pub);
     let pinned = s.data.service_keys.get(id).cloned();
     if pinned.as_ref().is_some_and(|p| *p != key) {
         if s.key_conflicts.insert(id.to_string(), key).is_none() {
             s.log(format!(
-                "⚠ {hostname}: Lab Kilit servisinin kimliği değişmiş; sınıf Drive hesabı gönderilmedi. \
+                "⚠ {hostname}: KilitX servisinin kimliği değişmiş; sınıf Drive hesabı gönderilmedi. \
                  Bilgisayar yeniden kurulduysa Anahtarlar penceresinden onaylayın."
             ));
         }
@@ -390,14 +390,14 @@ fn handle_drive_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, of
     }
     let direct = s.data.drive.direct_for(&group).unwrap_or_default();
     let plain = serde_json::to_vec(&direct).unwrap_or_default();
-    match lab_common::sign::seal(&offer.service_pub, &offer.eph_pub, &offer.sig, &plain) {
+    match kilitx_common::sign::seal(&offer.service_pub, &offer.eph_pub, &offer.sig, &plain) {
         Ok((eph_pub, data)) => {
             if pinned.is_none() {
                 s.data.service_keys.insert(id.to_string(), key);
                 s.save();
             }
             let usb = Vec::new();
-            let msg = lab_common::sign::panel_message(&offer.eph_pub, &eph_pub, &data, &rev, &usb);
+            let msg = kilitx_common::sign::panel_message(&offer.eph_pub, &eph_pub, &data, &rev, &usb);
             let panel_sig = s.panel_id.sign(&msg);
             let panel_pub = s.panel_id.public();
             if let Some(tx) = s.clients.get(id).and_then(|c| c.tx.clone()) {
@@ -450,7 +450,7 @@ pub fn send_files(shared: &SharedRef, targets: Vec<String>, files: Vec<PathBuf>)
         thread::spawn(move || {
             for (idx, path) in idxs {
                 let mut last = std::time::Instant::now();
-                let res = transfer::send_file(&addr, lab_common::CLIENT_FILE_PORT, &secret, "Öğretmen", &path, |sent, total| {
+                let res = transfer::send_file(&addr, kilitx_common::CLIENT_FILE_PORT, &secret, "Öğretmen", &path, |sent, total| {
                     if last.elapsed() > Duration::from_millis(100) || sent == total {
                         last = std::time::Instant::now();
                         let mut s = lock(&sh);

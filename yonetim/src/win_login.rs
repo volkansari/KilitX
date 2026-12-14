@@ -8,7 +8,7 @@
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, epaint, Align2, Color32, FontId, RichText, Stroke, Vec2};
-use lab_common::crypto::{hash_password, verify_password};
+use kilitx_common::crypto::{hash_password, verify_password};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::section;
@@ -19,7 +19,7 @@ pub const MIN_LEN: usize = 6;
 const MAX_FAILS: u32 = 5;
 const WAIT: Duration = Duration::from_secs(30);
 
-/// Giriş ekranı renkleri (Lab Kilit laciverti)
+/// Giriş ekranı renkleri (KilitX laciverti)
 const BG_TOP: Color32 = Color32::from_rgb(28, 78, 140);
 const BG_BOTTOM: Color32 = Color32::from_rgb(10, 30, 62);
 const ACCENT: Color32 = Color32::from_rgb(26, 92, 170);
@@ -170,7 +170,7 @@ impl LoginGate {
             return true;
         }
         if self.icon.is_none() {
-            if let Some((rgba, w, h)) = lab_common::ikon::rgba() {
+            if let Some((rgba, w, h)) = kilitx_common::ikon::rgba() {
                 let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
                 self.icon = Some(ctx.load_texture("giris-ikon", img, egui::TextureOptions::LINEAR));
             }
@@ -182,7 +182,7 @@ impl LoginGate {
             ui.painter().text(
                 screen.center_bottom() - Vec2::new(0.0, 18.0),
                 Align2::CENTER_CENTER,
-                format!("Lab Kilit {}", env!("CARGO_PKG_VERSION")),
+                format!("KilitX {}", env!("CARGO_PKG_VERSION")),
                 FontId::proportional(12.0),
                 Color32::from_white_alpha(120),
             );
@@ -211,7 +211,7 @@ impl LoginGate {
                                 ui.add(egui::Image::new(t).fit_to_exact_size(Vec2::splat(if compact { 44.0 } else { 76.0 })));
                             }
                             ui.add_space(2.0);
-                            ui.label(RichText::new("Lab Kilit").size(if compact { 22.0 } else { 26.0 }).strong().color(INK));
+                            ui.label(RichText::new("KilitX").size(if compact { 22.0 } else { 26.0 }).strong().color(INK));
                             ui.label(RichText::new("Yönetim Paneli").size(15.0).color(MUTED));
                         });
                         ui.add_space(if compact { 6.0 } else { 14.0 });
