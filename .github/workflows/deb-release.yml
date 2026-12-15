@@ -460,6 +460,16 @@ jobs:
   publish:
     name: Publish GitHub Release assets
     needs: [build-windows, build-deb, build-deb-i386, build-pardus23, build-android, build-ios, build-web]
+    # iOS dışındaki tüm derlemeler zorunludur. GitHub bazen macOS makinesi atayamıyor; imzasız iOS paketi
+    # yüzünden yayın durmasın. Sonradan "gh run rerun <id> --failed" iOS'u derler ve aynı sürüme ekler.
+    if: >-
+      ${{ !cancelled()
+      && needs.build-windows.result == 'success'
+      && needs.build-deb.result == 'success'
+      && needs.build-deb-i386.result == 'success'
+      && needs.build-pardus23.result == 'success'
+      && needs.build-android.result == 'success'
+      && needs.build-web.result == 'success' }}
     runs-on: ubuntu-24.04
 
     steps:
@@ -502,7 +512,12 @@ jobs:
           name: lab-kilit-mobil-android
           path: release/android
 
+      - name: Warn about missing iOS package
+        if: needs.build-ios.result != 'success'
+        run: echo "::warning::iOS paketi derlenemedi; sürüm iOS paketi olmadan yayımlanıyor."
+
       - name: Download iOS artifact
+        if: needs.build-ios.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: lab-kilit-mobil-ios
@@ -542,4 +557,5 @@ jobs:
           TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref_name }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "KilitX $TAG" --notes "Windows x64 and 32-bit (x86) installers (LabKilit-Setup), Windows zips, Linux amd64 and i386 (32-bit), Pardus 23 / Debian 12 (amd64, *-pardus23-*), Debian packages and Debian setups (.run), KilitX Mobil (Android APK, unsigned iOS IPA, web zip)"
-          gh release upload "$TAG" release/windows/* release/windows-x86/* release/linux/*.deb release/linux/*.run release/linux/*.tar.gz release/linux/LINUX-SHA256SUMS.txt release/linux/LINUX-SHA256SUMS.txt.sig release/linux-i386/* release/pardus23/* release/android/* release/ios/* release/web/* --clobber
+          gh release upload "$TAG" release/windows/* release/windows-x86/* release/linux/*.deb release/linux/*.run release/linux/*.tar.gz release/linux/LINUX-SHA256SUMS.txt release/linux/LINUX-SHA256SUMS.txt.sig release/linux-i386/* release/pardus23/* release/android/* release/web/* --clobber
+          if [ -d release/ios ]; then gh release upload "$TAG" release/ios/* --clobber; fi
