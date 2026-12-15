@@ -6,3 +6,15 @@ Exec=/usr/bin/lab-istemci gonder %F
 Icon=lab-kilit
 Terminal=false
 Categories=Network;FileTransfer;
+StartupWMClass=lab-kilit-gonder
+Actions=Kilitle;Dosyalar;
+
+[Desktop Action Kilitle]
+Name=Kilitle
+Name[en]=Lock
+Exec=/usr/bin/lab-istemci kilitle
+
+[Desktop Action Dosyalar]
+Name=Dosyalar
+Name[en]=Files
+Exec=/usr/bin/lab-istemci dosyalar

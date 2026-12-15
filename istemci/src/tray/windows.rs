@@ -1,6 +1,4 @@
-//! Windows bildirim alanı (görev çubuğunun sağ altı) simgesi: KilitX'in çalıştığını gösterir.
-//! Üzerine gelince bağlantı durumu görünür; sağ tıklama menüsünde durum ve "öğretmene dosya gönder"
-//! vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
+//! Windows bildirim alanı (görev çubuğunun sağ altı) simgesi.
 
 use std::sync::OnceLock;
 
@@ -13,26 +11,16 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DispatchMessageW, GetCursorPos,
     GetMessageW, GetSystemMetrics, LoadIconW, LoadImageW, PostMessageW, RegisterClassW, RegisterWindowMessageW,
     SetForegroundWindow, SetTimer, TrackPopupMenu, TranslateMessage, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTCOLOR,
-    MF_SEPARATOR, MF_STRING, MSG, SM_CXSMICON, SM_CYSMICON, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP,
+    MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG, SM_CXSMICON, SM_CYSMICON, TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_APP,
     WM_CONTEXTMENU, WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_TIMER, WNDCLASSW,
 };
 
-/// Simgenin davranışı (ajan sağlar).
-pub struct Tray {
-    /// Üzerine gelince görünen metin (en fazla 127 karakter)
-    pub tooltip: Box<dyn Fn() -> String + Send + Sync>,
-    /// "Durum" (ve simgeye çift tıklama)
-    pub on_status: Box<dyn Fn() + Send + Sync>,
-    /// "Öğretmene dosya gönder"
-    pub on_send: Box<dyn Fn() + Send + Sync>,
-}
+use super::{action, menu_items, Action, Tray};
 
 static TRAY: OnceLock<Tray> = OnceLock::new();
 static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
 
 const WM_TRAY: u32 = WM_APP + 1;
-const ID_STATUS: usize = 1;
-const ID_SEND: usize = 2;
 const TIMER_ID: usize = 1;
 
 fn wide(s: &str) -> Vec<u16> {
@@ -69,11 +57,17 @@ unsafe fn show_menu(hwnd: HWND) {
     if menu.is_null() {
         return;
     }
-    let status = wide(kilitx_common::tr!("ℹ KilitX durumu"));
-    let send = wide(kilitx_common::tr!("📁 Öğretmene dosya gönder"));
-    AppendMenuW(menu, MF_STRING, ID_STATUS, status.as_ptr());
-    AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
-    AppendMenuW(menu, MF_STRING, ID_SEND, send.as_ptr());
+    for item in menu_items(TRAY.get().is_some_and(|t| (t.can_lock)())) {
+        match item {
+            Some((a, text, enabled)) => {
+                let flags = if enabled { MF_STRING } else { MF_STRING | MF_GRAYED };
+                AppendMenuW(menu, flags, a as usize, wide(text).as_ptr());
+            }
+            None => {
+                AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+            }
+        }
+    }
     let mut pt = POINT { x: 0, y: 0 };
     GetCursorPos(&mut pt);
     // Menü, dışına tıklanınca kapansın diye pencere öne alınır (Windows'un bilinen kuralı).
@@ -81,12 +75,8 @@ unsafe fn show_menu(hwnd: HWND) {
     let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, std::ptr::null());
     PostMessageW(hwnd, WM_NULL, 0, 0);
     DestroyMenu(menu);
-    if let Some(t) = TRAY.get() {
-        match cmd as usize {
-            ID_STATUS => (t.on_status)(),
-            ID_SEND => (t.on_send)(),
-            _ => {}
-        }
+    if let (Some(t), Some(a)) = (TRAY.get(), action(cmd)) {
+        (t.run)(a);
     }
 }
 
@@ -97,7 +87,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
                 WM_RBUTTONUP | WM_CONTEXTMENU => show_menu(hwnd),
                 WM_LBUTTONDBLCLK => {
                     if let Some(t) = TRAY.get() {
-                        (t.on_status)();
+                        (t.run)(Action::Status);
                     }
                 }
                 _ => {}

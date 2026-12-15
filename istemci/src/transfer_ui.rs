@@ -32,6 +32,8 @@ struct TransferApp {
     confirm_lock: bool,
     lock_error: Option<String>,
     about: bool,
+    /// Yalnızca kilitleme onayı gösterilir; yanıt verilince pencere kapanır.
+    lock_only: bool,
 }
 
 /// Ajana yerel kontrol portundan istek gönderir.
@@ -48,8 +50,23 @@ fn fetch() -> Result<CtrlResp, String> {
 }
 
 pub fn run(files: Vec<PathBuf>) {
+    show(files, false);
+}
+
+/// Yalnızca "Bilgisayarı kilitle" onayı (bildirim alanı ve görev çubuğu menüsündeki "Kilitle").
+pub fn run_lock() {
+    show(Vec::new(), true);
+}
+
+fn show(files: Vec<PathBuf>, lock_only: bool) {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title(tr!("KilitX İstemci")).with_icon(crate::app_icon()).with_inner_size([560.0, 620.0]),
+        viewport: egui::ViewportBuilder::default()
+            .with_title(tr!("KilitX İstemci"))
+            .with_icon(crate::app_icon())
+            // Linux: görev çubuğu pencereyi bu adla lab-kilit-gonder.desktop'a bağlar; sağ tık
+            // menüsündeki Kilitle / Dosyalar oradan gelir.
+            .with_app_id("lab-kilit-gonder")
+            .with_inner_size(if lock_only { [520.0, 200.0] } else { [560.0, 620.0] }),
         centered: true,
         ..Default::default()
     };
@@ -64,9 +81,10 @@ pub fn run(files: Vec<PathBuf>) {
                 selected: None,
                 files,
                 progress: Default::default(),
-                confirm_lock: false,
+                confirm_lock: lock_only,
                 lock_error: None,
                 about: false,
+                lock_only,
             }))
         }),
     );
@@ -210,6 +228,14 @@ impl TransferApp {
 
 impl eframe::App for TransferApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.lock_only {
+            egui::CentralPanel::default().show(ctx, |_| {});
+            self.lock_dialog(ctx);
+            if !self.confirm_lock {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            return;
+        }
         self.menu(ctx);
         self.lock_dialog(ctx);
         self.about_dialog(ctx);

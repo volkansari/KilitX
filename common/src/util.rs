@@ -224,12 +224,24 @@ pub fn human_size(n: u64) -> String {
 
 /// Klasörü dosya yöneticisinde açar.
 pub fn open_path(p: &Path) {
-    #[cfg(windows)]
-    let _ = std::process::Command::new("explorer").arg(p).spawn();
-    #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(p).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let _ = std::process::Command::new("xdg-open").arg(p).spawn();
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    match std::process::Command::new(program).arg(p).spawn() {
+        Ok(child) => reap(child),
+        Err(e) => eprintln!("{program}: {e}"),
+    }
+}
+
+/// Başlatılan programın bitmesini arka planda bekler (Linux'ta ölü süreç kaydı birikmesin).
+pub fn reap(mut child: std::process::Child) {
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
 }
 
 #[cfg(test)]
