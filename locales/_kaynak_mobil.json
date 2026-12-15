@@ -2,7 +2,7 @@
   "_aciklama": "OTOMATİK ÜRETİLİR, elle düzenlemeyin: python araclar/ceviri.py cikar. Anahtar: koddaki Türkçe kaynak metin; yerler: kullanıldığı dosya:satır.",
   "\"Anahtar ekle\" ile yönetim panelindeki QR kodu okutun ya da size verilen anahtarı (ör. ABCD-EFGH-JKLM-NPQR) elle girin.": {
     "yerler": [
-      "mobil/lib/main.dart:361"
+      "mobil/lib/main.dart:367"
     ]
   },
   "\"Okudum\" düğmesine basılmalı; onaylar panelde görünür": {
@@ -12,17 +12,17 @@
   },
   "\"{ad}\" anahtarı bu telefondan silinsin mi?": {
     "yerler": [
-      "mobil/lib/main.dart:288"
+      "mobil/lib/main.dart:294"
     ]
   },
   "\"{ad}\" anahtarı kaydedildi": {
     "yerler": [
-      "mobil/lib/main.dart:262"
+      "mobil/lib/main.dart:268"
     ]
   },
   "\"{ad}\" anahtarı okula bağlandı": {
     "yerler": [
-      "mobil/lib/main.dart:248"
+      "mobil/lib/main.dart:254"
     ]
   },
   "\"{ad}\" anahtarı silinsin mi? Panel açılınca geçersiz olur.": {
@@ -39,7 +39,7 @@
   },
   "Ad (isteğe bağlı)": {
     "yerler": [
-      "mobil/lib/main.dart:590"
+      "mobil/lib/main.dart:596"
     ]
   },
   "Adres": {
@@ -54,8 +54,8 @@
   },
   "Anahtar ekle": {
     "yerler": [
-      "mobil/lib/main.dart:326",
-      "mobil/lib/main.dart:551"
+      "mobil/lib/main.dart:332",
+      "mobil/lib/main.dart:557"
     ]
   },
   "Anahtarda şu karakter(ler) bulunmaz: {karakterler}. KilitX anahtarlarında 0 (sıfır), 1 (bir), I ve O kullanılmaz; büyük olasılıkla benzer bir harf/rakam yanlış okundu (ör. 0 yerine D veya Q, 1 yerine L). Anahtarı yönetim panelinde tekrar kontrol edin.": {
@@ -70,7 +70,7 @@
   },
   "Anahtarı sil": {
     "yerler": [
-      "mobil/lib/main.dart:287",
+      "mobil/lib/main.dart:293",
       "mobil/lib/yonetim.dart:1396"
     ]
   },
@@ -180,17 +180,17 @@
   },
   "Bu anahtar zaten kayıtlı: \"{ad}\"": {
     "yerler": [
-      "mobil/lib/main.dart:254"
+      "mobil/lib/main.dart:260"
     ]
   },
   "Bu bir KilitX anahtarı değil. Yönetim panelindeki QR kodu okutun.": {
     "yerler": [
-      "mobil/lib/main.dart:496"
+      "mobil/lib/main.dart:502"
     ]
   },
   "Bu bir KilitX tahta kodu değil. Kilit ekranında \"Kilidi Aç\" panelindeki QR kodu okutun.": {
     "yerler": [
-      "mobil/lib/main.dart:275"
+      "mobil/lib/main.dart:281"
     ]
   },
   "Bu sınıftaki açık bilgisayarlar için \"{komut}\" gönderilsin mi?": {
@@ -243,7 +243,7 @@
     "yerler": [
       "mobil/lib/main.dart:96",
       "mobil/lib/main.dart:127",
-      "mobil/lib/main.dart:312"
+      "mobil/lib/main.dart:318"
     ]
   },
   "Diğer": {
@@ -392,7 +392,7 @@
   "Hakkında": {
     "yerler": [
       "mobil/lib/main.dart:55",
-      "mobil/lib/main.dart:317"
+      "mobil/lib/main.dart:323"
     ]
   },
   "Hata: {hata}": {
@@ -413,7 +413,7 @@
   },
   "Henüz anahtar yok": {
     "yerler": [
-      "mobil/lib/main.dart:358"
+      "mobil/lib/main.dart:364"
     ]
   },
   "Henüz bilgisayar yok. Öğrenci bilgisayarları yönetim panelinden mobil köprü bilgisini aldıktan (panel bir kez açıkken) sonra burada görünür. KilitX 1.10 ve sonrası gerekir.": {
@@ -438,17 +438,17 @@
   },
   "Kamera açılamadı. Anahtarı elle girebilirsiniz.": {
     "yerler": [
-      "mobil/lib/main.dart:686"
+      "mobil/lib/main.dart:692"
     ]
   },
   "Kamera izni verilmedi. Tarayıcının site ayarlarından bu sayfa için kamera iznini açın ya da anahtarı elle girin.": {
     "yerler": [
-      "mobil/lib/main.dart:682"
+      "mobil/lib/main.dart:688"
     ]
   },
   "Kamera izni verilmedi. Telefonun ayarlarından KilitX Mobil için kamera iznini açın ya da anahtarı elle girin.": {
     "yerler": [
-      "mobil/lib/main.dart:684"
+      "mobil/lib/main.dart:690"
     ]
   },
   "Kapalı / çevrimdışı": {
@@ -479,7 +479,7 @@
   },
   "Kaydet": {
     "yerler": [
-      "mobil/lib/main.dart:618",
+      "mobil/lib/main.dart:624",
       "mobil/lib/yonetim.dart:1059",
       "mobil/lib/yonetim.dart:1122",
       "mobil/lib/yonetim.dart:1188",
@@ -565,12 +565,12 @@
   },
   "Kod kopyalandı": {
     "yerler": [
-      "mobil/lib/main.dart:392"
+      "mobil/lib/main.dart:398"
     ]
   },
   "Kod {sn} saniye sonra değişecek": {
     "yerler": [
-      "mobil/lib/main.dart:431"
+      "mobil/lib/main.dart:437"
     ]
   },
   "Komutlar yalnızca açık ve internete bağlı bilgisayarlara ulaşır (birkaç dakika içinde). Kapalı bilgisayarlar sonraki açılışta eski komutu uygulamaz.": {
@@ -622,7 +622,7 @@
   },
   "Mobil anahtar": {
     "yerler": [
-      "mobil/lib/main.dart:597"
+      "mobil/lib/main.dart:603"
     ]
   },
   "Okul adı": {
@@ -675,13 +675,13 @@
   },
   "QR kod resmi yükle": {
     "yerler": [
-      "mobil/lib/main.dart:572"
+      "mobil/lib/main.dart:578"
     ]
   },
   "QR kodu okut": {
     "yerler": [
-      "mobil/lib/main.dart:561",
-      "mobil/lib/main.dart:670"
+      "mobil/lib/main.dart:567",
+      "mobil/lib/main.dart:676"
     ]
   },
   "QR okuyucu yüklenemedi. İnternet bağlantısını kontrol edin.": {
@@ -697,22 +697,22 @@
   },
   "Resim okunuyor…": {
     "yerler": [
-      "mobil/lib/main.dart:572"
+      "mobil/lib/main.dart:578"
     ]
   },
   "Resim seçilemedi: {hata}": {
     "yerler": [
-      "mobil/lib/main.dart:513"
+      "mobil/lib/main.dart:519"
     ]
   },
   "Resimde QR kod bulunamadı. Yönetim panelinden alınan QR kod resmini seçin; resim net ve kırpılmamış olmalı.": {
     "yerler": [
-      "mobil/lib/main.dart:544"
+      "mobil/lib/main.dart:550"
     ]
   },
   "Resimdeki QR kod bir KilitX anahtarı değil.": {
     "yerler": [
-      "mobil/lib/main.dart:545"
+      "mobil/lib/main.dart:551"
     ]
   },
   "Seç": {
@@ -722,8 +722,8 @@
   },
   "Sil": {
     "yerler": [
-      "mobil/lib/main.dart:291",
-      "mobil/lib/main.dart:404",
+      "mobil/lib/main.dart:297",
+      "mobil/lib/main.dart:410",
       "mobil/lib/yonetim.dart:599",
       "mobil/lib/yonetim.dart:725",
       "mobil/lib/yonetim.dart:921",
@@ -767,12 +767,12 @@
   },
   "Sınıflar ve yönetim": {
     "yerler": [
-      "mobil/lib/main.dart:441"
+      "mobil/lib/main.dart:447"
     ]
   },
   "Sınıflarım (kilitle / aç)": {
     "yerler": [
-      "mobil/lib/main.dart:441"
+      "mobil/lib/main.dart:447"
     ]
   },
   "Tahtanın kilit ekranına bu kodu yazın ({sn} sn)": {
@@ -782,17 +782,17 @@
   },
   "Tahtanın kilit ekranında \"Kilidi Aç\" düğmesine basın; açılan paneldeki QR kodu çerçeveye alın.": {
     "yerler": [
-      "mobil/lib/main.dart:274"
+      "mobil/lib/main.dart:280"
     ]
   },
   "Tahtayı okut": {
     "yerler": [
-      "mobil/lib/main.dart:273"
+      "mobil/lib/main.dart:279"
     ]
   },
   "Tahtayı okut (kod ve dosya gönderme)": {
     "yerler": [
-      "mobil/lib/main.dart:307"
+      "mobil/lib/main.dart:313"
     ]
   },
   "Tam ekran": {
@@ -853,8 +853,8 @@
   },
   "Vazgeç": {
     "yerler": [
-      "mobil/lib/main.dart:290",
-      "mobil/lib/main.dart:617",
+      "mobil/lib/main.dart:296",
+      "mobil/lib/main.dart:623",
       "mobil/lib/yonetim.dart:48",
       "mobil/lib/yonetim.dart:347",
       "mobil/lib/yonetim.dart:965",
@@ -914,12 +914,12 @@
   },
   "Yönetim paneli: Anahtarlar → Kayıtlı Anahtarlar → QR kodu göster. Panelden indirilen ya da size gönderilen QR kod resmini de yükleyebilirsiniz.": {
     "yerler": [
-      "mobil/lib/main.dart:577"
+      "mobil/lib/main.dart:583"
     ]
   },
   "Yönetim panelinde Anahtarlar → Kayıtlı Anahtarlar → \"QR kodu göster\" ile açılan kodu çerçeveye alın. Anahtar okununca kendiliğinden kaydedilir.": {
     "yerler": [
-      "mobil/lib/main.dart:494"
+      "mobil/lib/main.dart:500"
     ]
   },
   "Yönetim panelinin durumu henüz buluta yazılmamış. Yönetim panelini bir kez açın (Ayarlar → Mobil bölümünde köprü açık olmalı). Sonrasında panel kapalıyken de buradan yönetebilirsiniz.": {
@@ -989,7 +989,7 @@
   },
   "veya elle girin": {
     "yerler": [
-      "mobil/lib/main.dart:585"
+      "mobil/lib/main.dart:591"
     ]
   },
   "{acik}/{toplam} açık · {kilitli} kilitli · {acikkilit} açık kilit": {
@@ -1040,7 +1040,7 @@
   },
   "{n}/16 karakter (tireler sayılmaz)": {
     "yerler": [
-      "mobil/lib/main.dart:599"
+      "mobil/lib/main.dart:605"
     ]
   },
   "{sinif} sınıfına dosya gönder": {
@@ -1050,7 +1050,7 @@
   },
   "{sn} sn kaldı — sonraki kod: {kod}": {
     "yerler": [
-      "mobil/lib/main.dart:430"
+      "mobil/lib/main.dart:436"
     ]
   },
   "Öğretmen adı": {
@@ -1095,7 +1095,7 @@
   },
   "ör. Bilişim Lab 1": {
     "yerler": [
-      "mobil/lib/main.dart:590"
+      "mobil/lib/main.dart:596"
     ]
   },
   "İl": {
@@ -1110,7 +1110,7 @@
   },
   "İnternet bağlantısı kurulamadı ({hata})": {
     "yerler": [
-      "mobil/lib/bulut.dart:53"
+      "mobil/lib/bulut.dart:55"
     ]
   }
 }
