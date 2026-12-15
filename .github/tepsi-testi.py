@@ -2,7 +2,7 @@
 """Bildirim alanı simgesini Cinnamon'un kendi bileşeniyle (xapp-sn-watcher) dener.
 
 Kurulu lab-istemci'yi çalıştırır ve şunları denetler: simge bildirim alanı sonradan açılsa da ve
-yeniden başlasa da görünür; menü libdbusmenu ile okunur; "Dosyalar" gelen dosyalar klasörünü açar;
+yeniden başlasa da görünür; menü libdbusmenu ile okunur; "Dosyalar" KilitX klasörünü açar;
 kilidi açacak bir yol yokken "Kilitle" etkin değildir.
 
 Çalıştırma (root, sanal ekran ve ayrı D-Bus oturumuyla):
@@ -50,7 +50,9 @@ def main():
         f.write(f'#!/bin/sh\necho "$1" > {opened}\n')
     os.chmod(os.path.join(tmp, "xdg-open"), 0o755)
     home = os.path.join(tmp, "ev")
-    os.mkdir(home)
+    # 1.19 ve öncesinin klasörü: içindekilerle birlikte KilitX adına taşınmalı.
+    os.makedirs(os.path.join(home, "LabKilit", "Gelen"))
+    open(os.path.join(home, "LabKilit", "Gelen", "eski.txt"), "w").close()
     env = {**os.environ, "HOME": home, "PATH": tmp + ":" + os.environ["PATH"], "KILITX_DIL": "tr"}
 
     # İstemci, bildirim alanından önce başlar (oturum açılışındaki gibi).
@@ -96,7 +98,7 @@ def main():
     wait("menü özellikleri", lambda: all(c.property_get("label") or c.property_get("type") for c in children))
     labels = {c.property_get("label"): c for c in children if c.property_get("label")}
     print("menü:", list(labels))
-    if list(labels) != ["Kilitle", "Dosyalar", "Öğretmene dosya gönder", "KilitX durumu"]:
+    if list(labels) != ["Kilitle", "Dosyalar", "KilitX durumu"]:
         fail(f"beklenmeyen menü: {list(labels)}")
     if labels["Kilitle"].property_get_bool("enabled"):
         fail("kilidi açacak bir yol yokken Kilitle etkin")
@@ -107,8 +109,19 @@ def main():
     wait("Dosyalar klasörü açtı", lambda: os.path.exists(opened) and os.path.getsize(opened))
     with open(opened) as f:
         folder = f.read().strip()
-    if folder != os.path.join(home, "LabKilit", "Gelen") or not os.path.isdir(folder):
+    if folder != os.path.join(home, "KilitX") or not os.path.isdir(os.path.join(folder, "Drive")):
         fail(f"yanlış klasör: {folder}")
+    if not os.path.isfile(os.path.join(folder, "Gelen", "eski.txt")):
+        fail("eski klasörün dosyaları taşınmadı")
+
+    # Pencere görev çubuğunda görünmemeli: Cinnamon (muffin) "Utility" türünü çubukta göstermez.
+    window = subprocess.Popen(["/usr/bin/lab-istemci", "pencere"], env=env)
+    prop = lambda: subprocess.run(  # noqa: E731
+        ["xprop", "-name", "KilitX", "_NET_WM_WINDOW_TYPE"], capture_output=True, text=True, check=False
+    ).stdout
+    wait("pencere görev çubuğundan gizli türde", lambda: "_NET_WM_WINDOW_TYPE_UTILITY" in prop())
+    window.terminate()
+    window.wait()
 
     client.terminate()
     client.wait()

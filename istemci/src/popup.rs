@@ -12,6 +12,8 @@ struct PopupApp {
     data: PopupData,
     /// Kapatma düğmeyle istendi (onaylı bildirimin kapanmasına izin verilir).
     closing: bool,
+    /// Linux: "tam ekran" bildirim ekrana henüz sığdırılmadı ("Utility" pencereleri Cinnamon büyütmez)
+    fit_pending: bool,
 }
 
 pub fn run() {
@@ -25,7 +27,7 @@ pub fn run() {
         require_approval: false,
     });
 
-    let mut vb = egui::ViewportBuilder::default().with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
+    let mut vb = crate::off_taskbar(egui::ViewportBuilder::default()).with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
     match data.size {
         Some(size) => match size.dims() {
             Some(d) => vb = vb.with_inner_size(d),
@@ -33,19 +35,27 @@ pub fn run() {
         },
         None => vb = vb.with_inner_size([520.0, 340.0]),
     }
+    let fit_pending = cfg!(target_os = "linux") && data.size.is_some_and(|s| s.dims().is_none());
     let options = eframe::NativeOptions { viewport: vb, centered: true, ..Default::default() };
     let _ = eframe::run_native(
         "KilitX Bildirim",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::light());
-            Ok(Box::new(PopupApp { data, closing: false }))
+            Ok(Box::new(PopupApp { data, closing: false, fit_pending }))
         }),
     );
 }
 
 impl eframe::App for PopupApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.fit_pending {
+            if let Some(size) = ctx.input(|i| i.viewport().monitor_size).filter(|s| s.x > 1.0) {
+                self.fit_pending = false;
+                ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::Pos2::ZERO));
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
+            }
+        }
         let (icon, color) = match self.data.kind.as_str() {
             "notification" => ("🔔", Color32::from_rgb(40, 100, 190)),
             "file" => ("📥", Color32::from_rgb(30, 140, 70)),

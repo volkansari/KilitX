@@ -10,13 +10,13 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, Timelike};
-use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, PeerInfo, Settings};
+use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, Settings};
 use kilitx_common::net::{connect, read_frame, write_frame};
 use kilitx_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOCOL_V2};
 use kilitx_common::release;
 use kilitx_common::tr;
 use kilitx_common::transfer::{self, SecretFn};
-use kilitx_common::util::{countdown, incoming_dir, open_path};
+use kilitx_common::util::{countdown, incoming_dir, open_path, user_dir};
 use kilitx_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, VERSION};
 use sysinfo::System;
 
@@ -36,7 +36,6 @@ pub struct Agent {
     usb_unlocked_hash: Option<String>,
     to_server: Option<mpsc::Sender<ToServer>>,
     server_ip: Option<IpAddr>,
-    peers: Vec<PeerInfo>,
     lock_child: Option<(Child, ChildStdin)>,
     last_spawn: Option<Instant>,
     /// Ders sayacı penceresi (kilit açıkken)
@@ -391,26 +390,11 @@ impl Agent {
             None => self.cloud_ops.clear(),
         }
         kilitx_common::i18n::set_language(&b.settings.dil);
+        kilitx_common::util::set_user_folder(&b.settings.user_folder);
         self.cfg.bundle = Some(b);
         self.cfg.save();
         self.push_lock_state();
         self.push_timer_lessons();
-    }
-
-    fn resolved_peers(&self) -> Vec<PeerInfo> {
-        let server = self.server_ip.map(|i| i.to_string()).unwrap_or_default();
-        self.peers
-            .iter()
-            .filter(|p| p.id != self.cfg.id)
-            .filter(|p| !p.is_teacher || !server.is_empty())
-            .map(|p| {
-                let mut p = p.clone();
-                if p.addr.starts_with("SERVER:") {
-                    p.addr = p.addr.replacen("SERVER", &server, 1);
-                }
-                p
-            })
-            .collect()
     }
 }
 
@@ -699,38 +683,21 @@ fn spawn_self(arg: &str) {
     }
 }
 
-/// Bildirim alanı simgesinin durum metni (`short`: üzerine gelince görünen kısa hâli).
+/// Bildirim alanı simgesinin üzerine gelince görünen metin.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
-fn status_text(me: &AgentRef, short: bool) -> String {
+fn tooltip_text(me: &AgentRef) -> String {
     let a = lock(me);
     let conn = match a.server_ip {
         Some(ip) if a.to_server.is_some() => tr!("Yönetime bağlı ({ip})", ip = ip),
         _ => tr!("Yönetime bağlı değil").to_string(),
     };
     let group = a.cfg.bundle.as_ref().map(|b| b.group.clone()).filter(|g| !g.is_empty()).unwrap_or_else(|| a.cfg.group.clone());
-    let lock_state = if a.locked { tr!("Kilitli") } else { tr!("Kilit açık") };
-    if short {
-        let mut t = format!("KilitX {VERSION}\n{conn}");
-        if !group.is_empty() {
-            t.push('\n');
-            t.push_str(&tr!("Grup: {grup}", grup = group));
-        }
-        return t;
+    let mut t = format!("KilitX {VERSION}\n{conn}");
+    if !group.is_empty() {
+        t.push('\n');
+        t.push_str(&tr!("Grup: {grup}", grup = group));
     }
-    let mut lines = vec![
-        tr!("Sürüm: {surum}", surum = VERSION),
-        tr!("Bilgisayar: {ad}", ad = a.hostname),
-        tr!("Durum: {durum}", durum = conn),
-        tr!("Grup: {grup}", grup = if group.is_empty() { "-" } else { group.as_str() }),
-        tr!("Kilit: {durum}", durum = lock_state),
-    ];
-    lines.push(match &a.svc {
-        Some(s) if s.keys > 0 => tr!("KilitX servisi: çalışıyor ({n} mobil anahtar)", n = s.keys),
-        Some(_) => tr!("KilitX servisi: çalışıyor").to_string(),
-        None => tr!("KilitX servisi: çalışmıyor").to_string(),
-    });
-    lines.push(tr!("Drive klasörü: {klasor}", klasor = kilitx_common::util::drive_dir().display()));
-    lines.join("\n")
+    t
 }
 
 pub fn run(server: Option<String>, group: Option<String>) {
@@ -751,6 +718,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         cfg.group = g;
     }
     cfg.save();
+    kilitx_common::util::set_user_folder(&cfg.settings().user_folder);
     // Önceki çalıştırma çökmüşse Görev Yöneticisi kapalı kalmış olabilir.
     platform::set_task_manager(true);
 
@@ -770,7 +738,6 @@ pub fn run(server: Option<String>, group: Option<String>) {
         usb_unlocked_hash: None,
         to_server: None,
         server_ip: None,
-        peers: Vec::new(),
         lock_child: None,
         last_spawn: None,
         timer_child: None,
@@ -843,7 +810,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         }
     }
 
-    // Yerel kontrol (dosya gönderme penceresi için)
+    // Yerel kontrol (KilitX penceresi için)
     {
         let me = me.clone();
         thread::spawn(move || {
@@ -885,7 +852,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                 );
             }
         });
-        if let Err(e) = transfer::serve_files(CLIENT_FILE_PORT, secret, incoming_dir(), on_recv) {
+        if let Err(e) = transfer::serve_files(CLIENT_FILE_PORT, secret, Arc::new(incoming_dir), on_recv) {
             eprintln!("Dosya alma servisi başlatılamadı (port {CLIENT_FILE_PORT}): {e}");
         }
     }
@@ -904,21 +871,20 @@ pub fn run(server: Option<String>, group: Option<String>) {
         use crate::tray::{Action, Tray};
         let (tip_me, lock_me, run_me) = (me.clone(), me.clone(), me.clone());
         crate::tray::start(Tray {
-            tooltip: Box::new(move || status_text(&tip_me, true)),
+            tooltip: Box::new(move || tooltip_text(&tip_me)),
             can_lock: Box::new(move || {
                 let a = lock(&lock_me);
                 a.can_unlock_later() && !a.locked
             }),
             run: Box::new(move |action| match action {
-                // Onay penceresi: yanlışlıkla tıklanınca bilgisayar kilitlenmesin.
-                Action::Lock => spawn_self("kilitle"),
-                Action::Files => open_path(&incoming_dir()),
-                Action::Send => spawn_self("gonder"),
+                Action::Lock => lock_by_user(&run_me),
+                Action::Files => open_path(&user_dir()),
+                Action::Window => spawn_self("pencere"),
                 Action::Status => {
                     let data = PopupData {
                         kind: "message".into(),
                         title: "KilitX".into(),
-                        body: status_text(&run_me, false),
+                        body: crate::pencere::about_text(),
                         size: None,
                         require_approval: false,
                     };
@@ -1043,24 +1009,27 @@ fn start_drive_sync(me: &AgentRef) {
     });
 }
 
+/// Bilgisayarı başındaki kişi kilitledi (bildirim alanı menüsü ya da KilitX penceresi); onay sorulmaz.
+fn lock_by_user(me: &AgentRef) {
+    let mut a = lock(me);
+    // Açılamayacak bir kilide girilmesin: sunucu bağlantısı ya da USB anahtar gerekir.
+    if a.can_unlock_later() && !a.locked {
+        a.set_locked(me, true, None);
+        a.log(tr!("🔒 Bilgisayar, istemciden kilitlendi"));
+    }
+}
+
 fn handle_ctrl(me: AgentRef, mut stream: TcpStream) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let Ok(req) = read_frame::<_, CtrlReq>(&mut stream) else { return };
+    if let CtrlReq::Lock = req {
+        lock_by_user(&me);
+    }
     let resp = {
-        let mut a = lock(&me);
-        if let CtrlReq::Lock = req {
-            // Açılamayacak bir kilide girilmesin: sunucu bağlantısı ya da USB anahtar gerekir.
-            if a.can_unlock_later() && !a.locked {
-                a.set_locked(&me, true, None);
-                a.log(tr!("🔒 Bilgisayar, istemci penceresinden kilitlendi"));
-            }
-        }
+        let a = lock(&me);
         CtrlResp {
             hostname: a.hostname.clone(),
-            secret: a.cfg.bundle.as_ref().map(|b| b.lab_secret.clone()).unwrap_or_default(),
-            peers: a.resolved_peers(),
             connected: a.to_server.is_some(),
-            allow_peer_transfer: a.settings().allow_peer_transfer,
             group: a.cfg.group.clone(),
             server: a.server_ip.map(|i| i.to_string()).unwrap_or_else(|| a.cfg.server.clone()),
             can_lock: a.can_unlock_later(),
@@ -1291,7 +1260,8 @@ fn handle(me: &AgentRef, msg: ToClient) {
             }
             a.send(ToServer::Name(a.hostname.clone()));
         }
-        ToClient::Peers(p) => a.peers = p,
+        // 1.19 ve öncesi paneller: dosya gönderilebilecek bilgisayarlar (artık kullanılmıyor)
+        ToClient::Peers(_) => {}
         ToClient::Ping => a.send(ToServer::Pong),
         ToClient::StartDesktop { fps } => {
             a.desktop_fps = fps.clamp(1, 10);

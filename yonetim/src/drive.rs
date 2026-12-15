@@ -6,7 +6,7 @@
 //!   öğretmenlere bu klasöre yükleme (düzenleyici) yetkisi verilir.
 //! - Yönetim klasörleri düzenli aralıklarla tarar, yeni/değişen dosyaları indirir ve
 //!   klasör içeriğini istemcilere yapılandırma paketiyle bildirir. İstemciler dosyaları
-//!   yönetimden (TCP 7877) çeker ve ~/LabKilit/Drive/<klasör> altında eşitler.
+//!   yönetimden (TCP 7877) çeker ve ~/KilitX/Drive/<klasör> altında eşitler.
 
 use std::collections::HashMap;
 use std::fs::{self, File};

@@ -86,7 +86,7 @@ impl Item {
     }
 
     fn activate(&self, _x: i32, _y: i32) {
-        (self.tray.run)(Action::Send);
+        (self.tray.run)(Action::Window);
     }
     fn secondary_activate(&self, _x: i32, _y: i32) {}
     fn context_menu(&self, _x: i32, _y: i32) {}

@@ -37,14 +37,13 @@ pub fn run() {
         });
     }
 
-    let vb = egui::ViewportBuilder::default()
+    let vb = crate::off_taskbar(egui::ViewportBuilder::default())
         .with_title(tr!("KilitX - Ders Sayacı"))
         .with_icon(crate::app_icon())
         .with_inner_size(SIZE)
         .with_resizable(false)
         .with_decorations(false)
-        .with_always_on_top()
-        .with_taskbar(false);
+        .with_always_on_top();
     let options = eframe::NativeOptions { viewport: vb, ..Default::default() };
     let _ = eframe::run_native(
         "KilitX Ders Sayacı",

@@ -1,11 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=KilitX Dosya Gönder
-Comment=Öğretmene veya başka bir öğrenciye dosya gönder
-Exec=/usr/bin/lab-istemci gonder %F
+Name=KilitX
+Comment=Bilgisayarı kilitle, öğretmenin gönderdiği dosyaları aç
+Exec=/usr/bin/lab-istemci pencere
 Icon=lab-kilit
 Terminal=false
-Categories=Network;FileTransfer;
+Categories=Education;
 StartupWMClass=lab-kilit-gonder
 Actions=Kilitle;Dosyalar;
 

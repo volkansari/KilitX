@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ClientBundle, PeerInfo, PowerAction};
+use crate::models::{ClientBundle, PowerAction};
 
 /// Yeni mesajları (ekran önizlemesi, uzaktan kontrol, uzaktan güncelleme, çevrimdışı mobil kod)
 /// anlayan en eski sürüm. Eski sürümler bilmedikleri mesajı alınca bağlantıyı keser; bu yüzden
@@ -109,7 +109,9 @@ pub enum ToClient {
     Power(PowerAction),
     Run(String),
     SetGroup(String),
-    Peers(Vec<PeerInfo>),
+    /// 1.19 ve öncesi istemcilerin dosya gönderme listesi. Öğrenci bilgisayarından dosya gönderme
+    /// kaldırıldı: eski istemcilerin listesi boşalsın diye boş gönderilir.
+    Peers(Vec<serde_json::Value>),
     Ping,
     StartDesktop { fps: u8 },
     StopDesktop,

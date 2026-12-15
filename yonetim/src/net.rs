@@ -10,7 +10,6 @@ use kilitx_common::net::{read_frame, write_frame};
 use kilitx_common::totp;
 use kilitx_common::protocol::{SealedKeys, ToClient, ToServer};
 use kilitx_common::transfer::{self, SecretFn};
-use kilitx_common::util::incoming_dir;
 use kilitx_common::{discovery, tr, SERVER_FILE_PORT, SERVER_PORT};
 
 use crate::state::{lock, ClientConn, ClientExt, KnownClient, ScreenImage, SharedRef, TStatus, TransferJob, UpdateState};
@@ -27,15 +26,8 @@ pub fn start(shared: SharedRef) {
 
     let sh = shared.clone();
     let secret: SecretFn = Arc::new(move || Some(lock(&sh).data.lab_secret.clone()));
-    let sh = shared.clone();
-    let on_recv = Arc::new(move |path: PathBuf, sender: String| {
-        let mut s = lock(&sh);
-        let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        s.log(tr!("📥 Dosya alındı: {dosya}  ({gonderen})", dosya = name, gonderen = sender));
-        s.received.push((sender, path));
-    });
-    // Aynı port, istemcilerin Drive klasörlerindeki ve kilit ekranı medyasındaki dosyaları
-    // çekmesine de hizmet eder.
+    // İstemciler Drive klasörlerindeki, kilit ekranı medyasındaki ve güncellemedeki dosyaları buradan
+    // çeker. Panele dosya gönderilemez.
     let sh = shared.clone();
     let fetch: transfer::FetchFn = Arc::new(move |folder: &str, name: &str| {
         if folder == kilitx_common::models::MEDIA_FETCH_FOLDER {
@@ -46,8 +38,8 @@ pub fn start(shared: SharedRef) {
             crate::drive::fetch_path(&sh, folder, name)
         }
     });
-    if let Err(e) = transfer::serve_files_with_fetch(SERVER_FILE_PORT, secret, incoming_dir(), on_recv, Some(fetch)) {
-        lock(&shared).log(tr!("Dosya alma servisi başlatılamadı (port {port}): {hata}", port = SERVER_FILE_PORT, hata = e));
+    if let Err(e) = transfer::serve_fetch(SERVER_FILE_PORT, secret, fetch) {
+        lock(&shared).log(tr!("Dosya servisi başlatılamadı (port {port}): {hata}", port = SERVER_FILE_PORT, hata = e));
     }
 
     match TcpListener::bind(("0.0.0.0", SERVER_PORT)) {
@@ -148,7 +140,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics });
         s.save();
         s.log(tr!("{bilgisayar} ({ip}) bağlandı", bilgisayar = hostname, ip = ip));
-        s.push_peers();
+        s.send_to(std::iter::once(&id), ToClient::Peers(Vec::new()));
     }
 
     thread::spawn(move || {
@@ -294,7 +286,6 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                         k.hostname = name.clone();
                     }
                     s.save();
-                    s.push_peers();
                     s.repaint();
                 }
                 if let Some(n) = s.data.client_names.get(&id).cloned().or((!name.is_empty()).then_some(name)) {
@@ -316,7 +307,6 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
     }
     if gone {
         s.log(tr!("{bilgisayar} bağlantısı koptu", bilgisayar = hostname));
-        s.push_peers();
     }
 }
 

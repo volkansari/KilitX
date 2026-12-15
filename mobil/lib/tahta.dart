@@ -5,7 +5,7 @@
 // Biçim (common/src/tahta.rs ile aynı): labkilit://tahta?ad=..&ip=..&mac=..&g=<sınıf>&c=<kimlik>
 //
 // Dosya, buluta ortak anahtarla şifreli parçalar hâlinde yüklenir ve "dosya_gonder" değişikliğiyle
-// bildirilir: sınıftaki bilgisayarlar doğrudan indirir (~/LabKilit/Drive/<sınıf>), yönetim paneli
+// bildirilir: sınıftaki bilgisayarlar doğrudan indirir (~/KilitX/Drive/<sınıf>), yönetim paneli
 // açılınca dosyayı sınıfın Google Drive klasörüne de koyar. Öğretmen anahtarı yalnızca giriş yaptığı
 // (okuttuğu ya da kodunu girdiği) tahtanın sınıfına, yönetici anahtarı tüm sınıflara gönderebilir.
 // Okutulan tahta bugünkü girişlere eklenir (giris.dart).
@@ -378,7 +378,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  tr('Dosya, seçilen sınıflardaki bilgisayarlarda LabKilit/Drive/<sınıf> klasörüne iner. Yönetim paneli '
+                  tr('Dosya, seçilen sınıflardaki bilgisayarlarda KilitX/Drive/<sınıf> klasörüne iner. Yönetim paneli '
                       'açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır.'),
                   style: const TextStyle(fontSize: 12),
                 ),

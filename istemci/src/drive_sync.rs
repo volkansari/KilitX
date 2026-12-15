@@ -9,7 +9,7 @@
 //!
 //! Aynı dosya her iki kaynakta da varsa (aynı klasör ve sürüm) yerel kopya kullanılır.
 //! Sunucuya ulaşılamıyorsa paneldeki klasörlerin dosyalarına dokunulmaz (silinmez).
-//! Dosyalar ~/LabKilit/Drive/<klasör adı>/ altına yazılır.
+//! Dosyalar ~/KilitX/Drive/<klasör adı>/ altına yazılır.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs;
@@ -62,6 +62,12 @@ pub fn sync(server: Option<&str>, secret: &str, folders: &[DriveFolderSync], dir
     let mut res = SyncResult::default();
     let mut state: SyncState = load_json(&state_path()).unwrap_or_default();
     let root = drive_dir();
+    // KilitX klasörünün adı değiştiyse dosyalar taşınmıştır: yeniden indirilmesin, kayıtlı yol düzeltilsin.
+    for s in state.files.values_mut().filter(|s| !s.path.starts_with(&root)) {
+        if let Some(p) = moved_path(&root, &s.path).filter(|p| p.is_file()) {
+            s.path = p;
+        }
+    }
     let mut wanted: HashSet<String> = HashSet::new();
 
     let plan = plan(folders, direct);
@@ -117,6 +123,11 @@ pub fn sync(server: Option<&str>, secret: &str, folders: &[DriveFolderSync], dir
         res.errors.push(kilitx_common::tr!("Eşitleme durumu kaydedilemedi: {hata}", hata = e));
     }
     res
+}
+
+/// Taşınan dosyanın yeni yolu: `<kök>/<klasör>/<dosya>`
+fn moved_path(root: &Path, old: &Path) -> Option<PathBuf> {
+    Some(root.join(old.parent()?.file_name()?).join(old.file_name()?))
 }
 
 /// Hangi klasörün hangi dosyasının nereden alınacağı: (klasör, yerel klasör adı, [(dosya, kaynak)])

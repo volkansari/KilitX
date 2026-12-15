@@ -10,7 +10,7 @@ Okul bilgisayar laboratuvarları ve akıllı tahtalar için kilit ve uzaktan yö
 | Program | Nerede çalışır | Görevi |
 |---|---|---|
 | `lab-yonetim` | Öğretmen / yönetim bilgisayarı | Bilgisayarları listeler, kilitler, açar, mesaj, dosya ve komut gönderir; anahtar, duyuru, bildirim ve ayarları yönetir |
-| `lab-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, dosya alır ve gönderir |
+| `lab-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, gönderilen dosyaları alır |
 
 Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 
@@ -33,29 +33,26 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 <td><img src="docs/img/qr-kod-ogretmen-adi.png" alt="Mobil anahtar QR kodu, altında öğretmenin adı"><br><b>Mobil anahtar QR kodu:</b> altında öğretmenin adı yazar; tüm QR kodlar öğretmen adlarıyla tek ZIP olarak indirilir.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/uzak-masaustu-drive.jpg" alt="Uzak masaüstü penceresi; Google Drive'dan gelen dosya bildirimi"><br><b>Uzak masaüstü:</b> öğrenci ekranını izleyin, fare ve klavyeyle kontrol edin. Öğretmenin Google Drive'daki sınıf klasörüne yüklediği dosya öğrenci bilgisayarına kendiliğinden iner.</td>
+<td colspan="2"><img src="docs/img/uzak-masaustu.jpg" alt="Uzak masaüstü penceresinde Pardus tahta"><br><b>Uzak masaüstü:</b> öğrenci ekranını izleyin, fare ve klavyeyle kontrol edin.</td>
 </tr>
 <tr>
 <td><img src="docs/img/kilit-acik-ders-sayaci.jpg" alt="Kilidi açılmış Pardus masaüstü; sağ üstte ders sayacı"><br><b>Kilit açıldıktan sonra:</b> sağ üstte dersin bitimine kalan süre görünür.</td>
 <td><img src="docs/img/kilit-ekrani-medya-gosterisi.jpg" alt="Kilitli bilgisayarda tam ekran resim"><br><b>Kilit ekranı medyası:</b> kilitliyken resim, video ve duyurular sırayla tam ekran döner.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/google-drive-paylasimi.png" alt="Google Drive Paylaşımı penceresi"><br><b>Google Drive paylaşımı:</b> okulun Google hesabını bağlayın, sınıf klasörlerini oluşturun, öğretmenlere yükleme yetkisi verin.</td>
+<td colspan="2"><img src="docs/img/google-drive-paylasimi.png" alt="Google Drive Paylaşımı penceresi"><br><b>Google Drive paylaşımı:</b> okulun Google hesabını bağlayın, sınıf klasörlerini oluşturun, öğretmenlere yükleme yetkisi verin. Yüklenen dosyalar o sınıfın bilgisayarlarına kendiliğinden iner.</td>
 </tr>
 <tr>
 <td><img src="docs/img/kontrol.png" alt="Kontrol penceresi"><br><b>Kontrol:</b> kilitleme, mesaj, program açma, güç komutları, uzak masaüstü ve olay günlüğü.</td>
 <td><img src="docs/img/bildirim.png" alt="Öğrenci bilgisayarında bildirim"><br><b>Bildirim:</b> "Okudum, onaylıyorum" ile kimin okuduğu panele bildirilir.</td>
 </tr>
 <tr>
-<td><img src="docs/img/dosya-transferi.png" alt="Dosya Transferi penceresi"><br><b>Dosya transferi:</b> seçili bilgisayarlara, bir gruba ya da herkese dosya gönderin; öğrencilerden gelenleri toplayın.</td>
-<td><img src="docs/img/ogrenci-dosya-gonder.png" alt="Öğrenci bilgisayarında Dosya Gönder penceresi" width="280"><br><b>Öğrenciden öğretmene:</b> öğrenci "Dosya Gönder" penceresinden ödevini öğretmen bilgisayarına yollar.</td>
+<td><img src="docs/img/dosya-transferi.png" alt="Dosya Transferi penceresi"><br><b>Dosya transferi:</b> seçili bilgisayarlara, bir gruba ya da herkese dosya gönderin. Öğrenci bilgisayarlarından dosya alınmaz.</td>
+<td><img src="docs/img/istemci-penceresi.png" alt="Öğrenci bilgisayarındaki KilitX penceresi: Kilitle ve Dosyalar" width="420"><br><b>Öğrenci bilgisayarı:</b> KilitX bildirim alanında çalışır. <b>Kilitle</b> bilgisayarı sormadan kilitler, <b>Dosyalar</b> gelen dosyaların klasörünü açar.</td>
 </tr>
 <tr>
 <td><img src="docs/img/istemci-guncelleme.png" alt="Öğrenci Bilgisayarlarını Güncelle penceresi"><br><b>Uzaktan güncelleme:</b> öğrenci bilgisayarlarını tek tıkla panelin sürümüne yükseltin.</td>
 <td><img src="docs/img/kilit-ekrani-medya.png" alt="Kilit Ekranı Medyası penceresi"><br><b>Kilit ekranı medyası:</b> kilitliyken sırayla gösterilecek resim ve videoları seçin.</td>
-</tr>
-<tr>
-<td colspan="2" align="center"><img src="docs/img/istemci-kilitle.png" alt="Öğrenci bilgisayarında kilitleme onayı" width="520"><br><b>Öğrenci bilgisayarından kilitleme:</b> bildirim alanındaki KilitX simgesine sağ tıklayıp <b>Kilitle</b> seçilince onay sorulur; aynı menüdeki <b>Dosyalar</b> gelen dosyalar klasörünü açar.</td>
 </tr>
 </table>
 
@@ -68,7 +65,7 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 - **Bildirimler:** Kilidi açık bilgisayarlarda açılan pencere. Boyut (800x600 / 1024x768 / tam ekran) seçilebilir. "Öğretmen onaylasın" seçeneğiyle onaylayanlar panelde listelenir.
 - **Medya:** Kilit ekranında tam ekran **resim ve video gösterisi** (dijital pano). PNG, JPG, hareketli GIF, BMP, WEBP ve MP4, WEBM, MKV, AVI, MOV, WMV, MPG desteklenir. Her öğe için sınıf seçilebilir, resimlerin ekranda kalma süresi ayarlanır, sıra değiştirilebilir. Bkz. [Kilit ekranında resim ve video](#kilit-ekranında-resim-ve-video).
 - **Ayarlar:**
-  - *Genel:* X dakika anahtar kullanılmazsa kapanma, günde 3 otomatik kapanma saati, **günün son dersi bitince (isteğe bağlı birkaç dakika sonra) kapanma** (öğrenci bilgisayarı kendi ders programıyla, yönetim bağlantısı olmadan da uygular), açılışta kilitli başlama, ders bitiminde (teneffüste) otomatik kilitleme, USB çıkarılınca kilitleme, kilitliyken Görev Yöneticisini engelleme, öğrenciler arası dosya gönderimine izin.
+  - *Genel:* X dakika anahtar kullanılmazsa kapanma, günde 3 otomatik kapanma saati, **günün son dersi bitince (isteğe bağlı birkaç dakika sonra) kapanma** (öğrenci bilgisayarı kendi ders programıyla, yönetim bağlantısı olmadan da uygular), açılışta kilitli başlama, ders bitiminde (teneffüste) otomatik kilitleme, USB çıkarılınca kilitleme, kilitliyken Görev Yöneticisini engelleme, gelen dosyaların konacağı klasörün adı (varsayılan `KilitX`).
   - *Kilit Ekranı:* Mesaj, arka plan rengi, saat, ders durumu ve duyuru gösterimi (önizlemeli).
   - *Engellenenler:* Çalışması yasaklanan programlar (ör. `steam.exe`). İstemciler bu programları 3 saniyede bir kontrol edip kapatır.
   - *Gruplar:* Sınıflar (10-A, 11-B…). Duyuru, bildirim ve komutlar gruba hedeflenebilir.
@@ -77,7 +74,7 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 - **Hepsini Uyandır:** Kapalı bilgisayarları **Wake on LAN / Wake on WLAN** ile açar. Seçili bilgisayarlar için **⏰ Uyandır** düğmesi ve sağ tık menüsü de vardır (bkz. [Bilgisayarları uzaktan açma](#bilgisayarları-uzaktan-açma-wake-on-lan--wlan)).
 - **Kontrol:** Seçili bilgisayarlar, tüm çevrimiçi bilgisayarlar veya bir grup için kilitleme ve açma, mesaj gönderme, program veya web sayfası açma, kapatma, yeniden başlatma, oturum kapatma. Olay günlüğü de bu pencerededir.
 - **Uzak Masaüstü:** Bir bilgisayar kartına çift tıklayınca (veya sağ tık menüsünden ya da Kontrol penceresinden) öğrenci ekranı açılır. **Fare ve klavye ile kontrol** edilebilir: tıklama, sürükleme, tekerlek, kısayollar (Ctrl+C, Alt+Tab, Başlat tuşu düğmeleri) ve Türkçe karakterler dahil yazı. FPS 1–15 arası ayarlanır. Windows ve Linux X11 desteklenir; Wayland oturumunda ekran izlenemez ve kontrol edilemez (bkz. X11 önerisi). Ctrl+Alt+Del uzaktan gönderilemez. 1.6 öncesi istemciler yalnızca izlenir.
-- **Transfer:** Öğretmenden öğrencilere dosya gönderimi (çoklu dosya, sürükle-bırak, ilerleme çubuğu). Öğrencilerden gelen dosyalar da burada listelenir.
+- **Transfer:** Öğretmenden öğrencilere dosya gönderimi (çoklu dosya, sürükle-bırak, ilerleme çubuğu). Öğrenci bilgisayarlarından dosya **alınmaz**: zararlı yazılım bu yolla öğretmen bilgisayarına taşınamaz.
 - **Güncelle:** Öğrenci bilgisayarlarını panelin sürümüne uzaktan günceller (bkz. [Öğrenci bilgisayarlarını uzaktan güncelleme](#öğrenci-bilgisayarlarını-uzaktan-güncelleme)).
 - **Drive:** Google Drive ile ortak paylaşım. Öğretmenlerin Drive'daki sınıf klasörlerine yüklediği dosyalar öğrenci bilgisayarlarına otomatik gelir (bkz. [Google Drive paylaşımı](#google-drive-paylaşımı)).
 - **Bilgisayar kartları:** Yeşil kart açık, kırmızı kart kilitli, gri kart çevrimdışı bilgisayarı gösterir. Kartlarda **öğrenci ekranlarının canlı önizlemesi** görünür (birkaç saniyede bir yenilenir; listenin üstündeki "🖼 Ekran önizlemesi" kutusuyla kapatılır). Kilidi kimin açtığı kartta yazar. Kartlara tıklayarak seçim yapılır; sağ tık menüsünden kilitle, aç, mesaj, dosya, grup ata, **adını değiştir** ve güç komutlarına ulaşılır. **Adını Değiştir** bilgisayara KilitX'te görünecek bir ad verir (ör. "Tahta 10-A"); ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür, boş bırakılırsa bilgisayarın kendi adına döner. Windows / Linux sistem adı değişmez. Öğrenci bilgisayarı 1.11 veya sonrası olmalıdır; eski sürümlerde ad yalnızca panelde değişir. Alt çubukta grup filtresi vardır.
@@ -91,8 +88,8 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 - Kilit, öğretmenin telefonundaki **KilitX Mobil** uygulamasının ürettiği **5 haneli kodla**, **USB anahtar** takılarak veya yönetim panelinden açılır. Şifreyle giriş yoktur. 5 hatalı denemeden sonra 30 saniye bekletilir; yönetim bilgisayarı da bir bilgisayardan dakikada en fazla 5 hatalı kod kabul eder.
 - Windows'ta kilitliyken Win tuşu, Alt+Tab, Alt+F4, Alt+Esc ve Ctrl+Esc engellenir; Görev Yöneticisi kapatılır. Kilit ekranı zorla kapatılırsa ajan 2 saniye içinde yeniden açar.
 - Sunucuya ulaşılamasa da son alınan anahtarlarla çevrimdışı açılabilir: USB anahtarla ve **mobil kodla**. Mobil kod anahtarları öğrenci bilgisayarında yalnızca KilitX servisinin okuyabildiği bir klasörde saklanır (bkz. [KilitX servisi](#lab-kilit-servisi-öğrenci-bilgisayarı)).
-- **Bilgisayarlar arası dosya transferi:** `lab-istemci gonder` penceresinden başka bir öğrenciye veya öğretmene dosya gönderilir. Gelen dosyalar `~/LabKilit/Gelen` klasörüne kaydedilir ve bildirim gösterilir.
-- **İstemci penceresi menüsü:** Dosya gönderme penceresinin (masaüstündeki "KilitX Dosya Gönder" kısayolu) üstünde **🔒 Kilitle**, **📂 Dosyalarım** ve **❓ Hakkında** menüleri vardır. Dosyalarım; gelen dosyalar (`~/LabKilit/Gelen`), öğretmenin Drive'dan ya da telefondan gönderdiği sınıf klasörleri (`~/LabKilit/Drive`) ve tüm KilitX dosyaları klasörünü açar. Kilitle, onay sorup bilgisayarı kilitler; kilidi öğretmen açar. Yönetim paneline bağlı değilken ve USB anahtar kayıtlı değilken kilitleme engellenir, çünkü kilidi açacak bir yol olmaz. Hakkında; sürümü, bilgisayar adını, grubu ve yönetim bilgisayarı bağlantısını gösterir.
+- **Gelen dosyalar:** Öğretmenin gönderdiği dosyalar `~/KilitX/Gelen`, sınıfın Drive klasöründen ya da telefondan gelenler `~/KilitX/Drive` klasörüne kaydedilir ve bildirim gösterilir. (1.19 ve öncesinin `~/LabKilit` klasörü içindekilerle birlikte `~/KilitX` adına taşınır.) Öğrenci bilgisayarından öğretmene ya da başka bir bilgisayara dosya gönderilemez; panel gönderilen dosyayı diske yazmadan reddeder.
+- **Bildirim alanından kullanım:** İstemcinin pencereleri görev çubuğunda görünmez; program [bildirim alanındaki simgesinden](#bildirim-alanı-simgesi-windows-ve-linux) kullanılır. "KilitX" kısayolu **🔒 Kilitle** ve **📂 Dosyalar** düğmeleri olan küçük bir pencere açar.
 - Sunucu ağda **otomatik bulunur**; adres girmek gerekmez. Önce UDP yayınıyla kendi ağına ve son bulunan sunucuya sorar. Bulamazsa diğer IP gruplarını da tarar (ör. istemci 10.0.0.2, panel 192.168.7.252): kendi /16 aralığı ve 192.168.0.0/16, 172.16.0.0/16, 10.0.0.0/16 ağları, saniyede en fazla 5000 istekle, en sık 10 dakikada bir. Bulunan adres saklanır, sonraki açılışta önce ona sorulur. Panel bu aralıkların dışındaysa (ör. 10.20.x.x) sunucu adresini kurulumda yazın.
 
 ## Derleme
@@ -117,7 +114,7 @@ Her sürümde 64 bit Windows için `LabKilit-Setup-<sürüm>-x64.exe`, 32 bit Wi
 | Kurulum türü | Kurulanlar |
 |---|---|
 | Öğretmen / yönetim bilgisayarı | `lab-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, UDP 7879) |
-| Öğrenci bilgisayarı | `lab-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "Dosya Gönder" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
+| Öğrenci bilgisayarı | `lab-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "KilitX" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
 | Tam kurulum | İkisi birden |
 
 Öğrenci kurulumunda yönetim bilgisayarının adresi ve grup (sınıf) sorulur. Adres boş bırakılırsa istemci sunucuyu ağda kendisi bulur.
@@ -251,7 +248,7 @@ sudo apt install ./lab-yonetim_*.deb   # öğretmen
    lab-istemci.exe --sunucu 192.168.1.10
    ```
    Sunucu ve istemciler farklı alt ağlardaysa istemci paneli diğer IP gruplarını tarayarak da bulur (192.168.0.0/16, 172.16.0.0/16, 10.0.0.0/16); daha hızlı bağlanması ya da panel bu aralıkların dışındaysa `--sunucu` verin.
-5. **Dosya gönderme kısayolu:** Masaüstüne hedefi `"C:\Program Files\LabKilit\lab-istemci.exe" gonder` olan bir kısayol koyun. Aynı kısayolu `shell:sendto` klasörüne koyarsanız öğrenciler dosyaya sağ tıklayıp **Gönder → KilitX** ile gönderebilir.
+5. **KilitX penceresi için kısayol (isteğe bağlı):** Hedefi `"C:\Program Files\LabKilit\lab-istemci.exe" pencere` olan bir kısayol koyun. Pencerede **Kilitle** ve **Dosyalar** düğmeleri bulunur.
 
 ### Güncelleme (GitHub üzerinden)
 
@@ -288,11 +285,11 @@ Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandı
 ### Bildirim alanı simgesi (Windows ve Linux)
 Öğrenci bilgisayarında KilitX, görev çubuğunun sağ altındaki bildirim alanında simge olarak görünür. Üzerine gelince sürüm, yönetim bağlantısı ve grup görünür. Sağ tık menüsü:
 
-- **Kilitle:** Onay sorup bilgisayarı kilitler. Kilidi açacak bir yol yokken (panel bağlantısı, çevrimdışı mobil kod veya USB anahtar) seçilemez.
-- **Dosyalar:** Dosya transferiyle gönderilen dosyaların klasörünü (`~/LabKilit/Gelen`) açar.
-- **Öğretmene dosya gönder** ve **KilitX durumu**.
+- **Kilitle:** Bilgisayarı sormadan, hemen kilitler; kilidi öğretmen açar. Kilidi açacak bir yol yokken (panel bağlantısı, çevrimdışı mobil kod veya USB anahtar) seçilemez.
+- **Dosyalar:** KilitX klasörünü (`~/KilitX`) açar. İçindeki `Gelen` klasöründe dosya transferiyle, `Drive` klasöründe Google Drive'dan ya da telefondan gelen dosyalar bulunur.
+- **KilitX durumu:** Sürümü ve program hakkındaki bilgiyi gösterir.
 
-Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir. Linux'ta simge Cinnamon (Pardus), KDE ve XFCE'de görünür; GNOME'da AppIndicator eklentisi gerekir. Linux'ta **Kilitle** ve **Dosyalar**, görev çubuğundaki KilitX penceresine sağ tıklayınca da çıkar.
+Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir. Linux'ta simge Cinnamon (Pardus), KDE ve XFCE'de görünür; GNOME'da AppIndicator eklentisi gerekir.
 
 ### Öğrenci bilgisayarlarını uzaktan güncelleme
 
@@ -414,7 +411,7 @@ Mobil kodla açılabilen her öğrenci bilgisayarının ve akıllı tahtanın ki
 - QR kodunda tahtanın adı, sınıfı, IP ve MAC adresi bulunur. Telefon bunları ekranda göstermez; sınıfı dosya gönderirken seçili getirmek için kullanır.
 - Telefondaki her anahtar için kilidi açacak **5 haneli kod** üretilir; kod tahtaya yazılır. Bunun için internet gerekmez.
 - Anahtar okula bağlıysa (mobil bulut) **Dosya gönder** düğmesi çıkar. Dosya okutulan tahtanın sınıfına gider; öğretmen anahtarıyla başka sınıf seçilemez. Okutulan tahtanın sınıfı o gün öğretmenin **Sınıflarım** ekranında da görünür. Yönetici anahtarı **Sınıflar** sekmesindeki **Diğer → Dosya gönder** ile tahta okutmadan bir sınıfa ya da **tüm sınıflara** gönderebilir. Her tür dosya, en fazla 25 MB.
-- Dosya telefonda okulun ortak anahtarıyla şifrelenip parçalar hâlinde buluta yüklenir. Seçilen sınıflardaki açık bilgisayarlar birkaç saniyede indirir, özetini doğrular ve **`LabKilit/Drive/<sınıf>`** klasörüne koyar (tüm sınıflara gidenler `Tüm Sınıflar` klasörüne); ekranda "Öğretmenden yeni dosya" bildirimi çıkar. O sırada kapalı olan bilgisayarlar açılınca alır (parçalar bulutta 7 gün kalır). **Yönetim panelinin açık olması gerekmez.**
+- Dosya telefonda okulun ortak anahtarıyla şifrelenip parçalar hâlinde buluta yüklenir. Seçilen sınıflardaki açık bilgisayarlar birkaç saniyede indirir, özetini doğrular ve **`KilitX/Drive/<sınıf>`** klasörüne koyar (tüm sınıflara gidenler `Tüm Sınıflar` klasörüne); ekranda "Öğretmenden yeni dosya" bildirimi çıkar. O sırada kapalı olan bilgisayarlar açılınca alır (parçalar bulutta 7 gün kalır). **Yönetim panelinin açık olması gerekmez.**
 - Yönetim paneli açılınca dosyayı sınıfın **Google Drive** klasörüne de koyar ([Google Drive paylaşımı](#google-drive-paylaşımı) kuruluysa; klasörde aynı adlı dosya varsa güncellenir). Böylece dosya Drive'da kalır, sonradan kurulan bilgisayarlara da gider. Drive eşitlemesi dosyayı bilgisayarda aynı yere yazar, iki kopya oluşmaz.
 - QR kodu gizli bilgi içermez; kilidi açmak ve dosya göndermek için telefonda panelden alınmış geçerli bir anahtar gerekir. Panelde silinen anahtarla dosya gönderilemez.
 
@@ -495,7 +492,7 @@ Video 1 → Duyuru 1 → Duyuru 2 → Duyuru 3 → Resim 1 → Duyuru 1 → Duyu
 **Nasıl çalışır**
 - Google hesabına **yalnızca yönetim bilgisayarı** bağlanır. Yetki anahtarı öğrenci bilgisayarlarına gönderilmez, öğrenciler Drive hesabına erişemez.
 - Yönetim, Drive klasörlerini düzenli aralıklarla (varsayılan 60 saniye) kontrol eder ve yeni ya da değişen dosyaları indirir. Sonra dosyaları yerel ağ üzerinden (TCP 7877, mevcut dosya portu) istemcilere dağıtır.
-- Öğrenci bilgisayarında dosyalar `~/LabKilit/Drive/<klasör>` (Windows: `C:\Users\<kullanıcı>\LabKilit\Drive`) altında eşitlenir.
+- Öğrenci bilgisayarında dosyalar `~/KilitX/Drive/<klasör>` (Windows: `C:\Users\<kullanıcı>\KilitX\Drive`) altında eşitlenir.
   - Drive'dan silinen dosyalar öğrenci bilgisayarından da silinir.
   - Değişen dosyaların yeni sürümü gelir.
   - Kapalı olan bilgisayarlar açıldığında eksikleri tamamlanır.
@@ -523,7 +520,7 @@ Bağlantıyı kestiğinizde veya eşitlemeyi kapattığınızda öğrenci bilgis
 **Sınıf hesabıyla doğrudan eşitleme (sunucusuz, isteğe bağlı)**
 - ☁ Drive → **5. Sınıf hesapları** bölümünde bir gruba (ör. `10-A`) ayrı bir Google hesabı ve o hesaptaki bir klasör bağlanır. Hesaba yalnızca **okuma** izni verilir.
 - O gruptaki bilgisayarların KilitX servisi yetkiyi panelden şifreli ve panel imzalı alır. Yetki yalnızca servisin okuyabildiği klasörde saklanır; öğrenci hesabı okuyamaz.
-- Servis klasörü Drive'dan kendisi indirir: yönetim bilgisayarı kapalıyken ya da başka bir ağdayken de çalışır. Dosyalar öğrencinin `LabKilit/Drive/<klasör>` klasörüne kopyalanır.
+- Servis klasörü Drive'dan kendisi indirir: yönetim bilgisayarı kapalıyken ya da başka bir ağdayken de çalışır. Dosyalar öğrencinin `KilitX/Drive/<klasör>` klasörüne kopyalanır.
 - Yönetim üzerinden gelen klasörler de gelmeye devam eder. Aynı klasör iki yoldan da geliyorsa dosya bir kez kopyalanır. Farklı klasörlerin adı aynıysa sınıf hesabınınki "(sınıf hesabı)" ekiyle ayrılır.
 - Hesabı **✖ Kaldır** ile kaldırdığınızda bilgisayarlar bir sonraki bağlantıda hesabı ve bu klasörün dosyalarını siler.
 - Servisin indirdiği dosyalar herkesin okuyabildiği, yalnızca servisin yazabildiği bir klasörde durur (Windows: `%ProgramData%\LabKilit\servis\drive`, Linux: `/var/lib/lab-kilit-drive`).
@@ -554,10 +551,8 @@ Ayrıntılar: [locales/README.md](locales/README.md).
  ┌──────────────┐ <──────────────────── ┌──────────────┐
  │ lab-yonetim  │  TCP 7878 (komutlar)   │ lab-istemci  │──┐ kilit ekranı (ayrı süreç,
  │ (öğretmen)   │ <────────────────────> │  (öğrenci)   │  │ kapatılırsa yeniden açılır)
- │  TCP 7877 ◄──┼── öğrenci → öğretmen   │  TCP 7880 ◄──┼──┘ dosya alma
- └──────────────┘    dosya               └──────────────┘
-                                            ▲       │  öğrenci ↔ öğrenci dosya
-                                            └───────┘  (TCP 7880)
+ │  TCP 7877 ◄──┼── Drive, medya çekme   │  TCP 7880 ◄──┼──┘ dosya alma
+ └──────────────┘    güncelleme          └──────────────┘
 ```
 
 - Mesajlar uzunluk önekli JSON çerçeveleridir (`common/src/protocol.rs`).
@@ -583,7 +578,7 @@ bulut/     mobil bulutun Firebase güvenlik kuralları (firebase deploy --only d
 assets/ikon/ uygulama simgesi (KilitX logosu); kaynak kilitx-kaynak.png, tüm boyutlar şununla üretilir:
            python assets/ikon/olustur.py   (pip install pillow)
 istemci/   agent.rs arka plan ajanı, lock_ui.rs kilit ekranı, lesson_timer.rs ders sayacı, popup.rs bildirim,
-           transfer_ui.rs dosya gönderme, platform.rs Windows/Linux işlemleri
+           pencere.rs KilitX penceresi, tray/ bildirim alanı, platform.rs Windows/Linux işlemleri
 ```
 
 Veriler: yönetim `%APPDATA%\lab-kilit\yonetim.json`, istemci `%APPDATA%\lab-kilit\istemci.json`.

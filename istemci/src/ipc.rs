@@ -1,4 +1,4 @@
-//! Ajan ile alt süreçler (kilit ekranı, bildirim penceresi, dosya gönderme penceresi)
+//! Ajan ile alt süreçler (kilit ekranı, bildirim penceresi, KilitX penceresi)
 //! arasındaki mesajlar.
 
 use kilitx_common::models::*;
@@ -63,11 +63,11 @@ pub struct PopupData {
     pub require_approval: bool,
 }
 
-/// Dosya gönderme penceresi -> ajan (127.0.0.1 yerel kontrol portu)
+/// KilitX penceresi -> ajan (127.0.0.1 yerel kontrol portu)
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum CtrlReq {
-    Peers,
-    /// Öğrenci bilgisayarı kendisi kilitler (istemci penceresindeki "Kilitle" menüsü).
+    Info,
+    /// Öğrenci bilgisayarı kendisi kilitler (penceredeki ya da bildirim alanındaki "Kilitle").
     Lock,
 }
 
@@ -75,10 +75,7 @@ pub enum CtrlReq {
 #[serde(default)]
 pub struct CtrlResp {
     pub hostname: String,
-    pub secret: String,
-    pub peers: Vec<PeerInfo>,
     pub connected: bool,
-    pub allow_peer_transfer: bool,
     pub group: String,
     /// Bağlı olunan yönetim bilgisayarının adresi (bağlı değilse ayarlardaki adres)
     pub server: String,

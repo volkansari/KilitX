@@ -42,16 +42,86 @@ pub fn data_dir() -> PathBuf {
     dir
 }
 
-/// Gelen dosyaların kaydedildiği klasör: ~/LabKilit/Gelen
+/// Öğrenci bilgisayarındaki KilitX klasörünün varsayılan adı (panelde Ayarlar → Genel'den değiştirilir).
+pub const DEFAULT_USER_FOLDER: &str = "KilitX";
+/// 1.19 ve öncesinin klasörü
+const OLD_USER_FOLDER: &str = "LabKilit";
+const USER_SUBDIRS: [&str; 2] = ["Gelen", "Drive"];
+
+/// Ayardaki klasör adını güvenli tek bir klasör adına çevirir (yol ayırıcı içeremez; boşsa varsayılan).
+pub fn clean_folder_name(name: &str) -> String {
+    let name = crate::transfer::sanitize_file_name(if name.trim().is_empty() { DEFAULT_USER_FOLDER } else { name });
+    name.chars().take(60).collect::<String>().trim().to_string()
+}
+
+/// Kullanılmakta olan klasörün adı burada saklanır: ad değişince dosyaların nereden taşınacağı bilinir ve
+/// istemcinin ayrı süreçleri (menü, bildirim) aynı klasörü açar.
+fn folder_mark() -> PathBuf {
+    data_dir().join("kullanici-klasoru.txt")
+}
+
+fn home_dir() -> PathBuf {
+    dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// Kullanıcının KilitX klasörü: ~/KilitX (adı ayarlanabilir). İçinde `Gelen` (dosya transferi) ve `Drive`
+/// (sınıf klasörleri) bulunur.
+pub fn user_dir() -> PathBuf {
+    let dir = home_dir().join(clean_folder_name(&fs::read_to_string(folder_mark()).unwrap_or_default()));
+    for sub in USER_SUBDIRS {
+        let _ = fs::create_dir_all(dir.join(sub));
+    }
+    dir
+}
+
+/// Klasörün adını ayarlar. Ad değiştiyse `Gelen` ve `Drive` yeni klasöre taşınır.
+pub fn set_user_folder(name: &str) {
+    let current = fs::read_to_string(folder_mark()).ok().filter(|s| !s.trim().is_empty()).map(|s| clean_folder_name(&s));
+    let used = move_user_dirs(&home_dir(), current.as_deref(), &clean_folder_name(name));
+    if current.as_deref() != Some(used.as_str()) {
+        let _ = fs::write(folder_mark(), used);
+    }
+}
+
+/// Alt klasörleri `target` adlı klasöre taşır; kullanılacak klasörün adını döndürür. Yalnızca KilitX'in kendi alt
+/// klasörleri taşınır: ayara "Masaüstü" gibi var olan bir klasör yazılmışsa içindeki diğer dosyalara dokunulmaz.
+fn move_user_dirs(home: &Path, current: Option<&str>, target: &str) -> String {
+    let new = home.join(target);
+    for old_name in [current, Some(OLD_USER_FOLDER)].into_iter().flatten().filter(|o| *o != target) {
+        let old = home.join(old_name);
+        let mut moved: Vec<&str> = Vec::new();
+        for sub in USER_SUBDIRS {
+            let (from, to) = (old.join(sub), new.join(sub));
+            if !from.is_dir() || to.exists() {
+                continue;
+            }
+            if fs::create_dir_all(&new).and_then(|_| fs::rename(&from, &to)).is_err() {
+                // Taşınamadı (ör. Windows'ta içinden bir dosya açık): geri alınır, eski klasör kullanılır;
+                // bir sonraki açılışta yeniden denenir.
+                for m in moved {
+                    let _ = fs::rename(new.join(m), old.join(m));
+                }
+                let _ = fs::remove_dir(&new);
+                return old_name.to_string();
+            }
+            moved.push(sub);
+        }
+        // Boşaldıysa eski klasör de kalkar (doluysa başarısız olur, sorun değil).
+        let _ = fs::remove_dir(&old);
+    }
+    target.to_string()
+}
+
+/// Gelen dosyaların kaydedildiği klasör: ~/KilitX/Gelen
 pub fn incoming_dir() -> PathBuf {
-    let dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join("LabKilit").join("Gelen");
+    let dir = user_dir().join("Gelen");
     let _ = fs::create_dir_all(&dir);
     dir
 }
 
-/// Google Drive'dan eşitlenen klasörlerin yeri: ~/LabKilit/Drive
+/// Google Drive'dan eşitlenen klasörlerin yeri: ~/KilitX/Drive
 pub fn drive_dir() -> PathBuf {
-    let dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join("LabKilit").join("Drive");
+    let dir = user_dir().join("Drive");
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -248,6 +318,36 @@ pub fn reap(mut child: std::process::Child) {
 mod tests {
     use super::*;
     use crate::models::default_lessons;
+
+    #[test]
+    fn user_folder_rename() {
+        let home = std::env::temp_dir().join(format!("kilitx-ev-{}", crate::crypto::random_token(4)));
+        let put = |p: &str| {
+            let p = home.join(p);
+            fs::create_dir_all(p.parent().unwrap()).unwrap();
+            fs::write(p, "x").unwrap();
+        };
+        let has = |p: &str| home.join(p).exists();
+        // 1.19 ve öncesinin klasörü varsayılan ada taşınır.
+        put("LabKilit/Gelen/odev.txt");
+        assert_eq!(move_user_dirs(&home, None, "KilitX"), "KilitX");
+        assert!(has("KilitX/Gelen/odev.txt") && !has("LabKilit"));
+        // Ad ayardan değişince dosyalar birlikte gider; var olan bir klasördeki diğer dosyalara dokunulmaz.
+        put("Masaustu/kendi.txt");
+        assert_eq!(move_user_dirs(&home, Some("KilitX"), "Masaustu"), "Masaustu");
+        assert!(has("Masaustu/Gelen/odev.txt") && !has("KilitX"));
+        assert_eq!(move_user_dirs(&home, Some("Masaustu"), "Ders"), "Ders");
+        assert!(has("Ders/Gelen/odev.txt") && has("Masaustu/kendi.txt") && !has("Masaustu/Gelen"));
+        // Hedefte aynı adlı klasör varsa üzerine yazılmaz.
+        put("KilitX/Gelen/baska.txt");
+        assert_eq!(move_user_dirs(&home, Some("Ders"), "KilitX"), "KilitX");
+        assert!(has("Ders/Gelen/odev.txt") && has("KilitX/Gelen/baska.txt"));
+        let _ = fs::remove_dir_all(&home);
+
+        assert_eq!(clean_folder_name("  "), "KilitX");
+        assert_eq!(clean_folder_name("../../etc"), "etc");
+        assert_eq!(clean_folder_name("Ders Dosyaları"), "Ders Dosyaları");
+    }
 
     #[test]
     fn countdown_values() {

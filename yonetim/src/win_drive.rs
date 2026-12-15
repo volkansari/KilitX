@@ -51,7 +51,7 @@ impl DriveWin {
             egui::ScrollArea::vertical().max_height(600.0).show(ui, |ui| {
                 ui.weak(tr!(
                     "Öğretmenler Drive'daki sınıf klasörlerine dosya yükler; yönetim bilgisayarı bu dosyaları indirip \
-                     öğrenci bilgisayarlarına gönderir. Öğrenci bilgisayarlarında dosyalar LabKilit\\Drive\\<klasör> \
+                     öğrenci bilgisayarlarına gönderir. Öğrenci bilgisayarlarında dosyalar KilitX\\Drive\\<klasör> \
                      altında eşitlenir. Google hesabına yalnızca bu bilgisayar bağlanır."
                 ));
                 ui.add_space(4.0);
