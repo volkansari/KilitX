@@ -340,7 +340,7 @@ impl SettingsWin {
                 ui.label(tr!("Sunucu keşfi (yönetim bilgisayarı)"));
                 ui.end_row();
                 ui.label(format!("TCP {SERVER_FILE_PORT}"));
-                ui.label(tr!("Öğrenciden öğretmene dosya (yönetim bilgisayarı)"));
+                ui.label(tr!("Medya, Drive ve güncelleme dosyaları (yönetim bilgisayarı)"));
                 ui.end_row();
                 ui.label(format!("TCP {CLIENT_FILE_PORT}"));
                 ui.label(tr!("Dosya alma (öğrenci bilgisayarları)"));

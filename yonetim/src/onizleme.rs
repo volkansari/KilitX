@@ -39,7 +39,7 @@ pub fn load(sh: &SharedRef) {
             let (width, height) = (img.width() as u32, img.height() as u32);
             s.screens.insert(id.clone(), ScreenImage { image: Some(Arc::new(img.clone())), width, height, seq: 1, error: None });
         }
-        let info = ClientInfo { platform: "linux-pardus23-amd64".into(), service: true, mobile_keys: 4, ..Default::default() };
+        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, ..Default::default() };
         // Alıcısı hemen bırakılan kanal: komutlar hiçbir yere gitmez.
         let tx = online.then(|| mpsc::channel().0);
         s.clients.insert(

@@ -110,7 +110,7 @@ impl ClientApp {
 
 impl eframe::App for ClientApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::TopBottomPanel::bottom("hakkinda").frame(egui::Frame::default().inner_margin(12.0)).show(ctx, |ui| {
+        egui::TopBottomPanel::bottom("hakkinda").frame(egui::Frame::default().fill(ctx.style().visuals.panel_fill).inner_margin(12.0)).show(ctx, |ui| {
             ui.vertical_centered(|ui| ui.weak(about_text()));
         });
         egui::CentralPanel::default().frame(egui::Frame::central_panel(&ctx.style()).inner_margin(16.0)).show(ctx, |ui| {

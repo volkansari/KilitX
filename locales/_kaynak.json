@@ -2287,6 +2287,11 @@
       "yonetim/src/app.rs:185"
     ]
   },
+  "Medya, Drive ve güncelleme dosyaları (yönetim bilgisayarı)": {
+    "yerler": [
+      "yonetim/src/win_settings.rs:343"
+    ]
+  },
   "Mesaj Gönder": {
     "yerler": [
       "yonetim/src/app.rs:545",
@@ -4496,11 +4501,6 @@
   "Öğrenci bilgisayarındaki görünüm:": {
     "yerler": [
       "yonetim/src/win_announce.rs:352"
-    ]
-  },
-  "Öğrenciden öğretmene dosya (yönetim bilgisayarı)": {
-    "yerler": [
-      "yonetim/src/win_settings.rs:343"
     ]
   },
   "Öğretmen": {
