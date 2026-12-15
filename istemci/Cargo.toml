@@ -30,6 +30,8 @@ windows-sys = { version = "0.59", features = [
     # Otomatik giriş: Winlogon kayıt değerleri ve LSA gizli deposundaki şifre
     "Win32_System_Registry",
     "Win32_Security_Authentication_Identity",
+    # Servis klasörünün sahibi (eski adlı klasörü taşırken)
+    "Win32_Security_Authorization",
     # Bildirim alanı (sağ alt) simgesi
     "Win32_UI_Shell",
     "Win32_System_LibraryLoader",
@@ -65,13 +67,13 @@ ve imzalı sürümlerle uzaktan güncellemeyi destekler.
 """
 assets = [
     ["target/release/lab-istemci", "/usr/bin/lab-istemci", "755"],
-    ["../packaging/linux/lab-kilit-autostart.desktop", "/etc/xdg/autostart/lab-kilit.desktop", "644"],
-    ["../packaging/linux/lab-kilit-servis.service", "/lib/systemd/system/lab-kilit-servis.service", "644"],
-    ["../packaging/linux/lab-kilit-gonder.desktop", "/usr/share/applications/lab-kilit-gonder.desktop", "644"],
-    ["../assets/ikon/lab-kilit-32.png", "/usr/share/icons/hicolor/32x32/apps/lab-kilit.png", "644"],
-    ["../assets/ikon/lab-kilit-48.png", "/usr/share/icons/hicolor/48x48/apps/lab-kilit.png", "644"],
-    ["../assets/ikon/lab-kilit-64.png", "/usr/share/icons/hicolor/64x64/apps/lab-kilit.png", "644"],
-    ["../assets/ikon/lab-kilit-128.png", "/usr/share/icons/hicolor/128x128/apps/lab-kilit.png", "644"],
-    ["../assets/ikon/lab-kilit-256.png", "/usr/share/icons/hicolor/256x256/apps/lab-kilit.png", "644"],
-    ["../assets/ikon/lab-kilit-512.png", "/usr/share/icons/hicolor/512x512/apps/lab-kilit.png", "644"],
+    ["../packaging/linux/kilitx-autostart.desktop", "/etc/xdg/autostart/kilitx.desktop", "644"],
+    ["../packaging/linux/kilitx-servis.service", "/lib/systemd/system/kilitx-servis.service", "644"],
+    ["../packaging/linux/kilitx-gonder.desktop", "/usr/share/applications/kilitx-gonder.desktop", "644"],
+    ["../assets/ikon/kilitx-32.png", "/usr/share/icons/hicolor/32x32/apps/kilitx.png", "644"],
+    ["../assets/ikon/kilitx-48.png", "/usr/share/icons/hicolor/48x48/apps/kilitx.png", "644"],
+    ["../assets/ikon/kilitx-64.png", "/usr/share/icons/hicolor/64x64/apps/kilitx.png", "644"],
+    ["../assets/ikon/kilitx-128.png", "/usr/share/icons/hicolor/128x128/apps/kilitx.png", "644"],
+    ["../assets/ikon/kilitx-256.png", "/usr/share/icons/hicolor/256x256/apps/kilitx.png", "644"],
+    ["../assets/ikon/kilitx-512.png", "/usr/share/icons/hicolor/512x512/apps/kilitx.png", "644"],
 ]

@@ -35,7 +35,7 @@ import 'yonetim.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await I18n.init();
-  runApp(const LabKilitApp());
+  runApp(const KilitXApp());
 }
 
 /// Sürüm, derlemede `--dart-define=APP_VERSION=x.y.z` ile verilir.
@@ -56,7 +56,7 @@ class AboutPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Center(child: Image.asset('assets/ikon/lab-kilit-256.png', width: 112, height: 112)),
+          Center(child: Image.asset('assets/ikon/kilitx-256.png', width: 112, height: 112)),
           const SizedBox(height: 12),
           Text('KilitX Mobil', style: t.headlineSmall, textAlign: TextAlign.center),
           Text(tr('Sürüm {surum}', {'surum': appVersion}), style: t.bodyMedium, textAlign: TextAlign.center),
@@ -142,8 +142,8 @@ class _LanguagePickerState extends State<LanguagePicker> {
   }
 }
 
-class LabKilitApp extends StatelessWidget {
-  const LabKilitApp({super.key});
+class KilitXApp extends StatelessWidget {
+  const KilitXApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -164,24 +164,28 @@ class LabKilitApp extends StatelessWidget {
 
 /// Telefonda kayıtlı bir mobil anahtar. `okul` doluysa mobil buluta bağlıdır.
 class MobileKey {
-  MobileKey(this.name, this.secret, {this.okul = '', this.no = 0, this.yonetici = false});
+  MobileKey(this.name, this.secret, {this.okul = '', this.no = 0, this.yonetici = false, this.vt = ''});
   final String name;
   final String secret;
   final String okul;
+
+  /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+  final String vt;
   final int no;
   final bool yonetici;
 
   bool get cloud => okul.isNotEmpty && no > 0;
 
-  static MobileKey fromLink(KeyLink k, String name) => MobileKey(name, k.secret, okul: k.okul, no: k.no, yonetici: k.yonetici);
+  static MobileKey fromLink(KeyLink k, String name) => MobileKey(name, k.secret, okul: k.okul, no: k.no, yonetici: k.yonetici, vt: k.vt);
 
-  Map<String, Object> toJson() => {'ad': name, 'anahtar': secret, if (cloud) ...{'okul': okul, 'no': no, 'yonetici': yonetici}};
+  Map<String, Object> toJson() => {'ad': name, 'anahtar': secret, if (cloud) ...{'okul': okul, 'no': no, 'yonetici': yonetici, if (vt.isNotEmpty) 'vt': vt}};
   static MobileKey fromJson(Map<String, dynamic> j) => MobileKey(
         j['ad'] as String? ?? '',
         j['anahtar'] as String? ?? '',
         okul: j['okul'] as String? ?? '',
         no: (j['no'] as num?)?.toInt() ?? 0,
         yonetici: j['yonetici'] == true,
+        vt: j['vt'] as String? ?? '',
       );
 }
 
@@ -239,9 +243,11 @@ class _HomePageState extends State<HomePage> {
     if (k == null || !mounted) return;
     final same = normalizeSecret(k.secret);
     final i = _keys.indexWhere((e) => normalizeSecret(e.secret) == same);
-    if (i >= 0 && k.cloud && !_keys[i].cloud) {
-      // Aynı anahtarın okul bilgili (yeni) QR kodu okutuldu: internet özellikleri açılır.
-      setState(() => _keys[i] = MobileKey(_keys[i].name, _keys[i].secret, okul: k.okul, no: k.no, yonetici: k.yonetici));
+    final changed = i >= 0 && (k.okul, k.no, k.yonetici, k.vt) != (_keys[i].okul, _keys[i].no, _keys[i].yonetici, _keys[i].vt);
+    if (changed && k.cloud) {
+      // Aynı anahtarın okul bilgili (yeni) QR kodu okutuldu: internet özellikleri açılır ya da okulun yeni
+      // kimliği / veritabanı alınır.
+      setState(() => _keys[i] = MobileKey(_keys[i].name, _keys[i].secret, okul: k.okul, no: k.no, yonetici: k.yonetici, vt: k.vt));
       await KeyStore.save(_keys);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

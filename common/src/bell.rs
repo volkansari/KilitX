@@ -91,7 +91,7 @@ fn play_blocking() -> Result<(), String> {
 #[cfg(not(windows))]
 fn play_blocking() -> Result<(), String> {
     use std::process::{Command, Stdio};
-    let path = std::env::temp_dir().join(format!("lab-kilit-zil-{}.wav", std::process::id()));
+    let path = std::env::temp_dir().join(format!("kilitx-zil-{}.wav", std::process::id()));
     std::fs::write(&path, bell_wav()).map_err(|e| e.to_string())?;
     let players: [(&str, &[&str]); 3] = [("paplay", &[]), ("pw-play", &[]), ("aplay", &["-q"])];
     let mut result = Err(crate::tr!("Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)").to_string());

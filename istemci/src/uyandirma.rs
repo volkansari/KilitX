@@ -122,7 +122,7 @@ pub fn start_service() {
         thread::sleep(Duration::from_secs(20));
         loop {
             let s = enable();
-            eprintln!("[lab-kilit-servis] Uyandırma (Wake on LAN/WLAN): {s}");
+            eprintln!("[kilitx-servis] Uyandırma (Wake on LAN/WLAN): {s}");
             if let Ok(mut g) = STATUS.lock() {
                 *g = s;
             }

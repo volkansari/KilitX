@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn sync_downloads_and_removes() {
-        let base = std::env::temp_dir().join(format!("labkilit-medya-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("kilitx-medya-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let (src, cache, inbox) = (base.join("kaynak"), base.join("onbellek"), base.join("gelen"));
         for d in [&src, &cache, &inbox] {

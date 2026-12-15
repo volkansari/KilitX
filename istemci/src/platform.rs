@@ -5,7 +5,7 @@ use std::process::Command;
 
 use kilitx_common::crypto::sha256_hex;
 use kilitx_common::models::PowerAction;
-use kilitx_common::USB_KEY_FILE;
+use kilitx_common::{OLD_USB_KEY_FILE, USB_KEY_FILE};
 use sysinfo::{Disks, ProcessesToUpdate, System};
 
 pub fn hostname() -> String {
@@ -31,7 +31,7 @@ pub fn is_wayland() -> bool {
 #[cfg(all(unix, not(target_os = "macos")))]
 pub const WAYLAND_DESKTOP_MSG: &str = kilitx_common::tr_noop!("Bu bilgisayar Wayland oturumunda çalışıyor; Wayland, programların ekran görüntüsü \
 almasına izin vermediği için uzak masaüstü çalışmaz. X11'e geçmek için öğrenci bilgisayarında \
-'sudo sh LabKilit-Setup-<sürüm>-amd64.run --x11' çalıştırıp yeniden başlatın \
+'sudo sh KilitX-Setup-<sürüm>-amd64.run --x11' çalıştırıp yeniden başlatın \
 (ya da giriş ekranında X11 / Xorg oturumunu seçin).");
 
 /// RGBA piksellerini en fazla `max_width` genişliğe küçültüp JPEG olarak kodlar.
@@ -228,13 +228,15 @@ pub fn scan_usb_tokens() -> Vec<String> {
         if !candidate {
             continue;
         }
-        let path = mount.join(USB_KEY_FILE);
-        if let Ok(meta) = std::fs::metadata(&path) {
-            if meta.len() > 4096 {
-                continue;
-            }
-            if let Ok(text) = std::fs::read_to_string(&path) {
-                out.push(sha256_hex(text.trim().as_bytes()));
+        for name in [USB_KEY_FILE, OLD_USB_KEY_FILE] {
+            let path = mount.join(name);
+            if std::fs::metadata(&path).is_ok_and(|m| m.len() <= 4096) {
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    let hash = sha256_hex(text.trim().as_bytes());
+                    if !out.contains(&hash) {
+                        out.push(hash);
+                    }
+                }
             }
         }
     }
@@ -272,6 +274,7 @@ pub fn kill_blocked(sys: &mut System, blocked: &[String]) -> Vec<String> {
 /// Oturum açılışında otomatik başlatmayı ayarlar.
 pub fn install_autostart() {
     let exe = std::env::current_exe().unwrap_or_default();
+    remove_old_autostart();
     #[cfg(windows)]
     {
         let status = Command::new("reg")
@@ -279,7 +282,7 @@ pub fn install_autostart() {
                 "add",
                 r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
                 "/v",
-                "LabKilit",
+                "KilitX",
                 "/t",
                 "REG_SZ",
                 "/d",
@@ -293,7 +296,7 @@ pub fn install_autostart() {
     {
         let dir = dirs_autostart();
         let _ = std::fs::create_dir_all(&dir);
-        let file = dir.join("lab-kilit.desktop");
+        let file = dir.join("kilitx.desktop");
         let text = format!(
             "[Desktop Entry]\nType=Application\nName=KilitX\nExec=\"{}\"\nX-GNOME-Autostart-enabled=true\n",
             exe.display()
@@ -305,17 +308,30 @@ pub fn install_autostart() {
     }
 }
 
+/// 1.20 ve öncesinin otomatik başlatma kaydı (eski adla).
+fn remove_old_autostart() {
+    #[cfg(windows)]
+    {
+        hidden_status("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "LabKilit", "/f"]);
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = std::fs::remove_file(dirs_autostart().join("lab-kilit.desktop"));
+    }
+}
+
 pub fn uninstall_autostart() {
+    remove_old_autostart();
     #[cfg(windows)]
     {
         let _ = Command::new("reg")
-            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "LabKilit", "/f"])
+            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "KilitX", "/f"])
             .status();
         set_task_manager(true);
     }
     #[cfg(not(windows))]
     {
-        let _ = std::fs::remove_file(dirs_autostart().join("lab-kilit.desktop"));
+        let _ = std::fs::remove_file(dirs_autostart().join("kilitx.desktop"));
     }
     println!("{}", kilitx_common::tr!("Otomatik başlatma kaldırıldı."));
 }

@@ -1,7 +1,7 @@
 // KilitX Mobil (web) çevrimdışı önbelleği.
 // Önce ağ denenir (yeni sürüm hemen gelsin); ağ yoksa son kaydedilen kopya kullanılır.
 // Yalnızca bu sitenin dosyaları önbelleğe alınır. Anahtarlar burada değil, localStorage'dadır.
-const CACHE = 'lab-kilit-mobil';
+const CACHE = 'kilitx-mobil';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));

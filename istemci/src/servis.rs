@@ -6,11 +6,11 @@
 //!   daha yeni bir sürümse kurar. İmza denetimi sayesinde ne öğrenci ne de ağdaki sahte bir "yönetim"
 //!   bu yolla bilgisayara başka bir program kurdurabilir.
 //! - Çevrimdışı mobil kod: öğretmenlerin mobil kod anahtarları panelden şifreli gelir ve yalnızca
-//!   servisin okuyabildiği klasörde saklanır (Linux: /var/lib/lab-kilit, Windows:
-//!   %ProgramData%\LabKilit\servis). Yönetime bağlı olmayan bilgisayarda girilen kodu servis doğrular.
+//!   servisin okuyabildiği klasörde saklanır (Linux: /var/lib/kilitx, Windows:
+//!   %ProgramData%\KilitX\servis). Yönetime bağlı olmayan bilgisayarda girilen kodu servis doğrular.
 //!
-//! Kurulum: Linux'ta `lab-kilit-servis.service` (systemd), Windows'ta "LabKilit\Servis" zamanlanmış
-//! görevi (açılışta, SYSTEM). Windows'ta servis `lab-kilit-servis.exe` kopyasından çalışır; böylece
+//! Kurulum: Linux'ta `kilitx-servis.service` (systemd), Windows'ta "KilitX\Servis" zamanlanmış
+//! görevi (açılışta, SYSTEM). Windows'ta servis `kilitx-servis.exe` kopyasından çalışır; böylece
 //! güncelleme sırasında asıl program dosyası kilitli kalmaz.
 
 use std::collections::HashSet;
@@ -177,11 +177,93 @@ pub fn service_dir() -> PathBuf {
     #[cfg(windows)]
     {
         let base = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
-        base.join("LabKilit").join("servis")
+        current_dir(base.join("LabKilit").join("servis"), base.join("KilitX").join("servis"))
     }
     #[cfg(not(windows))]
     {
-        PathBuf::from("/var/lib/lab-kilit")
+        current_dir("/var/lib/lab-kilit", "/var/lib/kilitx")
+    }
+}
+
+/// Yeni adlı klasör; henüz taşınmadıysa 1.20 ve öncesinin klasörü.
+pub fn current_dir(old: impl Into<PathBuf>, new: impl Into<PathBuf>) -> PathBuf {
+    let (old, new) = (old.into(), new.into());
+    if !new.exists() && kilitx_common::util::is_real_dir(&old) { old } else { new }
+}
+
+/// 1.20 ve öncesinin servis klasörlerini (kimlik, panel anahtarı, kilit açma anahtarları) yeni adlarına taşır.
+/// Yönetici yetkisiyle çalışan komutlar klasörü kullanmadan önce çağırır.
+fn adopt_old_dirs() {
+    #[cfg(windows)]
+    {
+        let base = std::env::var_os("ProgramData").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
+        adopt_old_dir(&base.join("LabKilit").join("servis"), &base.join("KilitX").join("servis"));
+        // Boşaldıysa kalkar (doluysa başarısız olur).
+        let _ = fs::remove_dir(base.join("LabKilit"));
+    }
+    #[cfg(not(windows))]
+    {
+        adopt_old_dir(Path::new("/var/lib/lab-kilit"), Path::new("/var/lib/kilitx"));
+        adopt_old_dir(Path::new("/var/lib/lab-kilit-drive"), Path::new("/var/lib/kilitx-drive"));
+    }
+}
+
+fn adopt_old_dir(old: &Path, new: &Path) {
+    // Windows'ta herkes ProgramData altında klasör açabilir: yalnızca yöneticiye ait klasör taşınır; öğrencinin
+    // güncellemeden önce yeni adla hazırladığı sahte klasör de gerçek anahtarların yerine geçemez.
+    if !kilitx_common::util::is_real_dir(old) || !owned_by_admin(old) {
+        return;
+    }
+    if fs::symlink_metadata(new).is_ok() {
+        if kilitx_common::util::is_real_dir(new) && owned_by_admin(new) {
+            return;
+        }
+        let _ = fs::remove_dir_all(new).or_else(|_| fs::remove_dir(new)).or_else(|_| fs::remove_file(new));
+    }
+    if let Some(parent) = new.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Err(e) = fs::rename(old, new) {
+        eprintln!("[kilitx-servis] {} taşınamadı: {e}", old.display());
+    }
+}
+
+#[cfg(unix)]
+fn owned_by_admin(dir: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    fs::symlink_metadata(dir).is_ok_and(|m| m.uid() == 0)
+}
+
+/// Klasörün sahibi SYSTEM ya da Yöneticiler grubu mu?
+#[cfg(windows)]
+fn owned_by_admin(dir: &Path) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+    use windows_sys::Win32::Security::{
+        IsWellKnownSid, WinBuiltinAdministratorsSid, WinLocalSystemSid, OWNER_SECURITY_INFORMATION,
+    };
+    let path: Vec<u16> = dir.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    unsafe {
+        let mut owner = std::ptr::null_mut();
+        let mut sd = std::ptr::null_mut();
+        let r = GetNamedSecurityInfoW(
+            path.as_ptr(),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION,
+            &mut owner,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut sd,
+        );
+        if r != 0 {
+            return false;
+        }
+        let ok = !owner.is_null()
+            && (IsWellKnownSid(owner, WinLocalSystemSid) != 0 || IsWellKnownSid(owner, WinBuiltinAdministratorsSid) != 0);
+        LocalFree(sd);
+        ok
     }
 }
 
@@ -291,6 +373,7 @@ pub fn import_package(args: &[String]) {
         if pkg.panel_pub.len() != 32 {
             return Err(tr!("Anahtar dosyasında yönetim paneli anahtarı yok.").into());
         }
+        adopt_old_dirs();
         let dir = service_dir();
         prepare_dir(&dir)?;
         save_panel_pub(&dir, &pkg.panel_pub)?;
@@ -323,6 +406,7 @@ pub fn import_package(args: &[String]) {
 /// `lab-istemci panel-sifirla`: sabitlenmiş yönetim paneli anahtarını siler (yönetici). Panel başka bir
 /// bilgisayara taşındıysa kullanılır; bir sonraki imzalı paketin anahtarı sabitlenir.
 pub fn reset_panel() {
+    adopt_old_dirs();
     let dir = service_dir();
     match fs::remove_file(dir.join("panel.pub")) {
         Ok(()) => {
@@ -341,7 +425,7 @@ impl State {
     fn save_store(&self) {
         let data = serde_json::to_vec(&self.store).unwrap_or_default();
         if let Err(e) = write_private(&self.dir.join("mobil.json"), &data) {
-            eprintln!("[lab-kilit-servis] Mobil anahtarlar kaydedilemedi: {e}");
+            eprintln!("[kilitx-servis] Mobil anahtarlar kaydedilemedi: {e}");
         }
     }
 
@@ -373,7 +457,7 @@ impl State {
         };
         match list.verify(pin, sid) {
             Ok(g) if g.t > self.store.cloud_t => {
-                eprintln!("[lab-kilit-servis] Buluttan geçerli anahtar listesi alındı ({} anahtar)", g.anahtarlar.len());
+                eprintln!("[kilitx-servis] Buluttan geçerli anahtar listesi alındı ({} anahtar)", g.anahtarlar.len());
                 self.store.cloud_t = g.t;
                 self.store.cloud_keys = Some(g.anahtarlar);
                 self.save_store();
@@ -405,24 +489,6 @@ impl State {
 }
 
 pub fn run() {
-    let dir = service_dir();
-    if let Err(e) = prepare_dir(&dir) {
-        eprintln!("[lab-kilit-servis] {e}");
-        std::process::exit(1);
-    }
-    let id = match load_identity(&dir) {
-        Ok(id) => id,
-        Err(e) => {
-            eprintln!("[lab-kilit-servis] {e}");
-            std::process::exit(1);
-        }
-    };
-    let store = load_store(&dir);
-    let panel_pub = load_panel_pub(&dir);
-
-    #[cfg(windows)]
-    win::after_update(&dir);
-
     // Güncellemeden sonra eski servis birkaç saniye daha portu tutabilir.
     let mut listener = None;
     for _ in 0..90 {
@@ -435,10 +501,31 @@ pub fn run() {
         }
     }
     let Some(listener) = listener else {
-        eprintln!("[lab-kilit-servis] {SERVICE_PORT} portu kullanımda (servis zaten çalışıyor olabilir).");
+        eprintln!("[kilitx-servis] {SERVICE_PORT} portu kullanımda (servis zaten çalışıyor olabilir).");
         std::process::exit(1);
     };
-    eprintln!("[lab-kilit-servis] {VERSION} çalışıyor, {} mobil anahtar", store.keys.len());
+
+    // Port alındı: eski sürümün servisi durdu, klasörü güvenle taşınabilir.
+    adopt_old_dirs();
+    let dir = service_dir();
+    if let Err(e) = prepare_dir(&dir) {
+        eprintln!("[kilitx-servis] {e}");
+        std::process::exit(1);
+    }
+    let id = match load_identity(&dir) {
+        Ok(id) => id,
+        Err(e) => {
+            eprintln!("[kilitx-servis] {e}");
+            std::process::exit(1);
+        }
+    };
+    let store = load_store(&dir);
+    let panel_pub = load_panel_pub(&dir);
+
+    #[cfg(windows)]
+    win::after_update(&dir);
+
+    eprintln!("[kilitx-servis] {VERSION} çalışıyor, {} mobil anahtar", store.keys.len());
 
     crate::servis_drive::start(dir.clone());
     crate::uyandirma::start_service();
@@ -504,7 +591,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                             if let Some(pin) = pin {
                                 match save_panel_pub(&s.dir, &pin) {
                                     Ok(()) => s.panel_pub = Some(pin),
-                                    Err(e) => eprintln!("[lab-kilit-servis] {e}"),
+                                    Err(e) => eprintln!("[kilitx-servis] {e}"),
                                 }
                             }
                             let cloud_t = s.store.cloud_t;
@@ -514,7 +601,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                             SvcResp::Ok
                         }
                         Err(e) => {
-                            eprintln!("[lab-kilit-servis] {e}");
+                            eprintln!("[kilitx-servis] {e}");
                             SvcResp::Error(e)
                         }
                     }
@@ -526,11 +613,11 @@ fn handle(state: StateRef, mut stream: TcpStream) {
             let s = lock(&state);
             match sign::check_uninstall(s.panel_pub.as_deref(), &s.id.public(), unix, totp::unix_now(), &sig).and_then(|()| uninstall()) {
                 Ok(()) => {
-                    eprintln!("[lab-kilit-servis] Yönetim panelinin isteğiyle KilitX kaldırılıyor");
+                    eprintln!("[kilitx-servis] Yönetim panelinin isteğiyle KilitX kaldırılıyor");
                     SvcResp::Ok
                 }
                 Err(e) => {
-                    eprintln!("[lab-kilit-servis] Kaldırma reddedildi: {e}");
+                    eprintln!("[kilitx-servis] Kaldırma reddedildi: {e}");
                     SvcResp::Error(e)
                 }
             }
@@ -565,7 +652,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                             if let Some(pin) = pin {
                                 match save_panel_pub(&s.dir, &pin) {
                                     Ok(()) => s.panel_pub = Some(pin),
-                                    Err(e) => eprintln!("[lab-kilit-servis] {e}"),
+                                    Err(e) => eprintln!("[kilitx-servis] {e}"),
                                 }
                             }
                             let acc = crate::servis_drive::Account { rev: sealed.rev, drive };
@@ -575,7 +662,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                             }
                         }
                         Err(e) => {
-                            eprintln!("[lab-kilit-servis] {e}");
+                            eprintln!("[kilitx-servis] {e}");
                             SvcResp::Error(e)
                         }
                     }
@@ -671,9 +758,9 @@ fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), St
         .arg(file)
         .env("DEBIAN_FRONTEND", "noninteractive")
         // Paket betikleri bu servisi kurulum sırasında yeniden başlatmasın (kurulumu bu servis yürütüyor).
-        .env("LABKILIT_SERVIS", "1")
+        .env("KILITX_SERVIS", "1")
         .output()
-        .or_else(|_| Command::new("dpkg").arg("-i").arg(file).env("LABKILIT_SERVIS", "1").output())
+        .or_else(|_| Command::new("dpkg").arg("-i").arg(file).env("KILITX_SERVIS", "1").output())
         .map_err(|e| tr!("Paket yöneticisi çalıştırılamadı: {hata}", hata = e))?;
     if !out.status.success() {
         let text = String::from_utf8_lossy(&out.stderr);
@@ -696,13 +783,13 @@ fn uninstall() -> Result<(), String> {
         "sleep 3; DEBIAN_FRONTEND=noninteractive apt-get purge -y lab-istemci || dpkg --purge lab-istemci".to_string()
     } else {
         // kur.sh ile kurulmuş: paketteki kaldir.sh'nin adımları
-        let path = Path::new("/var/tmp/lab-kilit-kaldir.sh");
+        let path = Path::new("/var/tmp/kilitx-kaldir.sh");
         fs::write(path, kilitx_common::kurulum::linux_uninstall_script()).map_err(|e| tr!("Kaldırma betiği yazılamadı: {hata}", hata = e))?;
         format!("sleep 3; sh {0}; rm -f {0}", path.display())
     };
     // systemd-run: servis durdurulunca kaldırma işlemi de sonlanmasın (servisin cgroup'u dışında çalışır).
     let ok = Command::new("systemd-run")
-        .args(["--collect", "--unit=lab-kilit-kaldir", "/bin/sh", "-c", &script])
+        .args(["--collect", "--unit=kilitx-kaldir", "/bin/sh", "-c", &script])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
@@ -743,7 +830,7 @@ pub fn install_task() {
         }
     }
     #[cfg(not(windows))]
-    println!("{}", tr!("Linux'ta servis paketle gelir: systemctl enable --now lab-kilit-servis"));
+    println!("{}", tr!("Linux'ta servis paketle gelir: systemctl enable --now kilitx-servis"));
 }
 
 pub fn uninstall_task() {
@@ -759,7 +846,10 @@ mod win {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
-    const TASK: &str = r"LabKilit\Servis";
+    const TASK: &str = r"KilitX\Servis";
+    /// 1.20 ve öncesinin görevi ve programı
+    const OLD_TASK: &str = r"LabKilit\Servis";
+    const OLD_EXE: &str = "lab-kilit-servis.exe";
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
     const MARKER: &str = "guncelleme.json";
@@ -813,14 +903,22 @@ mod win {
         }
     }
 
+    /// Eski adlı görevi ve servisi kaldırır: iki servis aynı portu ve anahtarları kullanmaya çalışmasın.
+    fn remove_old_task() {
+        // "/End" kullanılmaz: uzaktan güncellemede bu kurulumu eski görev başlatmış olabilir, onunla birlikte sonlanırdı.
+        let _ = schtasks(&["/Delete", "/TN", OLD_TASK, "/F"]);
+        crate::platform::hidden_status("taskkill", &["/f", "/im", OLD_EXE]);
+    }
+
     pub fn install_task() -> Result<(), String> {
+        remove_old_task();
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         // schtasks /XML, UTF-16 (BOM'lu) dosya ister.
         let mut bytes = vec![0xff, 0xfe];
         for u in task_xml(&exe).encode_utf16() {
             bytes.extend_from_slice(&u.to_le_bytes());
         }
-        let path = std::env::temp_dir().join("lab-kilit-servis.xml");
+        let path = std::env::temp_dir().join("kilitx-servis.xml");
         fs::write(&path, bytes).map_err(|e| e.to_string())?;
         let res = schtasks(&["/Create", "/TN", TASK, "/XML", &path.to_string_lossy(), "/F"]);
         let _ = fs::remove_file(&path);
@@ -831,6 +929,9 @@ mod win {
     pub fn uninstall_task() {
         let _ = schtasks(&["/End", "/TN", TASK]);
         let _ = schtasks(&["/Delete", "/TN", TASK, "/F"]);
+        remove_old_task();
+        let _ = fs::remove_dir_all(service_dir());
+        // Taşınamamış eski klasör kaldıysa o da silinir.
         let _ = fs::remove_dir_all(service_dir());
     }
 
@@ -880,7 +981,7 @@ mod win {
                 "@echo off\r\nping -n 4 127.0.0.1 >nul\r\nset \"HEDEF={}\"\r\n{script}",
                 dir.display()
             );
-            let bat = std::env::temp_dir().join("lab-kilit-kaldir.bat");
+            let bat = std::env::temp_dir().join("kilitx-kaldir.bat");
             fs::write(&bat, body).map_err(|e| tr!("Kaldırma betiği yazılamadı: {hata}", hata = e))?;
             (PathBuf::from("cmd.exe"), vec!["/c".into(), bat.to_string_lossy().to_string()])
         };
@@ -908,8 +1009,8 @@ mod win {
             // Kurulum programının bitmesi için kısa bir bekleme.
             thread::sleep(Duration::from_secs(5));
             match launch_in_console_session(&exe) {
-                Ok(()) => eprintln!("[lab-kilit-servis] İstemci yeniden başlatıldı"),
-                Err(e) => eprintln!("[lab-kilit-servis] İstemci başlatılamadı: {e}"),
+                Ok(()) => eprintln!("[kilitx-servis] İstemci yeniden başlatıldı"),
+                Err(e) => eprintln!("[kilitx-servis] İstemci başlatılamadı: {e}"),
             }
         });
     }
@@ -981,8 +1082,8 @@ mod win {
     mod tests {
         #[test]
         fn xml_has_escaped_path() {
-            let x = super::task_xml(std::path::Path::new(r"C:\A&B\lab-kilit-servis.exe"));
-            assert!(x.contains(r#"<Command>"C:\A&amp;B\lab-kilit-servis.exe"</Command>"#));
+            let x = super::task_xml(std::path::Path::new(r"C:\A&B\kilitx-servis.exe"));
+            assert!(x.contains(r#"<Command>"C:\A&amp;B\kilitx-servis.exe"</Command>"#));
             assert!(x.contains("<UserId>S-1-5-18</UserId>"));
         }
     }
@@ -1026,7 +1127,7 @@ mod tests {
 
     #[test]
     fn rejects_unsigned_download() {
-        let dir = std::env::temp_dir().join(format!("labkilit-servis-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("kilitx-servis-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("lab-istemci_9.9.9-1_amd64.deb");
         fs::write(&file, b"paket").unwrap();
@@ -1076,7 +1177,7 @@ mod tests {
 
         // Panelde silinen anahtar: imzalı listeyle kodu da komutu da reddedilir.
         use kilitx_common::bulut::{GecerliAnahtarlar, ImzaliListe};
-        let dir = std::env::temp_dir().join(format!("labkilit-servis-bulut-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("kilitx-servis-bulut-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         s.dir = dir.clone();
         let panel = Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap();

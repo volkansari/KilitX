@@ -4,10 +4,10 @@
 # Bu dosya kendi içinde lab-yonetim ve lab-istemci .deb paketlerini taşır.
 #
 # Kullanım:
-#   sudo sh LabKilit-Setup-@VERSION@@SUFFIX@-@ARCH@.run                 (soru sorarak kurar)
-#   sudo sh LabKilit-Setup-@VERSION@@SUFFIX@-@ARCH@.run --ogrenci --sunucu 192.168.1.10 --grup 10-A --sessiz
-#   sudo sh LabKilit-Setup-@VERSION@@SUFFIX@-@ARCH@.run --ogretmen --sessiz
-#   sudo sh LabKilit-Setup-@VERSION@@SUFFIX@-@ARCH@.run --kaldir
+#   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run                 (soru sorarak kurar)
+#   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run --ogrenci --sunucu 192.168.1.10 --grup 10-A --sessiz
+#   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run --ogretmen --sessiz
+#   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run --kaldir
 #
 # Seçenekler:
 #   --ogretmen         yönetim panelini kurar (lab-yonetim)
@@ -89,7 +89,7 @@ done
 # Paketleri bu dosyanın sonundaki arşivden çıkarır.
 extract_payload() {
   dest="$1"
-  line=$(awk '/^__LABKILIT_PAYLOAD__$/ { print NR + 1; exit }' "$0")
+  line=$(awk '/^__KILITX_PAYLOAD__$/ { print NR + 1; exit }' "$0")
   [ -n "$line" ] || die "Kurulum dosyası bozuk (paket arşivi bulunamadı)."
   tail -n +"$line" "$0" | tar -xzf - -C "$dest" || die "Paketler çıkarılamadı. Dosya eksik indirilmiş olabilir."
 }
@@ -193,8 +193,8 @@ do_uninstall() {
       apt-get purge -y "$p" 2>/dev/null || dpkg -P "$p"
     fi
   done
-  rm -f /etc/lab-kilit/kurulum.json
-  rmdir /etc/lab-kilit 2>/dev/null || true
+  rm -f /etc/kilitx/kurulum.json /etc/lab-kilit/kurulum.json
+  rmdir /etc/kilitx /etc/lab-kilit 2>/dev/null || true
   autologin_off
   if ufw_active; then
     ufw delete allow "$CLIENT_FILE_PORT/tcp" >/dev/null 2>&1 || true
@@ -209,7 +209,7 @@ do_uninstall() {
 # X11 sihirbazı
 # ---------------------------------------------------------------------------
 
-SDDM_CONF=/etc/sddm.conf.d/10-labkilit-x11.conf
+SDDM_CONF=/etc/sddm.conf.d/10-kilitx-x11.conf
 
 # Varsayılan giriş yöneticisi: gdm3, sddm, lightdm, ...
 detect_dm() {
@@ -258,7 +258,7 @@ default_is_wayland() {
 }
 
 backup_once() {
-  [ -f "$1" ] && [ ! -f "$1.labkilit-yedek" ] && cp -p "$1" "$1.labkilit-yedek"
+  [ -f "$1" ] && [ ! -f "$1.kilitx-yedek" ] && cp -p "$1" "$1.kilitx-yedek"
   return 0
 }
 
@@ -325,8 +325,8 @@ enable_x11() {
 
 disable_x11() {
   for f in /etc/gdm3/daemon.conf /etc/gdm3/custom.conf /etc/gdm/custom.conf /var/lib/sddm/state.conf; do
-    if [ -f "$f.labkilit-yedek" ]; then
-      mv -f "$f.labkilit-yedek" "$f"
+    if [ -f "$f.kilitx-yedek" ]; then
+      mv -f "$f.kilitx-yedek" "$f"
       say "Geri yüklendi: $f"
     fi
   done
@@ -369,11 +369,11 @@ kilit ekranı daha kolay atlatılabilir.
 # (ekranı KilitX korur). Kaldırınca ya da --otomatik-giris-kaldir ile eski hâline döner.
 # ---------------------------------------------------------------------------
 
-AUTOLOGIN_LIGHTDM=/etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
-AUTOLOGIN_SDDM=/etc/sddm.conf.d/90-labkilit-otomatik-giris.conf
-AUTOLOGIN_MARK="# labkilit-otomatik-giris"
+AUTOLOGIN_LIGHTDM=/etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+AUTOLOGIN_SDDM=/etc/sddm.conf.d/90-kilitx-otomatik-giris.conf
+AUTOLOGIN_MARK="# kilitx-otomatik-giris"
 # KilitX'in devre dışı bıraktığı eski otomatik giriş satırlarının öneki (geri alınırken silinir)
-AUTOLOGIN_OFF="#labkilit# "
+AUTOLOGIN_OFF="#kilitx# "
 
 # Kurulumu başlatan kullanıcı (sudo / pkexec), yoksa açık oturumun sahibi. Root ve sistem hesapları hariç.
 detect_login_user() {
@@ -489,6 +489,28 @@ autologin_wizard() {
   autologin_on "$AUTOLOGIN_USER"
 }
 
+# 1.20 ve öncesinin eski adla (labkilit) yazdığı giriş yöneticisi ayarlarını ve yedeklerini yeni adlarına taşır;
+# sonraki adımlar (geri alma, kaldırma) yalnızca yeni adları bilir.
+rename_old_files() {
+  for pair in "/etc/sddm.conf.d/10-labkilit-x11.conf $SDDM_CONF" \
+    "/etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf $AUTOLOGIN_LIGHTDM" \
+    "/etc/sddm.conf.d/90-labkilit-otomatik-giris.conf $AUTOLOGIN_SDDM"; do
+    old="${pair%% *}"; new="${pair#* }"
+    [ -f "$old" ] || continue
+    if [ -f "$new" ]; then rm -f "$old"; else mv "$old" "$new"; fi
+  done
+  for f in /etc/gdm3/daemon.conf /etc/gdm3/custom.conf /etc/gdm/custom.conf /var/lib/sddm/state.conf; do
+    if [ -f "$f.labkilit-yedek" ] && [ ! -f "$f.kilitx-yedek" ]; then mv "$f.labkilit-yedek" "$f.kilitx-yedek"; fi
+  done
+  for f in /etc/lightdm/lightdm.conf /etc/sddm.conf /etc/gdm3/daemon.conf /etc/gdm3/custom.conf /etc/gdm/custom.conf; do
+    if [ -f "$f" ] && grep -q labkilit "$f"; then
+      sed -i -e "s/^# labkilit-otomatik-giris\$/$AUTOLOGIN_MARK/" -e "s/^#labkilit# /$AUTOLOGIN_OFF/" "$f"
+    fi
+  done
+  return 0
+}
+rename_old_files
+
 if [ -n "$KEYS" ] && [ ! -f "$KEYS" ]; then die "Anahtar dosyası bulunamadı: $KEYS"; fi
 
 [ "$UNINSTALL" -eq 1 ] && do_uninstall
@@ -509,7 +531,7 @@ command -v dpkg >/dev/null 2>&1 || die "Bu kurulum Debian tabanlı sistemler (De
 # Paketler bu mimari için derlendi: amd64 (64 bit) veya i386 (32 bit).
 PKG_ARCH="@ARCH@"
 SYS_ARCH=$(dpkg --print-architecture)
-[ "$SYS_ARCH" = "$PKG_ARCH" ] || die "Bu kurulum $PKG_ARCH bilgisayarlar içindir, bu bilgisayar $SYS_ARCH. Doğru dosyayı indirin: LabKilit-Setup-@VERSION@@SUFFIX@-$SYS_ARCH.run"
+[ "$SYS_ARCH" = "$PKG_ARCH" ] || die "Bu kurulum $PKG_ARCH bilgisayarlar içindir, bu bilgisayar $SYS_ARCH. Doğru dosyayı indirin: KilitX-Setup-@VERSION@@SUFFIX@-$SYS_ARCH.run"
 # Paketlerin derlendiği sistemin en düşük glibc sürümü. Ubuntu 24.04'te derlenen genel amd64
 # paketleri glibc 2.39 ister; Pardus 23 / Debian 12'de 2.36 vardır. Bu sistemlere ayrı
 # "pardus23" kurulumu (Debian 12 üzerinde derlenir) yayımlanır.
@@ -518,7 +540,7 @@ case "$MIN_GLIBC" in @*) MIN_GLIBC="" ;; esac
 SYS_GLIBC=$(dpkg-query -W -f='${Version}' libc6 2>/dev/null || true)
 if [ -n "$MIN_GLIBC" ] && [ -n "$SYS_GLIBC" ] && dpkg --compare-versions "$SYS_GLIBC" lt "$MIN_GLIBC"; then
   die "Bu kurulum glibc $MIN_GLIBC veya üstünü ister, bu bilgisayarda ${SYS_GLIBC%%-*} var.
-Pardus 23 (23.x) ve Debian 12 için şu dosyayı indirin: LabKilit-Setup-@VERSION@-pardus23-$SYS_ARCH.run"
+Pardus 23 (23.x) ve Debian 12 için şu dosyayı indirin: KilitX-Setup-@VERSION@-pardus23-$SYS_ARCH.run"
 fi
 
 [ -n "$ROLE" ] || { [ "$SILENT" -eq 1 ] && die "--sessiz ile --ogretmen, --ogrenci veya --tam verilmelidir."; ask_role; }
@@ -544,15 +566,17 @@ install_debs $PKGS
 
 if [ "$ROLE" != "ogretmen" ]; then
   # Makine geneli istemci ayarları (yalnızca root yazabilir; istemci bunları okur).
-  mkdir -p /etc/lab-kilit
-  cat > /etc/lab-kilit/kurulum.json <<EOF
+  mkdir -p /etc/kilitx
+  cat > /etc/kilitx/kurulum.json <<EOF
 {
   "server": "$(json_escape "$SERVER")",
   "group": "$(json_escape "$GROUP")"
 }
 EOF
-  chmod 644 /etc/lab-kilit/kurulum.json
-  # Panel anahtarı ve kilit açma anahtarları servisin korumalı klasörüne (/var/lib/lab-kilit).
+  chmod 644 /etc/kilitx/kurulum.json
+  rm -f /etc/lab-kilit/kurulum.json
+  rmdir /etc/lab-kilit 2>/dev/null || true
+  # Panel anahtarı ve kilit açma anahtarları servisin korumalı klasörüne (/var/lib/kilitx).
   if [ -n "$KEYS" ]; then
     /usr/bin/lab-istemci anahtar-yukle "$KEYS" || say "UYARI: anahtarlar aktarılamadı ($KEYS)."
   fi
@@ -589,4 +613,4 @@ if [ "$ROLE" != "ogretmen" ]; then
   fi
 fi
 exit 0
-__LABKILIT_PAYLOAD__
+__KILITX_PAYLOAD__

@@ -33,12 +33,31 @@ use crate::wol::NetIface;
 pub const PROJECT_ID: &str = "labkilit-bulut";
 pub const DATABASE_URL: &str = "https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app";
 
+/// Panelde yazılan Realtime Database adresini yalnızca sunucu adına indirger (QR kodda ve pakette böyle gider).
+/// Boş ya da varsayılan adres: `Some("")`. Firebase adresi değilse `None`: başka bir sunucuya veri gönderilmez.
+/// Aynı denetim telefonda da vardır (`mobil/lib/totp.dart`).
+pub fn clean_db_host(input: &str) -> Option<String> {
+    let s = input.trim().to_ascii_lowercase();
+    let s = s.strip_prefix("https://").unwrap_or(&s);
+    let host = s.split(['/', '?', '#']).next().unwrap_or("");
+    if host.is_empty() {
+        return s.is_empty().then(String::new);
+    }
+    if DATABASE_URL.strip_prefix("https://") == Some(host) {
+        return Some(String::new());
+    }
+    let name = host.strip_suffix(".firebaseio.com").or_else(|| host.strip_suffix(".firebasedatabase.app"))?;
+    let ok = host.len() <= 120
+        && name.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
+    ok.then(|| host.to_string())
+}
+
 /// Telefondan gönderilebilecek en büyük resim / video ve parça boyutu (şifrelemeden önce).
 pub const MAX_UPLOAD: u64 = 25 * 1024 * 1024;
 pub const PART_SIZE: u64 = 512 * 1024;
 /// Anlık komutun telefonda oluşturulmasından sonra uygulandığı süre (saat farkı dahil).
 pub const COMMAND_WINDOW_SECS: i64 = 3 * 60;
-/// İşlem günlüğünün saklandığı süre.
+/// İşlem günlüğünün saklandığı süre (panelden değiştirilebilir).
 pub const LOG_KEEP_DAYS: i64 = 30;
 /// Bilgisayar durumunun "çevrimiçi" sayıldığı süre (bilgisayarlar 5 dakikada bir yeniler).
 pub const ONLINE_SECS: i64 = 7 * 60;
@@ -519,7 +538,9 @@ mod rtdb {
     }
 
     impl Rtdb {
-        pub fn new(sid: &str) -> Rtdb {
+        /// `host`: okulun kendi veritabanı ([`super::clean_db_host`]); boşsa varsayılan.
+        pub fn new(sid: &str, host: &str) -> Rtdb {
+            let root = if host.is_empty() { DATABASE_URL.to_string() } else { format!("https://{host}") };
             Rtdb {
                 agent: ureq::AgentBuilder::new()
                     .tls_config(crate::gdrive::tls_config())
@@ -528,7 +549,7 @@ mod rtdb {
                     .timeout_read(Duration::from_secs(90))
                     .timeout_write(Duration::from_secs(60))
                     .build(),
-                base: format!("{DATABASE_URL}/okullar/{sid}"),
+                base: format!("{root}/okullar/{sid}"),
             }
         }
 
@@ -572,6 +593,7 @@ mod rtdb {
         }
 
         /// Canlı akış (SSE): her `put` / `patch` olayında `on_event(olay, yol, veri)` çağrılır.
+        /// Firebase'in ~30 saniyelik "keep-alive" olayı da iletilir: ayar değiştiyse akış bırakılabilsin.
         /// Bağlantı kopunca ya da `on_event` `false` döndürünce biter.
         pub fn stream(&self, path: &str, mut on_event: impl FnMut(&str, &str, Value) -> bool) -> Result<(), String> {
             let resp = self.agent.get(&self.url(path)).set("Accept", "text/event-stream").call().map_err(err)?;
@@ -589,6 +611,7 @@ mod rtdb {
                                 return Ok(());
                             }
                         }
+                        "keep-alive" if !on_event("keep-alive", "", Value::Null) => return Ok(()),
                         "cancel" => return Err(crate::tr!("Firebase erişimi reddetti").into()),
                         "auth_revoked" => return Err(crate::tr!("Firebase oturumu geçersiz").into()),
                         _ => {}
@@ -616,6 +639,19 @@ mod tests {
         assert_eq!(open(&key, &nonce, &a, &c).unwrap(), b"{\"t\":1}");
         // Başka AAD ile açılmaz.
         assert!(open(&key, &nonce, &aad("komut", "OKUL1234567890abcdefgh", "8"), &c).is_err());
+    }
+
+    #[test]
+    fn database_address() {
+        let ok = |s: &str| clean_db_host(s);
+        assert_eq!(ok("").as_deref(), Some(""));
+        assert_eq!(ok(DATABASE_URL).as_deref(), Some(""));
+        let h = "okulum-default-rtdb.europe-west1.firebasedatabase.app";
+        assert_eq!(ok(&format!(" https://{h}/ ")).as_deref(), Some(h));
+        assert_eq!(ok("okulum.firebaseio.com").as_deref(), Some("okulum.firebaseio.com"));
+        for bad in ["http://okulum.firebaseio.com", "https://kotu.com", "https://kotu.com/x.firebaseio.com", "https://a@b.firebaseio.com", ".firebaseio.com", "https://kotu.com:1#.firebaseio.com"] {
+            assert_eq!(ok(bad), None, "{bad}");
+        }
     }
 
     #[test]
@@ -764,7 +800,7 @@ mod tests {
     #[ignore]
     fn canli_veritabani() {
         let sid = new_school_id();
-        let db = Rtdb::new(&sid);
+        let db = Rtdb::new(&sid, "");
         let key = random_key();
         let id = "1765180000000deneme";
         let rec = Kayit::seal("1", &key, &aad("komut", &sid, id), &Istek { t: 1, komut: Komut::Zil { grup: None } });
@@ -774,7 +810,7 @@ mod tests {
         let sid2 = sid.clone();
         std::thread::spawn(move || {
             let mut tree = serde_json::Value::Null;
-            let _ = Rtdb::new(&sid2).stream("olay", |e, p, d| {
+            let _ = Rtdb::new(&sid2, "").stream("olay", |e, p, d| {
                 apply_event(&mut tree, e, p, d);
                 let _ = tx.send(tree.clone());
                 true
@@ -794,7 +830,7 @@ mod tests {
         assert_eq!(db.keys("olay/komutlar").unwrap(), vec![id.to_string()]);
         // Kurallar fazladan alanı reddeder; okul düğümünün tamamı okunamaz.
         assert!(db.put("olay/komutlar/x", &serde_json::json!({"k": "1", "n": rec.n, "v": "a", "z": 1})).is_err());
-        assert!(Rtdb::new(&sid).get::<serde_json::Value>("").is_err());
+        assert!(Rtdb::new(&sid, "").get::<serde_json::Value>("").is_err());
         db.delete(&format!("olay/komutlar/{id}")).unwrap();
         assert_eq!(db.get::<Kayit>(&format!("olay/komutlar/{id}")).unwrap(), None);
         // Medya parçaları yükleme yükleme silinir (panelin temizliği).

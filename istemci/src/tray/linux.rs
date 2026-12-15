@@ -19,7 +19,7 @@ use super::{action, menu_items, Action, Tray};
 const ITEM_PATH: &str = "/StatusNotifierItem";
 const MENU_PATH: &str = "/MenuBar";
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
-const ICON_NAME: &str = "lab-kilit";
+const ICON_NAME: &str = "kilitx";
 /// Durum metni ve bildirim alanının varlığı bu aralıkla yenilenir.
 const REFRESH: Duration = Duration::from_secs(5);
 
@@ -230,7 +230,7 @@ fn pixmaps() -> Vec<Pixmap> {
 /// Simge ve menü nesnelerini bağlantıya ekler.
 fn export<'a>(builder: connection::Builder<'a>, tray: &Arc<Tray>) -> zbus::Result<connection::Builder<'a>> {
     // Tema simgesi yalnızca paketle kurulduysa: KDE, bulunamayan adın yerine pikselleri kullanmaz.
-    let installed = Path::new("/usr/share/icons/hicolor/48x48/apps/lab-kilit.png").exists();
+    let installed = Path::new("/usr/share/icons/hicolor/48x48/apps/kilitx.png").exists();
     let item = Item { tray: tray.clone(), icon_name: if installed { ICON_NAME } else { "" }, pixmaps: pixmaps() };
     let can_lock = AtomicBool::new((tray.can_lock)());
     let menu = Menu { tray: tray.clone(), can_lock, revision: AtomicU32::new(1) };

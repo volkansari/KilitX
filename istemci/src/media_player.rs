@@ -370,7 +370,7 @@ mod tests {
     use super::*;
 
     fn temp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("labkilit-oynatici-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("kilitx-oynatici-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -430,7 +430,7 @@ mod tests {
         let ok = Command::new(ffmpeg_path()).arg("-version").stdout(Stdio::null()).stderr(Stdio::null()).status();
         if !ok.is_ok_and(|s| s.success()) {
             // CI ffmpeg kurar ve bunu ayarlar: test sessizce atlanmasın.
-            assert!(std::env::var_os("LABKILIT_REQUIRE_FFMPEG").is_none(), "ffmpeg bulunamadı");
+            assert!(std::env::var_os("KILITX_REQUIRE_FFMPEG").is_none(), "ffmpeg bulunamadı");
             eprintln!("ffmpeg yok, video testi atlandı");
             return;
         }

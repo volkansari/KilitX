@@ -147,6 +147,10 @@ impl App {
                         "kontrol" => app.control.open = true,
                         "transfer" => app.transfer.open = true,
                         "medya" => app.media.open_win(),
+                        "bulut" => {
+                            app.settings.open_win(&app.sh);
+                            app.settings.preview_cloud();
+                        }
                         "masaustu" => {
                             app.desktop.open = true;
                             app.desktop.client_id = Some("ornek-0".into());

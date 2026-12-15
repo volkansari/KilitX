@@ -113,7 +113,7 @@ pub fn start(tray: Tray) {
         return;
     }
     std::thread::spawn(|| unsafe {
-        let class = wide("LabKilitTray");
+        let class = wide("KilitXTray");
         let hinst = GetModuleHandleW(std::ptr::null());
         let mut wc: WNDCLASSW = std::mem::zeroed();
         wc.lpfnWndProc = Some(wndproc);

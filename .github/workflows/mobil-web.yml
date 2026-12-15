@@ -56,13 +56,13 @@ jobs:
           test -f build/web/manifest.json
           ls build/web/canvaskit/*.wasm
           mkdir -p ../dist
-          (cd build/web && zip -qr "../../../dist/LabKilitMobil-web-$VERSION.zip" .)
+          (cd build/web && zip -qr "../../../dist/KilitXMobil-web-$VERSION.zip" .)
           cd ../dist && sha256sum *.zip > WEB-SHA256SUMS.txt
 
       - name: Upload web artifact
         uses: actions/upload-artifact@v7
         with:
-          name: lab-kilit-mobil-web
+          name: kilitx-mobil-web
           path: dist/*
 
       - name: Deploy to Firebase Hosting

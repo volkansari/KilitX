@@ -32,11 +32,13 @@ class AnahtarGecersiz extends BulutHatasi {
 
 /// Bir okulun düğümüne REST erişimi (`okullar/{sid}`).
 class Rtdb {
-  Rtdb(this.sid);
+  /// `vt`: okulun kendi veritabanı (sunucu adı, QR koddaki `d`); boşsa varsayılan.
+  Rtdb(this.sid, {this.vt = ''});
   final String sid;
+  final String vt;
   final _client = http.Client();
 
-  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('$databaseUrl/okullar/$sid/$path.json').replace(queryParameters: q);
+  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('${vt.isEmpty ? databaseUrl : 'https://$vt'}/okullar/$sid/$path.json').replace(queryParameters: q);
 
   Never _fail(http.Response r) {
     String msg = r.body;
@@ -108,8 +110,8 @@ class Okul {
   String get sid => db.sid;
 
   /// Anahtarın ortak anahtar kaydını okur (`anahtarlar/{no}`).
-  static Future<Okul> connect({required String sid, required int no, required String secret}) async {
-    final db = Rtdb(sid);
+  static Future<Okul> connect({required String sid, required int no, required String secret, String vt = ''}) async {
+    final db = Rtdb(sid, vt: vt);
     final own = keyFromSecret(secret);
     final j = await _keyRecord(db, '$no', own);
     final a = j['a'] as String?;

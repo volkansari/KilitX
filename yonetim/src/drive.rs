@@ -432,7 +432,7 @@ impl DriveApi {
                 .set("Content-Type", "application/octet-stream")
                 .send_bytes(data),
             None => {
-                let boundary = format!("labkilit-{}", kilitx_common::crypto::sha256_hex(&kilitx_common::bulut::random_key()));
+                let boundary = format!("kilitx-{}", kilitx_common::crypto::sha256_hex(&kilitx_common::bulut::random_key()));
                 let meta = json!({ "name": name, "parents": [folder_id] }).to_string();
                 let mut body = format!(
                     "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"

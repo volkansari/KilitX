@@ -1,13 +1,33 @@
 #!/bin/sh
 set -e
+if [ "$1" = "configure" ]; then
+    # 1.20 ve öncesinin eski adlı (lab-kilit) ayar dosyaları. Servisin anahtar klasörünü (/var/lib/lab-kilit)
+    # yeni servis açılışta kendisi taşır: burada eski servis hâlâ kullanıyor olabilir.
+    if [ -f /etc/lab-kilit/kurulum.json ]; then
+        mkdir -p /etc/kilitx
+        if [ -f /etc/kilitx/kurulum.json ]; then
+            rm -f /etc/lab-kilit/kurulum.json
+        else
+            mv /etc/lab-kilit/kurulum.json /etc/kilitx/kurulum.json
+        fi
+        rmdir /etc/lab-kilit 2>/dev/null || true
+    fi
+    rm -f /etc/xdg/autostart/lab-kilit.desktop /etc/systemd/system/lab-kilit-servis.service \
+        /etc/systemd/system/multi-user.target.wants/lab-kilit-servis.service
+fi
 if [ "$1" = "configure" ] && command -v systemctl >/dev/null 2>&1; then
-    systemctl enable lab-kilit-servis.service >/dev/null 2>&1 || true
+    systemctl enable kilitx-servis.service >/dev/null 2>&1 || true
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload >/dev/null 2>&1 || true
-        # Uzaktan güncellemeyi servisin kendisi yürütüyorsa burada yeniden başlatılmaz:
-        # servis kurulum bitince kendisi çıkar ve systemd yeni sürümle açar.
-        if [ -z "$LABKILIT_SERVIS" ]; then
-            systemctl restart lab-kilit-servis.service >/dev/null 2>&1 || true
+        # LABKILIT_SERVIS: güncellemeyi 1.20 ve öncesinin servisi yürütüyor.
+        if [ -z "$KILITX_SERVIS$LABKILIT_SERVIS" ]; then
+            systemctl stop lab-kilit-servis.service >/dev/null 2>&1 || true
+            systemctl restart kilitx-servis.service >/dev/null 2>&1 || true
+        else
+            # Uzaktan güncellemeyi servisin kendisi yürütüyorsa burada durdurulmaz: kurulum bitince kendisi
+            # çıkar ve systemd yeni sürümle açar. Eski adlı servisin birimi artık olmadığından onu systemd
+            # açmaz; yeni servis şimdi başlatılır ve eskisi portu bırakana kadar bekler.
+            systemctl start kilitx-servis.service >/dev/null 2>&1 || true
         fi
     fi
 fi

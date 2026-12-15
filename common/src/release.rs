@@ -1,7 +1,7 @@
 //! Sürüm numaraları, platform adları ve GitHub sürümlerindeki dosya adları.
 
 /// Debian derlemesinin türü: Pardus 23 / Debian 12 yapısında derleme sırasında "pardus23" verilir.
-pub const VARIANT: Option<&str> = option_env!("LABKILIT_VARIANT");
+pub const VARIANT: Option<&str> = option_env!("KILITX_VARIANT");
 
 /// Yönetim panelinin istemcilere gönderdiği güncelleme dosyalarının klasör adı (`transfer::fetch_file`).
 pub const UPDATE_FETCH_FOLDER: &str = "__guncelleme__";
@@ -66,14 +66,20 @@ impl ClientFiles {
 /// `platform` için `version` sürümünün istemci dosyaları.
 pub fn client_files(version: &str, platform: &str) -> Option<ClientFiles> {
     let (file, sums) = match platform {
-        "windows-x86_64" => (format!("LabKilit-Setup-{version}-x64.exe"), "WINDOWS-SHA256SUMS.txt"),
-        "windows-x86" => (format!("LabKilit-Setup-{version}-x86.exe"), "WINDOWS-X86-SHA256SUMS.txt"),
+        "windows-x86_64" => (format!("KilitX-Setup-{version}-x64.exe"), "WINDOWS-SHA256SUMS.txt"),
+        "windows-x86" => (format!("KilitX-Setup-{version}-x86.exe"), "WINDOWS-X86-SHA256SUMS.txt"),
         "linux-x86_64" => (format!("lab-istemci_{version}-1_amd64.deb"), "LINUX-SHA256SUMS.txt"),
         "linux-x86" => (format!("lab-istemci_{version}-1_i386.deb"), "LINUX-I386-SHA256SUMS.txt"),
         "linux-x86_64-pardus23" => (format!("lab-istemci_{version}-1pardus23_amd64.deb"), "LINUX-PARDUS23-SHA256SUMS.txt"),
         _ => return None,
     };
     Some(ClientFiles { file, sums: sums.into() })
+}
+
+/// Windows kurulumunun 1.20 ve öncesindeki adı (`LabKilit-Setup-…`) -> şimdiki adı. Eski istemciler güncellemeyi
+/// bu adla ister; sürüm iki adla da yayımlanır ve ikisi de imzalı listededir (içerik aynıdır).
+pub fn current_setup_name(name: &str) -> Option<String> {
+    name.strip_prefix("LabKilit-Setup-").map(|rest| format!("KilitX-Setup-{rest}"))
 }
 
 /// Kurulum paketinin hazırlanabildiği platformlar (öğrenci bilgisayarı).
@@ -83,11 +89,11 @@ pub const PACKAGE_PLATFORMS: [&str; 5] = ["windows-x86_64", "windows-x86", "linu
 /// SHA-256 listesinde bulunur. Panel başka işletim sistemi için kurulum paketi hazırlarken indirir.
 pub fn setup_files(version: &str, platform: &str) -> Option<ClientFiles> {
     let (file, sums) = match platform {
-        "windows-x86_64" => (format!("LabKilit-Setup-{version}-x64.exe"), "WINDOWS-SHA256SUMS.txt"),
-        "windows-x86" => (format!("LabKilit-Setup-{version}-x86.exe"), "WINDOWS-X86-SHA256SUMS.txt"),
-        "linux-x86_64" => (format!("LabKilit-Setup-{version}-amd64.run"), "LINUX-SHA256SUMS.txt"),
-        "linux-x86" => (format!("LabKilit-Setup-{version}-i386.run"), "LINUX-I386-SHA256SUMS.txt"),
-        "linux-x86_64-pardus23" => (format!("LabKilit-Setup-{version}-pardus23-amd64.run"), "LINUX-PARDUS23-SHA256SUMS.txt"),
+        "windows-x86_64" => (format!("KilitX-Setup-{version}-x64.exe"), "WINDOWS-SHA256SUMS.txt"),
+        "windows-x86" => (format!("KilitX-Setup-{version}-x86.exe"), "WINDOWS-X86-SHA256SUMS.txt"),
+        "linux-x86_64" => (format!("KilitX-Setup-{version}-amd64.run"), "LINUX-SHA256SUMS.txt"),
+        "linux-x86" => (format!("KilitX-Setup-{version}-i386.run"), "LINUX-I386-SHA256SUMS.txt"),
+        "linux-x86_64-pardus23" => (format!("KilitX-Setup-{version}-pardus23-amd64.run"), "LINUX-PARDUS23-SHA256SUMS.txt"),
         _ => return None,
     };
     Some(ClientFiles { file, sums: sums.into() })
@@ -140,7 +146,9 @@ mod tests {
         let f = client_files("1.6.0", "linux-x86_64-pardus23").unwrap();
         assert_eq!(f.file, "lab-istemci_1.6.0-1pardus23_amd64.deb");
         assert_eq!(f.sig(), "LINUX-PARDUS23-SHA256SUMS.txt.sig");
-        assert_eq!(client_files("1.6.0", "windows-x86").unwrap().file, "LabKilit-Setup-1.6.0-x86.exe");
+        assert_eq!(client_files("1.6.0", "windows-x86").unwrap().file, "KilitX-Setup-1.6.0-x86.exe");
+        assert_eq!(current_setup_name("LabKilit-Setup-1.21.0-x86.exe").as_deref(), Some("KilitX-Setup-1.21.0-x86.exe"));
+        assert_eq!(current_setup_name("lab-istemci_1.21.0-1_i386.deb"), None);
         assert_eq!(client_files("1.6.0", "linux-x86").unwrap().file, "lab-istemci_1.6.0-1_i386.deb");
         assert!(client_files("1.6.0", "macos-aarch64").is_none());
         assert!(client_files("1.6.0", &platform()).is_some() || !cfg!(any(windows, target_os = "linux")));

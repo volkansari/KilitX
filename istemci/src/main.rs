@@ -45,7 +45,7 @@ Kullanım:
   lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
   lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
   lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;
-                                      şifre LABKILIT_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)
+                                      şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)
   lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır");
 
 fn main() {
