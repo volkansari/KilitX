@@ -70,7 +70,7 @@ fn sync_into(dir: &Path, server: &str, port: u16, secret: &str, items: &[MediaIt
 mod tests {
     use super::*;
     use kilitx_common::models::MediaKind;
-    use kilitx_common::transfer::{serve_files_with_fetch, FetchFn, SecretFn};
+    use kilitx_common::transfer::{serve_fetch, FetchFn, SecretFn};
     use std::sync::Arc;
 
     #[test]
@@ -94,7 +94,7 @@ mod tests {
         let fetch: FetchFn = Arc::new(move |folder: &str, name: &str| {
             (folder == MEDIA_FETCH_FOLDER).then(|| src2.join(name)).filter(|p| p.is_file())
         });
-        serve_files_with_fetch(port, secret, inbox, Arc::new(|_: PathBuf, _: String| {}), Some(fetch)).unwrap();
+        serve_fetch(port, secret, fetch).unwrap();
 
         let item = MediaItem {
             id: 3,

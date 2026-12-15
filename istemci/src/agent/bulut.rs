@@ -8,7 +8,7 @@
 //! - Yöneticinin kalıcı değişiklikleri (duyuru, medya, ayarlar…) paketin üzerine işlenir; panel
 //!   açılıp bunları kendi verisine aldığında (`bulut.son`) yeni paketle zaten gelirler.
 //! - Telefondan gönderilen dosyalar (öğretmen de gönderebilir) bu bilgisayarın sınıfını
-//!   hedefliyorsa buluttan indirilip sınıfın Drive klasörüne (`~/LabKilit/Drive/<sınıf>`) konur. Panel
+//!   hedefliyorsa buluttan indirilip sınıfın Drive klasörüne (`~/KilitX/Drive/<sınıf>`) konur. Panel
 //!   açılınca dosyayı Google Drive'a da koyar; eşitleme aynı yere aynı dosyayı yazar.
 //! - Durum (`bilgisayarlar/{kimlik}`) değişince ve 5 dakikada bir okulun ortak anahtarıyla yazılır.
 

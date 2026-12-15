@@ -4,7 +4,7 @@
 //! imzalı gönderir; yetki yalnızca servisin okuyabildiği klasörde (`drive-hesap.json`) saklanır.
 //! Servis klasörü düzenli aralıklarla Drive'dan indirir ve herkesin okuyabildiği, yalnızca servisin
 //! yazabildiği bir klasöre koyar. Öğrenci oturumundaki ajan dosyaları oradan kendi
-//! `~/LabKilit/Drive` klasörüne kopyalar (bkz. `drive_sync`). Yönetim paneli gerekmez.
+//! `~/KilitX/Drive` klasörüne kopyalar (bkz. `drive_sync`). Yönetim paneli gerekmez.
 
 use std::fs;
 use std::path::{Path, PathBuf};

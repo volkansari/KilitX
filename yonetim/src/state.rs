@@ -8,7 +8,7 @@ use kilitx_common::crypto::random_token;
 use kilitx_common::models::*;
 use kilitx_common::protocol::{ClientInfo, MobileSecret, ToClient, PROTOCOL_V2};
 use kilitx_common::util::{data_dir, load_json, save_json};
-use kilitx_common::{tr, SERVER_FILE_PORT};
+use kilitx_common::tr;
 use serde::{Deserialize, Serialize};
 
 /// Diskte saklanan yönetim verisi.
@@ -175,7 +175,6 @@ pub struct Shared {
     pub clients: BTreeMap<String, ClientConn>,
     pub log: VecDeque<String>,
     pub transfers: Vec<TransferJob>,
-    pub received: Vec<(String, PathBuf)>,
     pub ctx: Option<eframe::egui::Context>,
     pub listen_error: Option<String>,
     pub echo_log: bool,
@@ -242,7 +241,6 @@ impl Shared {
             clients,
             log: VecDeque::new(),
             transfers: Vec::new(),
-            received: Vec::new(),
             ctx: None,
             listen_error: None,
             echo_log: false,
@@ -407,33 +405,6 @@ impl Shared {
         }
     }
 
-    pub fn peers(&self) -> Vec<PeerInfo> {
-        let mut v = vec![PeerInfo {
-            id: "__ogretmen__".into(),
-            name: "Öğretmen Bilgisayarı".into(),
-            addr: format!("SERVER:{SERVER_FILE_PORT}"),
-            group: String::new(),
-            is_teacher: true,
-        }];
-        v.extend(self.clients.values().filter(|c| c.online).map(|c| PeerInfo {
-            id: c.id.clone(),
-            name: c.hostname.clone(),
-            addr: format!("{}:{}", c.ip, c.file_port),
-            group: c.group.clone(),
-            is_teacher: false,
-        }));
-        v
-    }
-
-    pub fn push_peers(&self) {
-        let peers = self.peers();
-        for c in self.clients.values() {
-            if let Some(tx) = &c.tx {
-                let _ = tx.send(ToClient::Peers(peers.clone()));
-            }
-        }
-    }
-
     /// Verilen istemcilere mesaj gönderir; gönderilebilen sayısını döndürür.
     pub fn send_to<'a>(&self, ids: impl IntoIterator<Item = &'a String>, msg: ToClient) -> usize {
         let mut n = 0;
@@ -584,7 +555,6 @@ impl Shared {
             }
         }
         self.save();
-        self.push_peers();
         self.repaint();
     }
 

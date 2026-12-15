@@ -73,7 +73,7 @@ Name: "istemci"; Description: "Öğrenci istemcisi (lab-istemci, kilit ekranı)"
 [Tasks]
 Name: "guvenlikduvari"; Description: "Güvenlik duvarında gerekli portlara izin ver"; GroupDescription: "Ağ:"
 Name: "otobaslat"; Description: "İstemciyi tüm kullanıcılar için oturum açılışında başlat"; GroupDescription: "İstemci:"; Components: istemci
-Name: "gonderkisayol"; Description: "Masaüstüne ""Dosya Gönder"" kısayolu koy"; GroupDescription: "İstemci:"; Components: istemci
+Name: "gonderkisayol"; Description: "Masaüstüne KilitX kısayolu koy"; GroupDescription: "İstemci:"; Components: istemci
 Name: "masaustu"; Description: "Masaüstüne yönetim paneli kısayolu koy"; GroupDescription: "Yönetim:"; Components: yonetim
 
 [Files]
@@ -102,13 +102,16 @@ Type: files; Name: "{group}\Lab Kilit Yönetim.lnk"
 Type: files; Name: "{group}\Lab Kilit Yönetim (konsol).lnk"
 Type: files; Name: "{group}\Lab Kilit Dosya Gönder.lnk"
 Type: files; Name: "{group}\Lab Kilit Kaldır.lnk"
+; 1.19 ve öncesi: öğrenci bilgisayarından dosya gönderme kaldırıldı
+Type: files; Name: "{commondesktop}\KilitX Dosya Gönder.lnk"
+Type: files; Name: "{group}\KilitX Dosya Gönder.lnk"
 
 [Icons]
 Name: "{group}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim
 Name: "{group}\KilitX Yönetim (konsol)"; Filename: "{app}\lab-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
 Name: "{autodesktop}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim; Tasks: masaustu
-Name: "{group}\KilitX Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci
-Name: "{commondesktop}\KilitX Dosya Gönder"; Filename: "{app}\lab-istemci.exe"; Parameters: "gonder"; Components: istemci; Tasks: gonderkisayol
+Name: "{group}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "pencere"; Components: istemci
+Name: "{commondesktop}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "pencere"; Components: istemci; Tasks: gonderkisayol
 Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
 
 [Registry]

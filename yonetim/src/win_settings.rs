@@ -102,6 +102,7 @@ impl SettingsWin {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.button(tr!("💾 Kaydet")).clicked() {
                     let mut s = lock(sh);
+                    self.s.user_folder = kilitx_common::util::clean_folder_name(&self.s.user_folder);
                     s.data.settings = self.s.clone();
                     kilitx_common::i18n::set_language(&self.s.dil);
                     s.data.groups = self.groups.clone();
@@ -214,9 +215,15 @@ impl SettingsWin {
                 }
             });
         });
-        section(ui, tr!("Dosya Transferi"), |ui| {
-            ui.checkbox(&mut self.s.allow_peer_transfer, tr!("Öğrenciler kendi aralarında dosya gönderebilsin"));
-            ui.weak(tr!("Kapalıyken öğrenciler yalnızca öğretmen bilgisayarına dosya gönderebilir."));
+        section(ui, tr!("Öğrenci Bilgisayarındaki Klasör"), |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr!("Klasör adı:"));
+                ui.add(egui::TextEdit::singleline(&mut self.s.user_folder).char_limit(60).hint_text(kilitx_common::util::DEFAULT_USER_FOLDER));
+            });
+            ui.weak(tr!(
+                "Gönderilen dosyalar kullanıcının ev dizinindeki bu klasöre kaydedilir: \"Gelen\" (dosya transferi) ve \
+                 \"Drive\" (sınıf klasörleri). Ad değişince var olan dosyalar yeni klasöre taşınır."
+            ));
         });
     }
 

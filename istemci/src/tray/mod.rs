@@ -1,6 +1,5 @@
 //! Bildirim alanı (sistem tepsisi) simgesi: KilitX'in çalıştığını gösterir. Üzerine gelince bağlantı
-//! durumu görünür; sağ tıklama menüsünde "Kilitle", "Dosyalar", "Öğretmene dosya gönder" ve durum
-//! vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
+//! durumu görünür; sağ tıklama menüsünde "Kilitle", "Dosyalar" ve durum vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
 //!
 //! Windows: `windows.rs` (Shell_NotifyIcon). Linux: `linux.rs` (StatusNotifierItem; Cinnamon, KDE, XFCE…).
 
@@ -19,14 +18,15 @@ use kilitx_common::tr;
 /// Menüden (ya da simgeye tıklayarak) istenen iş. Sayısal değer menü kimliğidir (0 olamaz).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
-    /// Kilitleme onay penceresi
+    /// Bilgisayarı hemen kilitle
     Lock = 1,
-    /// Dosya transferiyle gelen dosyaların klasörü
+    /// KilitX klasörü: dosya transferiyle (Gelen) ve Drive'dan (Drive) gelenler
     Files = 2,
-    /// Öğretmene dosya gönder (istemci penceresi)
-    Send = 3,
-    /// Durum penceresi
-    Status = 4,
+    /// Program hakkında bilgi (bilgisayar ve ağ bilgisi göstermez)
+    Status = 3,
+    /// KilitX penceresi (Linux'ta simgeye sol tıklama; menüde yoktur)
+    #[cfg_attr(windows, allow(dead_code))]
+    Window = 4,
 }
 
 /// Simgenin davranışı (ajan sağlar).
@@ -39,11 +39,10 @@ pub struct Tray {
 }
 
 /// Menü satırları: (iş, metin, etkin mi); `None` ayraçtır.
-fn menu_items(can_lock: bool) -> [Option<(Action, &'static str, bool)>; 5] {
+fn menu_items(can_lock: bool) -> [Option<(Action, &'static str, bool)>; 4] {
     [
         Some((Action::Lock, tr!("🔒 Kilitle"), can_lock)),
         Some((Action::Files, tr!("📂 Dosyalar"), true)),
-        Some((Action::Send, tr!("📁 Öğretmene dosya gönder"), true)),
         None,
         Some((Action::Status, tr!("ℹ KilitX durumu"), true)),
     ]

@@ -56,6 +56,8 @@ enum Request {
 }
 
 pub type SecretFn = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+/// Gelen dosyaların kaydedileceği klasör (adı çalışırken değişebilir)
+pub type DirFn = Arc<dyn Fn() -> PathBuf + Send + Sync>;
 pub type ReceivedFn = Arc<dyn Fn(PathBuf, String) + Send + Sync>;
 /// (klasör, dosya adı) -> sunulacak dosyanın yolu
 pub type FetchFn = Arc<dyn Fn(&str, &str) -> Option<PathBuf> + Send + Sync>;
@@ -174,24 +176,24 @@ pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
 }
 
 /// `port` üzerinde dosya kabul eden sunucuyu arka planda başlatır.
-pub fn serve_files(port: u16, secret: SecretFn, dir: PathBuf, on_received: ReceivedFn) -> io::Result<()> {
-    serve_files_with_fetch(port, secret, dir, on_received, None)
+pub fn serve_files(port: u16, secret: SecretFn, dir: DirFn, on_received: ReceivedFn) -> io::Result<()> {
+    serve(port, secret, Some((dir, on_received)), None)
 }
 
-/// `serve_files` gibi; ayrıca `fetch` verilirse istemcilerin dosya çekmesine izin verir.
-pub fn serve_files_with_fetch(
-    port: u16,
-    secret: SecretFn,
-    dir: PathBuf,
-    on_received: ReceivedFn,
-    fetch: Option<FetchFn>,
-) -> io::Result<()> {
+/// `port` üzerinde yalnızca istemcilerin dosya **çekmesine** izin verir; gönderilen dosyalar diske
+/// yazılmadan reddedilir (öğrenci bilgisayarından panele zararlı yazılım taşınmasın).
+pub fn serve_fetch(port: u16, secret: SecretFn, fetch: FetchFn) -> io::Result<()> {
+    serve(port, secret, None, Some(fetch))
+}
+
+fn serve(port: u16, secret: SecretFn, inbox: Option<(DirFn, ReceivedFn)>, fetch: Option<FetchFn>) -> io::Result<()> {
     let listener = TcpListener::bind(("0.0.0.0", port))?;
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (secret, dir, cb, fetch) = (secret.clone(), dir.clone(), on_received.clone(), fetch.clone());
+            let (secret, inbox, fetch) = (secret.clone(), inbox.clone(), fetch.clone());
             std::thread::spawn(move || {
-                if let Ok(Some((path, sender))) = handle_one(stream, &secret, &dir, fetch.as_ref()) {
+                let dir = inbox.as_ref().map(|(d, _)| d());
+                if let (Ok(Some((path, sender))), Some((_, cb))) = (handle_one(stream, &secret, dir.as_deref(), fetch.as_ref()), &inbox) {
                     cb(path, sender);
                 }
             });
@@ -203,12 +205,19 @@ pub fn serve_files_with_fetch(
 fn handle_one(
     mut stream: TcpStream,
     secret: &SecretFn,
-    dir: &Path,
+    dir: Option<&Path>,
     fetch: Option<&FetchFn>,
 ) -> Result<Option<(PathBuf, String)>, String> {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
     match read_frame::<_, Request>(&mut stream).map_err(|e| e.to_string())? {
-        Request::Upload(header) => receive_one(stream, secret, dir, header).map(Some),
+        Request::Upload(header) => match dir {
+            Some(dir) => receive_one(stream, secret, dir, header).map(Some),
+            None => {
+                let why = "Öğrenci bilgisayarından dosya gönderme kapalı";
+                let _ = write_frame(&mut stream, &FileReply::Reject(why.into()));
+                Err(why.into())
+            }
+        },
         Request::Fetch(req) => {
             serve_one(stream, secret, fetch, req)?;
             Ok(None)
@@ -303,7 +312,7 @@ mod tests {
         serve_files(
             port,
             Arc::new(|| Some("gizli".to_string())),
-            dst.clone(),
+            Arc::new(move || dst.clone()),
             Arc::new(move |p: PathBuf, s: String| {
                 let _ = tx.lock().unwrap().send((p, s));
             }),
@@ -337,14 +346,12 @@ mod tests {
 
         let port = 48_000 + (std::process::id() % 1000) as u16;
         let base = shared.clone();
-        serve_files_with_fetch(
+        serve_fetch(
             port,
             Arc::new(|| Some("gizli".to_string())),
-            dir.join("gelen"),
-            Arc::new(|_: PathBuf, _: String| {}),
-            Some(Arc::new(move |folder: &str, name: &str| {
+            Arc::new(move |folder: &str, name: &str| {
                 (folder == "klasor1").then(|| base.join(sanitize_file_name(name))).filter(|p| p.is_file())
-            })),
+            }),
         )
         .unwrap();
         let addr = format!("127.0.0.1:{port}");
@@ -358,9 +365,9 @@ mod tests {
         fs::write(shared.join("ders.pdf"), b"yeni").unwrap();
         fetch_file(&addr, port, "gizli", "klasor1", "ders.pdf", &dest).unwrap();
         assert_eq!(fs::read(&dest).unwrap(), b"yeni");
-        // Eski gönderim isteği aynı portta çalışmaya devam eder.
-        send_file(&addr, port, "gizli", "PC-02", &dest, |_, _| {}).unwrap();
-        assert!(dir.join("gelen").join("ders.pdf").is_file());
+        // Panel portu doğru anahtarla bile dosya kabul etmez.
+        let err = send_file(&addr, port, "gizli", "PC-02", &dest, |_, _| {}).unwrap_err();
+        assert!(err.contains("kapalı"), "{err}");
         let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -210,8 +210,6 @@ pub struct Settings {
     pub lock_on_usb_removal: bool,
     /// Kilitliyken Görev Yöneticisi engellensin (Windows).
     pub disable_task_manager: bool,
-    /// Öğrenciler kendi aralarında dosya gönderebilsin.
-    pub allow_peer_transfer: bool,
     /// Kilit ekranı ayarları.
     pub lock_message: String,
     pub lock_bg: [u8; 3],
@@ -231,6 +229,9 @@ pub struct Settings {
     /// Arayüz dili (ör. "en"). Boş: işletim sisteminin dili. Panel ve öğrenci bilgisayarları
     /// (kilit ekranı, bildirimler) bu dili kullanır; bkz. [`crate::i18n`].
     pub dil: String,
+    /// Öğrenci bilgisayarında gelen dosyaların ve Drive klasörlerinin konduğu, kullanıcının ev dizinindeki
+    /// klasörün adı (bkz. [`crate::util::user_dir`]).
+    pub user_folder: String,
 }
 
 /// 1.5 ve öncesinin varsayılan kilit mesajı (artık olmayan öğretmen şifresinden söz eder).
@@ -274,7 +275,6 @@ impl Default for Settings {
             lock_at_lesson_end: false,
             lock_on_usb_removal: true,
             disable_task_manager: true,
-            allow_peer_transfer: true,
             lock_message: "Bu bilgisayar kilitlidir. Kullanmak için öğretmenin telefonundaki 5 haneli kodu girin.".into(),
             lock_bg: [18, 52, 96],
             show_clock: true,
@@ -286,6 +286,7 @@ impl Default for Settings {
             blocked_processes: Vec::new(),
             show_media: true,
             dil: String::new(),
+            user_folder: crate::util::DEFAULT_USER_FOLDER.into(),
         }
     }
 }
@@ -430,7 +431,7 @@ pub const DRIVE_ALL_FOLDER: &str = "Tüm Sınıflar";
 pub struct DriveFolderSync {
     /// Drive klasör kimliği
     pub id: String,
-    /// Klasör adı (istemcide ~/LabKilit/Drive/<ad>)
+    /// Klasör adı (istemcide ~/KilitX/Drive/<ad>)
     pub name: String,
     pub files: Vec<DriveFileInfo>,
 }
@@ -443,18 +444,6 @@ pub struct DriveFileInfo {
     pub size: u64,
     /// Değişiklik etiketi (Drive md5 özeti veya değiştirilme zamanı)
     pub version: String,
-}
-
-/// Dosya gönderilebilecek bir bilgisayar.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-pub struct PeerInfo {
-    pub id: String,
-    pub name: String,
-    /// "ip:port". Öğretmen bilgisayarı için "SERVER:port" gönderilir;
-    /// istemci bunu bağlı olduğu sunucu adresiyle değiştirir.
-    pub addr: String,
-    pub group: String,
-    pub is_teacher: bool,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]

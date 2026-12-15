@@ -135,7 +135,25 @@ impl App {
             match p.as_str() {
                 "duyuru" | "liste" => app.ann.preview(&app.sh, p == "liste"),
                 "toplu" | "qr" => app.keys.preview(&cc.egui_ctx, &app.sh, p == "qr"),
-                _ => {}
+                other => {
+                    crate::onizleme::load(&app.sh);
+                    app.local_ip = "192.168.1.10".into();
+                    if other != "ana" {
+                        app.selected.insert("ornek-0".into());
+                    }
+                    match other {
+                        "drive" => app.drive.open_win(&app.sh),
+                        "guncelle" => app.client_update.open = true,
+                        "kontrol" => app.control.open = true,
+                        "transfer" => app.transfer.open = true,
+                        "medya" => app.media.open_win(),
+                        "masaustu" => {
+                            app.desktop.open = true;
+                            app.desktop.client_id = Some("ornek-0".into());
+                        }
+                        _ => {}
+                    }
+                }
             }
         }
         app
@@ -219,7 +237,7 @@ impl App {
     }
 
     fn status_bar(&mut self, ctx: &egui::Context) {
-        let (err, last, groups, online, total, recv) = {
+        let (err, last, groups, online, total) = {
             let s = lock(&self.sh);
             (
                 s.listen_error.clone(),
@@ -227,7 +245,6 @@ impl App {
                 s.all_groups(),
                 s.clients.values().filter(|c| c.online).count(),
                 s.clients.len(),
-                s.received.len(),
             )
         };
         egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
@@ -246,9 +263,6 @@ impl App {
                 ui.label(tr!("{online}/{total} çevrimiçi", online = online, total = total));
                 self.update.status_link(ui);
                 ui.separator();
-                if recv > 0 && ui.link(tr!("📥 {n} gelen dosya", n = recv)).clicked() {
-                    self.transfer.open = true;
-                }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let text = self.group_filter.clone().unwrap_or_else(|| tr!("Tüm gruplar.").into());
                     egui::ComboBox::from_id_salt("group_filter").width(200.0).selected_text(text).show_ui(ui, |ui| {
@@ -574,7 +588,6 @@ impl App {
                             s.set_group(id, &d.name);
                         }
                         s.save();
-                        s.push_peers();
                         close = true;
                     }
                     if ui.button(tr!("Vazgeç")).clicked() {

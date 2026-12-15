@@ -1153,7 +1153,6 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
         'lock_at_lesson_end': tr('Her ders bitiminde kilitlensin'),
         'lock_on_usb_removal': tr('USB anahtar çıkarılınca kilitlensin'),
         'disable_task_manager': tr('Kilitliyken Görev Yöneticisi engellensin'),
-        'allow_peer_transfer': tr('Öğrenciler birbirine dosya gönderebilsin'),
         'bell_at_lesson_end': tr('Ders bitiminde zil çalsın'),
         'bell_at_lesson_start': tr('Ders başlangıcında zil çalsın'),
         'show_lesson_timer': tr('Ders sayacı gösterilsin (kilit açıkken)'),

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
 use kilitx_common::tr;
-use kilitx_common::util::{human_size, incoming_dir, open_path};
+use kilitx_common::util::human_size;
 
 use crate::net::send_files;
 use crate::state::{lock, SharedRef, TStatus};
@@ -31,9 +31,9 @@ impl TransferWin {
         }
         let mut open = self.open;
         dialog(ctx, tr!("Dosya Transferi"), &mut open, [640.0, 620.0]).show(ctx, |ui| {
-            let (groups, ids, jobs, received) = {
+            let (groups, ids, jobs) = {
                 let s = lock(sh);
-                (s.all_groups(), resolve(&s, &self.target, selected), s.transfers.clone(), s.received.clone())
+                (s.all_groups(), resolve(&s, &self.target, selected), s.transfers.clone())
             };
             target_picker(ui, "tr", &mut self.target, &groups, selected.len());
             ui.label(RichText::new(tr!("{n} çevrimiçi bilgisayara gönderilecek", n = ids.len())).strong());
@@ -103,23 +103,6 @@ impl TransferWin {
                     if ui.button(tr!("Tamamlananları temizle")).clicked() {
                         lock(sh).transfers.retain(|j| matches!(j.status, TStatus::Running));
                     }
-                }
-            });
-
-            section(ui, tr!("Öğrencilerden gelen dosyalar"), |ui| {
-                if received.is_empty() {
-                    ui.weak(tr!("Öğrenciler \"lab-istemci gonder\" ile öğretmen bilgisayarına dosya gönderebilir."));
-                }
-                egui::ScrollArea::vertical().id_salt("recv").max_height(120.0).show(ui, |ui| {
-                    for (sender, path) in received.iter().rev() {
-                        ui.horizontal(|ui| {
-                            ui.label(format!("📄 {}", path.file_name().unwrap_or_default().to_string_lossy()));
-                            ui.weak(format!("— {sender}"));
-                        });
-                    }
-                });
-                if ui.button(tr!("📥 Gelen klasörünü aç")).clicked() {
-                    open_path(&incoming_dir());
                 }
             });
         });
