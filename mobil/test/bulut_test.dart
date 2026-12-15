@@ -43,6 +43,11 @@ void main() {
     expect((k.name, k.okul, k.no, k.yonetici), ('Ayşe', sid, 12, true));
     final t = parseKeyUri(keyUri('Ali', 'abcdefghjklmnpqr', okul: sid, no: 5))!;
     expect((t.name, t.secret, t.okul, t.no, t.yonetici), ('Ali', 'ABCD-EFGH-JKLM-NPQR', sid, 5, false));
+    // Okulun kendi veritabanı; Firebase dışındaki adres kabul edilmez.
+    const uri = 'labkilit://anahtar?ad=Ali&k=ABCD-EFGH-JKLM-NPQR&o=$sid&n=5&d=okulum.firebaseio.com';
+    expect(parseKeyUri(uri)!.vt, 'okulum.firebaseio.com');
+    expect(keyUri('Ali', 'abcdefghjklmnpqr', okul: sid, no: 5, vt: 'okulum.firebaseio.com'), uri);
+    expect(parseKeyUri(uri.replaceFirst('okulum.firebaseio.com', 'kotu.com'))!.okul, '');
     // Okul bilgisi bozuksa yalnızca kod anahtarı olarak eklenir.
     final b = parseKeyUri('labkilit://anahtar?ad=X&k=ABCD-EFGH-JKLM-NPQR&o=kisa&n=5')!;
     expect((b.okul, b.no), ('', 0));

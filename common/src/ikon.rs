@@ -2,7 +2,7 @@
 //! Kaynak: `assets/ikon/kilitx-kaynak.png`; boyutlar `assets/ikon/olustur.py` ile üretilir.
 
 /// 256x256 PNG simge
-pub const PNG_256: &[u8] = include_bytes!("../../assets/ikon/lab-kilit-256.png");
+pub const PNG_256: &[u8] = include_bytes!("../../assets/ikon/kilitx-256.png");
 
 /// Simgeyi RGBA piksellere çözer: (rgba, genişlik, yükseklik).
 pub fn rgba() -> Option<(Vec<u8>, u32, u32)> {

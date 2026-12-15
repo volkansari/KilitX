@@ -42,7 +42,26 @@ pub struct BulutConfig {
     pub published: BTreeMap<u64, bool>,
     /// Panelin uyguladığı son işlem kimliği
     pub son: String,
+    /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+    pub db: String,
+    /// İşlem günlüğünün ve telefondan gönderilen dosyaların bulutta saklandığı gün (0: varsayılan)
+    pub log_days: i64,
+    pub file_days: i64,
+    /// Verisi silinecek yerler (adres ya da okul kimliği değişti, kullanıcı silmek istedi)
+    pub to_wipe: Vec<CloudPlace>,
 }
+
+/// Bir okulun buluttaki yeri.
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq, Debug)]
+#[serde(default)]
+pub struct CloudPlace {
+    pub db: String,
+    pub sid: String,
+}
+
+/// Saklama süreleri (gün). Öğrenci bilgisayarları 7 günden eski dosyayı zaten aramaz.
+pub const LOG_DAYS: std::ops::RangeInclusive<i64> = 7..=90;
+pub const FILE_DAYS: std::ops::RangeInclusive<i64> = 1..=7;
 
 impl BulutConfig {
     /// Okul kimliğini ve ortak anahtarları gerekirse üretir; değişiklik olduysa `true`.
@@ -61,9 +80,58 @@ impl BulutConfig {
         changed
     }
 
+    pub fn log_days(&self) -> i64 {
+        if self.log_days == 0 { LOG_KEEP_DAYS } else { self.log_days.clamp(*LOG_DAYS.start(), *LOG_DAYS.end()) }
+    }
+
+    pub fn file_days(&self) -> i64 {
+        if self.file_days == 0 { *FILE_DAYS.end() } else { self.file_days.clamp(*FILE_DAYS.start(), *FILE_DAYS.end()) }
+    }
+
+    pub fn place(&self) -> CloudPlace {
+        CloudPlace { db: self.db.clone(), sid: self.school_id.clone() }
+    }
+
+    /// Şimdiki yerdeki verinin silinmesini ister (`Publisher` siler; olmazsa yeniden dener).
+    pub fn wipe_current(&mut self) {
+        let p = self.place();
+        if !p.sid.is_empty() && !self.to_wipe.contains(&p) {
+            self.to_wipe.push(p);
+        }
+    }
+
+    /// Başka bir veritabanına geçer; eskisindeki veri silinir.
+    pub fn move_to(&mut self, host: String) {
+        if host == self.db {
+            return;
+        }
+        self.wipe_current();
+        self.db = host;
+        self.after_move();
+    }
+
+    /// Yeni okul kimliği ve ortak anahtarlar üretir: eski QR kodların bulut erişimi biter.
+    pub fn renew_school(&mut self) {
+        self.wipe_current();
+        self.school_id.clear();
+        self.teacher_key.clear();
+        self.admin_key.clear();
+        self.ensure_ids();
+        self.after_move();
+    }
+
+    fn after_move(&mut self) {
+        let p = self.place();
+        self.to_wipe.retain(|w| *w != p);
+        if !self.enabled {
+            // Yeni yerde henüz kayıt yok; kapalı köprü orada silecek bir şey aramasın.
+            self.published.clear();
+        }
+    }
+
     /// QR koduna yazılacak bulut bilgisi.
     pub fn cloud_ref(&self, key_id: u64, admin: bool) -> Option<totp::CloudRef<'_>> {
-        (!self.school_id.is_empty()).then_some(totp::CloudRef { school_id: &self.school_id, key_id, admin })
+        (!self.school_id.is_empty()).then_some(totp::CloudRef { school_id: &self.school_id, key_id, admin, db: &self.db })
     }
 
     /// Öğrenci bilgisayarına giden bulut bilgisi (köprü kapalıysa yok).
@@ -72,6 +140,7 @@ impl BulutConfig {
             sid: self.school_id.clone(),
             kt: self.teacher_key.clone(),
             son: self.son.clone(),
+            db: self.db.clone(),
         })
     }
 }
@@ -83,9 +152,11 @@ pub struct Status {
     pub error: Option<String>,
     pub applied: u64,
     pub last_change: Option<String>,
+    /// Silinmeyi bekleyen bulut verisi silinemedi
+    pub wipe_error: Option<String>,
 }
 
-static STATUS: Mutex<Status> = Mutex::new(Status { last_ok: None, error: None, applied: 0, last_change: None });
+static STATUS: Mutex<Status> = Mutex::new(Status { last_ok: None, error: None, applied: 0, last_change: None, wipe_error: None });
 
 pub fn status() -> Status {
     STATUS.lock().map(|s| s.clone()).unwrap_or_default()
@@ -115,7 +186,9 @@ pub fn start(sh: SharedRef) {
 
 #[derive(Default)]
 struct Publisher {
-    sid: String,
+    place: CloudPlace,
+    /// Silme en son bu zaman denendi ve başarısız oldu
+    wipe_failed: Option<Instant>,
     /// Anahtar kayıtları en son bu anahtar kümesi ve ortak anahtarlarla yazıldı
     keys_written: Option<(BTreeMap<u64, bool>, String, String)>,
     /// Silinecek anahtar kayıtları
@@ -127,6 +200,7 @@ struct Publisher {
 
 impl Publisher {
     fn step(&mut self, sh: &SharedRef) -> Duration {
+        self.wipe(sh);
         let (cfg, keys, admin_state, panel_id) = {
             let mut s = lock(sh);
             if !s.data.bulut.enabled {
@@ -149,12 +223,12 @@ impl Publisher {
                 .collect();
             (s.data.bulut.clone(), keys, admin_state(&s), s.panel_id.clone())
         };
-        if self.sid != cfg.school_id {
-            self.sid = cfg.school_id.clone();
+        if self.place != cfg.place() {
+            self.place = cfg.place();
             self.keys_written = None;
             self.written = None;
         }
-        let db = Rtdb::new(&cfg.school_id);
+        let db = Rtdb::new(&cfg.school_id, &cfg.db);
         match self.publish(&db, &cfg, &keys, &admin_state, &panel_id) {
             Ok(()) => {
                 set_status(|st| {
@@ -168,6 +242,48 @@ impl Publisher {
                 Duration::from_secs(30)
             }
         }
+    }
+
+    /// Silinmesi istenen bulut verisini siler. Ulaşılamayan (ör. kapatılmış) eski veritabanı köprüyü durdurmaz;
+    /// 10 dakikada bir yeniden denenir.
+    fn wipe(&mut self, sh: &SharedRef) {
+        let (places, current, son) = {
+            let s = lock(sh);
+            let b = &s.data.bulut;
+            (b.to_wipe.clone(), b.place(), b.son.clone())
+        };
+        if places.is_empty() {
+            self.wipe_failed = None;
+            set_status(|st| st.wipe_error = None);
+            return;
+        }
+        if self.wipe_failed.is_some_and(|t| t.elapsed() < Duration::from_secs(600)) {
+            return;
+        }
+        self.wipe_failed = None;
+        let mut error = None;
+        for p in places {
+            // Kullanılmakta olan yerde panelin henüz işlemediği telefon değişiklikleri korunur.
+            let keep_after = (p == current).then_some(son.as_str());
+            match wipe_place(&Rtdb::new(&p.sid, &p.db), keep_after) {
+                Ok(()) => {
+                    let mut s = lock(sh);
+                    s.data.bulut.to_wipe.retain(|w| *w != p);
+                    s.save();
+                    s.log(tr!("📱 Buluttaki veriler silindi"));
+                    if p == current {
+                        // Açık köprü kayıtları hemen yeniden yazsın.
+                        self.keys_written = None;
+                        self.written = None;
+                    }
+                }
+                Err(e) => error = Some(e),
+            }
+        }
+        if error.is_some() {
+            self.wipe_failed = Some(Instant::now());
+        }
+        set_status(|st| st.wipe_error = error);
     }
 
     /// Bir mobil anahtar silindiyse ya da yöneticilikten çıktıysa ortak anahtarlar yenilenir; böylece
@@ -260,12 +376,12 @@ impl Publisher {
                 }
             }
             for id in db.keys("olay/islemler")? {
-                if old(&id, LOG_KEEP_DAYS * 86400) {
+                if old(&id, cfg.log_days() * 86400) {
                     db.delete(&format!("olay/islemler/{id}"))?;
                 }
             }
             for id in db.keys("parcalar")? {
-                if old(&id, 7 * 86400) {
+                if old(&id, cfg.file_days() * 86400) {
                     db.delete(&format!("parcalar/{id}"))?;
                 }
             }
@@ -276,14 +392,15 @@ impl Publisher {
 
     /// Köprü kapatıldı: Firebase'deki anahtar ve durum kayıtları silinir.
     fn disable(&mut self, sh: &SharedRef) {
-        let (sid, published) = {
+        let (sid, host, published) = {
             let s = lock(sh);
-            (s.data.bulut.school_id.clone(), s.data.bulut.published.clone())
+            let b = &s.data.bulut;
+            (b.school_id.clone(), b.db.clone(), b.published.clone())
         };
         if published.is_empty() || sid.is_empty() {
             return;
         }
-        let db = Rtdb::new(&sid);
+        let db = Rtdb::new(&sid, &host);
         let mut res = Ok(());
         for id in published.keys().chain(self.to_delete.iter()) {
             res = res.and_then(|_| db.delete(&format!("anahtarlar/{id}")));
@@ -307,6 +424,54 @@ impl Publisher {
             Err(e) => set_status(|st| st.error = Some(e)),
         }
     }
+}
+
+/// Bir okulun buluttaki tüm kayıtlarını siler. Kurallar yalnızca tek tek kayıtların silinmesine izin verir.
+/// `keep_after`: bu işlem kimliğinden sonraki telefon değişiklikleri kalır.
+fn wipe_place(db: &Rtdb, keep_after: Option<&str>) -> Result<(), String> {
+    // Firebase art arda hızlı gelen isteklere 429 döndürür: aralıklı silinir, sınırda beklenip yeniden denenir.
+    fn calm<T>(f: impl Fn() -> Result<T, String>) -> Result<T, String> {
+        for secs in [2, 5, 15, 30] {
+            match f() {
+                Err(e) if e.starts_with("Firebase 429") => thread::sleep(Duration::from_secs(secs)),
+                res => {
+                    thread::sleep(Duration::from_millis(150));
+                    return res;
+                }
+            }
+        }
+        f()
+    }
+    for path in ["anahtarlar", "durum", "bilgisayarlar", "olay/komutlar", "olay/islemler", "parcalar"] {
+        for id in calm(|| db.keys(path))? {
+            let pending = matches!(path, "olay/islemler") && keep_after.is_some_and(|son| id.as_str() > son);
+            if !pending {
+                calm(|| db.delete(&format!("{path}/{id}")))?;
+            }
+        }
+    }
+    calm(|| db.delete("olay/gecerli"))
+}
+
+/// Veritabanı kullanılabilir mi? Deneme kaydı yazar, okur ve siler; güvenlik kurallarını da denetler.
+pub fn test_db(host: &str) -> Result<(), String> {
+    let rules = || tr!("Güvenlik kuralları yüklenmemiş ya da farklı. Kuralları kopyalayıp Firebase'e yapıştırın.").to_string();
+    let explain = |e: String| if e.starts_with("Firebase 401") || e.starts_with("Firebase 403") { rules() } else { e };
+    let sid = new_school_id();
+    let db = Rtdb::new(&sid, host);
+    let key = random_key();
+    let ad = aad("anahtar", &sid, "1");
+    db.put("anahtarlar/1", &Kayit::seal("1", &key, &ad, &json!({ "deneme": true }))).map_err(explain)?;
+    let read = db.get::<Kayit>("anahtarlar/1").map_err(explain);
+    let _ = db.delete("anahtarlar/1");
+    if read?.and_then(|r| r.open::<Value>(&key, &ad).ok()).is_none() {
+        return Err(tr!("Yazılan deneme kaydı geri okunamadı.").into());
+    }
+    // Kurallar açık bırakılmışsa ("test modu") bu okuma başarılı olur.
+    if db.get::<Value>("").is_ok() {
+        return Err(rules());
+    }
+    Ok(())
 }
 
 /// Yönetici telefonlarının gördüğü durum: paneldeki ayarlar ve listeler.
@@ -353,23 +518,24 @@ fn admin_state(s: &Shared) -> Value {
 /// İşlem günlüğünü canlı dinler; yeni işlemleri panelin verisine işler.
 fn listen_loop(sh: SharedRef) {
     loop {
-        let (enabled, sid) = {
+        let (enabled, place) = {
             let s = lock(&sh);
-            (s.data.bulut.enabled, s.data.bulut.school_id.clone())
+            (s.data.bulut.enabled, s.data.bulut.place())
         };
+        let sid = place.sid.clone();
         if !enabled || sid.is_empty() {
             thread::sleep(Duration::from_secs(10));
             continue;
         }
-        let db = Rtdb::new(&sid);
+        let db = Rtdb::new(&sid, &place.db);
         let mut tree = Value::Null;
         let res = db.stream("olay/islemler", |event, path, data| {
-            apply_event(&mut tree, event, path, data);
             let still = {
                 let s = lock(&sh);
-                s.data.bulut.enabled && s.data.bulut.school_id == sid
+                s.data.bulut.enabled && s.data.bulut.place() == place
             };
-            if still {
+            if still && event != "keep-alive" {
+                apply_event(&mut tree, event, path, data);
                 process_log(&sh, &db, &sid, &tree);
             }
             still
@@ -663,6 +829,45 @@ mod tests {
 
     fn folder(id: &str, groups: &[&str]) -> DriveFolder {
         DriveFolder { id: id.into(), name: id.into(), groups: groups.iter().map(|g| g.to_string()).collect(), files: Vec::new() }
+    }
+
+    /// Gerçek veritabanına bağlanır: `cargo test -p lab-yonetim -- --ignored live_database`
+    #[test]
+    #[ignore]
+    fn live_database() {
+        test_db("").unwrap();
+        // Silme: yalnızca deneme okulunun kayıtları.
+        let db = Rtdb::new(&new_school_id(), "");
+        let rec = Kayit::seal("1", &random_key(), "x", &json!({}));
+        for p in ["anahtarlar/1", "olay/islemler/100", "olay/islemler/200", "olay/komutlar/1", "parcalar/1/0", "durum/yonetici"] {
+            db.put(p, &rec).unwrap();
+        }
+        wipe_place(&db, Some("150")).unwrap();
+        thread::sleep(Duration::from_secs(5));
+        assert_eq!(db.keys("olay/islemler").unwrap(), ["200"]);
+        wipe_place(&db, None).unwrap();
+        for p in ["anahtarlar", "durum", "olay", "parcalar"] {
+            thread::sleep(Duration::from_secs(2));
+            assert!(db.keys(p).unwrap().is_empty(), "{p}");
+        }
+        assert!(test_db("kilitx-olmayan-veritabani-0.firebaseio.com").is_err());
+    }
+
+    #[test]
+    fn moving_and_renewing() {
+        let mut c = BulutConfig { enabled: true, ..Default::default() };
+        c.ensure_ids();
+        let first = c.place();
+        c.move_to("okulum.firebaseio.com".into());
+        assert_eq!(c.to_wipe, [first.clone()]);
+        assert_eq!(c.for_bundle().unwrap().db, "okulum.firebaseio.com");
+        // Geri dönülünce artık kullanılan yer silinmez.
+        c.move_to(String::new());
+        assert_eq!(c.to_wipe, [CloudPlace { db: "okulum.firebaseio.com".into(), sid: first.sid.clone() }]);
+        let key = c.teacher_key.clone();
+        c.renew_school();
+        assert!(c.school_id != first.sid && c.teacher_key != key && c.to_wipe.contains(&first));
+        assert_eq!((c.log_days(), c.file_days()), (30, 7));
     }
 
     #[test]

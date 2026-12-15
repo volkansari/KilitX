@@ -51,7 +51,7 @@ pub fn shared_dir() -> PathBuf {
     }
     #[cfg(not(windows))]
     {
-        PathBuf::from("/var/lib/lab-kilit-drive")
+        crate::servis::current_dir("/var/lib/lab-kilit-drive", "/var/lib/kilitx-drive")
     }
 }
 
@@ -172,7 +172,7 @@ pub fn start(service_dir: PathBuf) {
             }
             last = Some(Instant::now());
             if let Err(e) = prepare_shared(&shared) {
-                eprintln!("[lab-kilit-servis] {e}");
+                eprintln!("[kilitx-servis] {e}");
                 continue;
             }
             if api.as_ref().is_none_or(|(t, _)| *t != acc.drive.refresh_token) {

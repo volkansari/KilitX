@@ -3,10 +3,10 @@ Type=Application
 Name=KilitX
 Comment=Bilgisayarı kilitle, öğretmenin gönderdiği dosyaları aç
 Exec=/usr/bin/lab-istemci pencere
-Icon=lab-kilit
+Icon=kilitx
 Terminal=false
 Categories=Education;
-StartupWMClass=lab-kilit-gonder
+StartupWMClass=kilitx-gonder
 Actions=Kilitle;Dosyalar;
 
 [Desktop Action Kilitle]

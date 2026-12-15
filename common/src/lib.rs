@@ -42,4 +42,7 @@ pub const LOCAL_CTRL_PORT: u16 = 7881;
 pub const SERVICE_PORT: u16 = 7882;
 
 /// USB anahtar dosyasının adı (USB belleğin kök dizininde durur).
-pub const USB_KEY_FILE: &str = "lab-kilit.key";
+pub const USB_KEY_FILE: &str = "kilitx.key";
+/// 1.20 ve öncesinin dosya adı: eski USB anahtarlar çalışmaya devam eder. Panel yeni anahtarı bu adla da yazar;
+/// henüz güncellenmemiş istemciler yalnızca bunu okur.
+pub const OLD_USB_KEY_FILE: &str = "lab-kilit.key";

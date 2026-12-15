@@ -112,7 +112,7 @@ class _OkulPageState extends State<OkulPage> {
     final k = widget.anahtar;
     if (_okul == null) return;
     try {
-      final okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret);
+      final okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret, vt: k.vt);
       if (mounted) setState(() => _okul = okul);
     } on AnahtarGecersiz catch (e) {
       _check?.cancel();
@@ -126,7 +126,7 @@ class _OkulPageState extends State<OkulPage> {
     setState(() => _error = null);
     try {
       final k = widget.anahtar;
-      final okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret);
+      final okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret, vt: k.vt);
       if (!mounted) return;
       setState(() => _okul = okul);
       if (okul.admin) await _reload();
@@ -1318,7 +1318,7 @@ class AnahtarlarView extends StatelessWidget {
       done: tr('Öğretmen anahtarı oluşturuldu'),
     );
     if (!ok || !context.mounted) return;
-    final link = keyUri(name, secret, okul: ctx.okul.sid, no: no);
+    final link = keyUri(name, secret, okul: ctx.okul.sid, no: no, vt: ctx.okul.db.vt);
     await showDialog<void>(
       context: context,
       builder: (c) => AlertDialog(

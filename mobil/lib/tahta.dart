@@ -207,7 +207,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
       var okul = widget.okul;
       if (okul == null) {
         final k = widget.anahtar!;
-        okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret);
+        okul = await Okul.connect(sid: k.okul, no: k.no, secret: k.secret, vt: k.vt);
       }
       final groups = <String>{};
       final pcs = await okul.computers();

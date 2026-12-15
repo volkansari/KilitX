@@ -32,14 +32,54 @@ pub const GUNLER: [&str; 7] = [
     crate::tr_noop!("Pazar"),
 ];
 
-/// Veri klasörü. `LABKILIT_DATA` ortam değişkeniyle değiştirilebilir
-/// (ör. Windows'ta yalnızca yöneticinin yazabildiği C:\ProgramData\LabKilit).
+/// Veri klasörü. `KILITX_DATA` ortam değişkeniyle değiştirilebilir
+/// (ör. Windows'ta yalnızca yöneticinin yazabildiği C:\ProgramData\KilitX).
 pub fn data_dir() -> PathBuf {
-    let dir = std::env::var_os("LABKILIT_DATA")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("lab-kilit"));
+    // Eski ad (LABKILIT_DATA) 1.20 ve öncesinde ayarlanmış bilgisayarlar içindir.
+    let dir = std::env::var_os("KILITX_DATA").or_else(|| std::env::var_os("LABKILIT_DATA")).map(PathBuf::from).unwrap_or_else(|| {
+        let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
+        adopt_data_dir(&base.join("lab-kilit"), &base.join("kilitx"))
+    });
     let _ = fs::create_dir_all(&dir);
     dir
+}
+
+/// Bağlantı (symlink / junction) olmayan gerçek bir klasör mü?
+pub fn is_real_dir(p: &Path) -> bool {
+    fs::symlink_metadata(p).is_ok_and(|m| m.is_dir() && !m.file_type().is_symlink())
+}
+
+/// 1.20 ve öncesinin veri klasörünü yeni adına taşır; kullanılacak klasörü döndürür. Taşınamazsa (ör. Windows'ta
+/// içinden bir dosya açık) eskisi kullanılır, sonraki açılışta yeniden denenir. Eski adla bir bağlantı bırakılır:
+/// aynı bilgisayarda henüz güncellenmemiş panel ya da istemci varsa ayarlarını ve anahtarını bulmaya devam eder.
+fn adopt_data_dir(old: &Path, new: &Path) -> PathBuf {
+    if !new.exists() && is_real_dir(old) && fs::rename(old, new).is_ok() {
+        link_dir(old, new);
+    }
+    // Başka bir süreç aynı anda taşımış olabilir: önce yeni ada bakılır.
+    if !new.exists() && is_real_dir(old) {
+        return old.to_path_buf();
+    }
+    new.to_path_buf()
+}
+
+#[cfg(unix)]
+fn link_dir(link: &Path, target: &Path) {
+    let _ = std::os::unix::fs::symlink(target, link);
+}
+
+#[cfg(windows)]
+fn link_dir(link: &Path, target: &Path) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    // Junction, symlink'in aksine yönetici yetkisi istemez.
+    let _ = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .args([link, target])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
 }
 
 /// Öğrenci bilgisayarındaki KilitX klasörünün varsayılan adı (panelde Ayarlar → Genel'den değiştirilir).
@@ -318,6 +358,30 @@ pub fn reap(mut child: std::process::Child) {
 mod tests {
     use super::*;
     use crate::models::default_lessons;
+
+    #[test]
+    fn data_dir_rename() {
+        let base = std::env::temp_dir().join(format!("kilitx-veri-{}", crate::crypto::random_token(4)));
+        let (old, new) = (base.join("lab-kilit"), base.join("kilitx"));
+        // Yeni kurulum: eski klasör yok.
+        assert_eq!(adopt_data_dir(&old, &new), new);
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("panel.key"), "a").unwrap();
+        assert_eq!(adopt_data_dir(&old, &new), new);
+        assert_eq!(fs::read_to_string(new.join("panel.key")).unwrap(), "a");
+        // Eski ad yeni klasörü gösterir: güncellenmemiş program aynı dosyaları okur ve yazar.
+        assert!(!is_real_dir(&old));
+        fs::write(old.join("panel.key"), "b").unwrap();
+        assert_eq!(adopt_data_dir(&old, &new), new);
+        assert_eq!(fs::read_to_string(new.join("panel.key")).unwrap(), "b");
+        // İki gerçek klasör varsa yenisi kullanılır, üzerine yazılmaz.
+        let (old2, new2) = (base.join("e"), base.join("y"));
+        fs::create_dir_all(&old2).unwrap();
+        fs::create_dir_all(&new2).unwrap();
+        assert_eq!(adopt_data_dir(&old2, &new2), new2);
+        assert!(is_real_dir(&old2));
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn user_folder_rename() {

@@ -9,9 +9,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="KilitX — Bilgisayar laboratuvarı kilit ve yönetim sistemi">
 <meta property="og:description" content="Laboratuvarı tek tıkla kilitleyin, öğrenci ekranlarını canlı izleyin, kilidi telefondaki 5 haneli kodla açın, sınıfları telefondan internetten yönetin. Ücretsiz ve açık kaynak.">
-<meta property="og:image" content="https://volkansari.github.io/KilitX/img/lab-kilit-512.png">
-<link rel="icon" href="img/lab-kilit-64.png" type="image/png">
-<link rel="apple-touch-icon" href="img/lab-kilit-256.png">
+<meta property="og:image" content="https://volkansari.github.io/KilitX/img/kilitx-512.png">
+<link rel="icon" href="img/kilitx-64.png" type="image/png">
+<link rel="apple-touch-icon" href="img/kilitx-256.png">
 <style>
   :root {
     --navy: #13325f;
@@ -219,7 +219,7 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#"><img src="img/lab-kilit-64.png" alt="">KilitX</a>
+    <a class="brand" href="#"><img src="img/kilitx-64.png" alt="">KilitX</a>
     <button class="menu-btn" aria-label="Menü" aria-expanded="false" aria-controls="menu">☰</button>
     <nav id="menu">
       <a href="#ozellikler">Özellikler</a>
@@ -356,7 +356,7 @@
       <div class="card"><h3>🐧 Pardus · Debian · Ubuntu</h3><p>Grafik kurulum sihirbazı (.run). Öğrenci bilgisayarlarında X11 oturumu önerilir.</p>
         <div class="links">
           <a data-asset="-pardus23-amd64.run" href="https://github.com/volkansari/KilitX/releases/latest">Pardus 23 / Debian 12 <small>.run</small></a>
-          <a data-asset="re:^LabKilit-Setup-[0-9.]+-amd64\.run$" href="https://github.com/volkansari/KilitX/releases/latest">Yeni sürümler, 64 bit <small>.run</small></a>
+          <a data-asset="re:^(KilitX|LabKilit)-Setup-[0-9.]+-amd64\.run$" href="https://github.com/volkansari/KilitX/releases/latest">Yeni sürümler, 64 bit <small>.run</small></a>
           <a data-asset="-i386.run" href="https://github.com/volkansari/KilitX/releases/latest">32 bit <small>.run</small></a>
         </div></div>
       <div class="card"><h3>📱 KilitX Mobil</h3><p>Öğretmen telefonu için kod üreteci ve internetten sınıf yönetimi.</p>
@@ -448,7 +448,7 @@
         const key = a.dataset.asset;
         const match = key.startsWith('re:')
           ? (n => new RegExp(key.slice(3)).test(n))
-          : (n => n.startsWith('LabKilit') && n.endsWith(key));
+          : (n => /^(KilitX|LabKilit)/.test(n) && n.endsWith(key));
         const asset = rel.assets.find(x => match(x.name));
         if (asset) {
           a.href = asset.browser_download_url;

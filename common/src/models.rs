@@ -368,6 +368,8 @@ pub struct BundleCloud {
     pub kt: String,
     /// Panelin uyguladığı son işlem kimliği; bilgisayar yalnızca sonrakileri kendisi uygular
     pub son: String,
+    /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+    pub db: String,
 }
 
 /// İstemcilerin medya dosyalarını çekerken kullandığı klasör adı (`transfer::fetch_file`).

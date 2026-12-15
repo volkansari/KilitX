@@ -167,10 +167,10 @@ fn keypad(ui: &mut egui::Ui, enabled: bool, key: egui::Vec2) -> Option<Pad> {
 }
 
 pub fn run() {
-    // Geliştirme önizlemesi: debug derlemede LABKILIT_KILIT_ONIZLEME ayarlıysa kilit ekranı
+    // Geliştirme önizlemesi: debug derlemede KILITX_KILIT_ONIZLEME ayarlıysa kilit ekranı
     // 1280x800 pencere olarak açılır (klavye kancası ve tam ekran zorlaması yok). Yayın
     // derlemelerinde bu dal derlenmez; öğrenci ortam değişkeniyle kilidi pencereye çeviremez.
-    let preview_env = if cfg!(debug_assertions) { std::env::var("LABKILIT_KILIT_ONIZLEME").ok() } else { None };
+    let preview_env = if cfg!(debug_assertions) { std::env::var("KILITX_KILIT_ONIZLEME").ok() } else { None };
     let preview = preview_env.is_some();
     let preview_panel = preview_env.as_deref() == Some("panel");
     #[cfg(windows)]

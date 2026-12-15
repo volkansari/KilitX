@@ -29,7 +29,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/ikon/lab-kilit-256.png
+    - assets/ikon/kilitx-256.png
     # Arayüz çevirileri (bkz. lib/i18n.dart, ../araclar/ceviri.py)
     - assets/locales/
 

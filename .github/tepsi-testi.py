@@ -70,7 +70,7 @@ def main():
 
     watcher = subprocess.Popen([WATCHER_BIN])
     icon = wait("simge göründü", ours)
-    wait("simge adı", lambda: icon.props.icon_name == "lab-kilit")
+    wait("simge adı", lambda: icon.props.icon_name == "kilitx")
     print("ipucu:", repr(icon.props.tooltip_text))
 
     watcher.terminate()

@@ -70,7 +70,7 @@ fn show(app: ClientApp) {
         viewport: crate::off_taskbar(egui::ViewportBuilder::default())
             .with_title("KilitX")
             .with_icon(crate::app_icon())
-            .with_app_id("lab-kilit-gonder")
+            .with_app_id("kilitx-gonder")
             .with_inner_size([420.0, 270.0]),
         centered: true,
         ..Default::default()

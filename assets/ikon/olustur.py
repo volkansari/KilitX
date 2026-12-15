@@ -5,9 +5,9 @@ Kaynak: assets/ikon/kilitx-kaynak.png (gri arka plan üzerinde yuvarlak köşeli
 Kullanım:  python assets/ikon/olustur.py      (gerekli: pip install pillow)
 
 Üretilenler:
-  assets/ikon/lab-kilit-{16..1024}.png, lab-kilit.ico   masaüstü, Windows, Linux paketleri
-  docs/img/lab-kilit-{64,256,512}.png                    web sitesi
-  mobil/assets/ikon/lab-kilit-256.png                    mobil Hakkında sayfası
+  assets/ikon/kilitx-{16..1024}.png, kilitx.ico   masaüstü, Windows, Linux paketleri
+  docs/img/kilitx-{64,256,512}.png                    web sitesi
+  mobil/assets/ikon/kilitx-256.png                    mobil Hakkında sayfası
   mobil/assets/ikon/kare-1024.png                        iOS / web / eski Android (kenar kenara)
   mobil/assets/ikon/on-1024.png                          Android uyarlanabilir simge ön katmanı
 (Dosya adları kurulum paketleri ve otomatik güncellemeyle uyum için eski adlarıyla kalır.)
@@ -98,14 +98,14 @@ def main() -> None:
 
     ikon = ROOT / "assets/ikon"
     for s in (16, 24, 32, 48, 64, 128, 256, 512, 1024):
-        icon.resize((s, s), Image.LANCZOS).save(ikon / f"lab-kilit-{s}.png", optimize=True)
-    icon.save(ikon / "lab-kilit.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
+        icon.resize((s, s), Image.LANCZOS).save(ikon / f"kilitx-{s}.png", optimize=True)
+    icon.save(ikon / "kilitx.ico", sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
 
     for s in (64, 256, 512):
-        icon.resize((s, s), Image.LANCZOS).save(ROOT / f"docs/img/lab-kilit-{s}.png", optimize=True)
+        icon.resize((s, s), Image.LANCZOS).save(ROOT / f"docs/img/kilitx-{s}.png", optimize=True)
 
     mob = ROOT / "mobil/assets/ikon"
-    icon.resize((256, 256), Image.LANCZOS).save(mob / "lab-kilit-256.png", optimize=True)
+    icon.resize((256, 256), Image.LANCZOS).save(mob / "kilitx-256.png", optimize=True)
     square = full_bleed(src)
     square.save(mob / "kare-1024.png", optimize=True)
     # Uyarlanabilir simge: görünen alan ortadaki ~%66; logo bu alana sığacak şekilde küçültülür.

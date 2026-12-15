@@ -34,7 +34,7 @@ jobs:
             libxkbcommon-dev libwayland-dev ffmpeg
       - run: bash .github/hata-notu.sh "Rust test (Linux)" cargo test --workspace
         env:
-          LABKILIT_REQUIRE_FFMPEG: "1"
+          KILITX_REQUIRE_FFMPEG: "1"
 
   rust-windows:
     name: Rust check (Windows)
@@ -59,8 +59,47 @@ jobs:
           $bin = "target\iss-test"
           New-Item -ItemType Directory -Force $bin, dist | Out-Null
           "lab-yonetim.exe", "lab-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
-          & $iscc /Q "/DAppVersion=0.0.0" "/DBinDir=..\$bin" installer/lab-kilit.iss
+          & $iscc /Q "/DAppVersion=0.0.0" "/DBinDir=..\$bin" installer/kilitx.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Eski adlı (LabKilit) gerçek 1.20.0 kurulumunun üzerine sessiz güncelleme: uzaktan güncellemenin yaptığı gibi.
+      - name: Upgrade from 1.20.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo build --release --workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=99.0.0" installer/kilitx.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Invoke-WebRequest "https://github.com/volkansari/KilitX/releases/download/v1.20.0/LabKilit-Setup-1.20.0-x64.exe" -OutFile eski.exe
+          function Install-Setup($exe, $extra) {
+            $p = Start-Process $exe -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/OTOMATIKGIRIS=0", "/LOG=$PWD\kurulum.log") + $extra) -PassThru
+            if (-not $p.WaitForExit(300000)) { Get-Content kurulum.log -Tail 40; throw "$exe bitmedi" }
+            if ($p.ExitCode -ne 0) { Get-Content kurulum.log -Tail 40; throw "$exe : $($p.ExitCode)" }
+          }
+          function Assert($ok, $what) { if (-not $ok) { Get-Content kurulum.log -Tail 60; throw "BAŞARISIZ: $what" }; Write-Host "tamam: $what" }
+          $old = "$env:ProgramFiles\LabKilit"; $new = "$env:ProgramFiles\KilitX"
+          $oldKey = "$env:ProgramData\LabKilit\servis\kimlik.key"; $newKey = "$env:ProgramData\KilitX\servis\kimlik.key"
+          Install-Setup ".\eski.exe" @("/COMPONENTS=istemci,yonetim", "/SUNUCU=10.0.0.9", "/GRUP=9-B")
+          Start-Sleep 8
+          Assert (Test-Path "$old\lab-kilit-servis.exe") "1.20.0 kuruldu"
+          Assert (Test-Path $oldKey) "1.20.0 servisi çalıştı"
+          $id = (Get-FileHash $oldKey).Hash
+          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim")
+          Start-Sleep 12
+          Assert ((Get-Content "$new\kurulum.json" -Raw) -match "10\.0\.0\.9") "sunucu ayarı korundu"
+          Assert (-not (Test-Path $old)) "eski program klasörü kalktı"
+          Assert ((Test-Path $newKey) -and (Get-FileHash $newKey).Hash -eq $id) "servis kimliği ve anahtarları taşındı"
+          Assert (-not (Test-Path "$env:ProgramData\LabKilit")) "eski servis klasörü kalktı"
+          Assert ([bool](Get-Process kilitx-servis -ErrorAction SilentlyContinue)) "yeni servis çalışıyor"
+          Assert (-not (Get-Process lab-kilit-servis -ErrorAction SilentlyContinue)) "eski servis durdu"
+          Assert ([bool](Get-ScheduledTask -TaskPath "\KilitX\" -TaskName Servis -ErrorAction SilentlyContinue)) "yeni görev var"
+          Assert (-not (Get-ScheduledTask -TaskPath "\LabKilit\" -ErrorAction SilentlyContinue)) "eski görev yok"
+          $run = Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
+          Assert ($run.KilitX -like "*$new*" -and -not $run.LabKilit) "otomatik başlatma"
+          $p = Start-Process "$new\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          $p.WaitForExit(120000) | Out-Null
+          Start-Sleep 8
+          Assert (-not (Test-Path "$new\lab-istemci.exe")) "kaldırma"
 
   rust-linux-i386:
     name: Rust check (Linux i386, 32 bit)
@@ -93,29 +132,48 @@ jobs:
               libasound2-dev libgtk-3-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxkbcommon-dev libwayland-dev ffmpeg
             curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
             . "$HOME/.cargo/env"
-            export LABKILIT_REQUIRE_FFMPEG=1
+            export KILITX_REQUIRE_FFMPEG=1
             cargo test --workspace
             cargo install cargo-deb --locked
-            export LABKILIT_VARIANT=pardus23
+            export KILITX_VARIANT=pardus23
             cargo build --release --workspace
             cargo deb -p lab-istemci --no-build --deb-revision 1pardus23
             cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
             mkdir -p /tmp/debs && cp target/debian/*pardus23*.deb /tmp/debs/
             sh packaging/linux/run-olustur.sh 0.0.0 amd64 -pardus23 /tmp/debs /tmp/kurulum.run
+            # Eski adlı (lab-kilit) gerçek bir 1.20.0 kurulumunun üzerine: ayarlar ve anahtarlar yeni adlara taşınmalı.
+            curl -fsSL -o /tmp/eski.run https://github.com/volkansari/KilitX/releases/download/v1.20.0/LabKilit-Setup-1.20.0-pardus23-amd64.run
+            sh /tmp/eski.run --tam --sunucu 10.0.0.9 --grup 9-B --sessiz
+            /usr/bin/lab-istemci servis & svc=$!
+            sleep 3; kill $svc; wait $svc || true
+            kimlik=$(sha256sum < /var/lib/lab-kilit/kimlik.key)
+            mkdir -p ~/.config/lab-kilit && echo deneme > ~/.config/lab-kilit/panel.key
+            dpkg -i --force-downgrade /tmp/debs/*.deb
+            grep -q "10.0.0.9" /etc/kilitx/kurulum.json
+            test ! -e /etc/lab-kilit
+            test ! -e /etc/xdg/autostart/lab-kilit.desktop
+            test ! -e /lib/systemd/system/lab-kilit-servis.service
+            /usr/bin/lab-istemci servis & svc=$!
+            sleep 3; kill $svc; wait $svc || true
+            test "$kimlik" = "$(sha256sum < /var/lib/kilitx/kimlik.key)"
+            test ! -e /var/lib/lab-kilit
+            /usr/bin/lab-istemci --help > /dev/null
+            test "$(cat ~/.config/kilitx/panel.key)" = deneme
+            test "$(cat ~/.config/lab-kilit/panel.key)" = deneme
             sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
             dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
             /usr/bin/lab-istemci --help | head -1
             # KilitX servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
-            test -f /lib/systemd/system/lab-kilit-servis.service
+            test -f /lib/systemd/system/kilitx-servis.service
             /usr/bin/lab-istemci servis & svc=$!
             sleep 3
-            test "$(stat -c %a /var/lib/lab-kilit)" = 700
-            test -s /var/lib/lab-kilit/kimlik.key
+            test "$(stat -c %a /var/lib/kilitx)" = 700
+            test -s /var/lib/kilitx/kimlik.key
             kill $svc
             # Bildirim alanı simgesi ve menüsü, Pardus 23 Cinnamon ile aynı bileşenle (xapp-sn-watcher).
             apt-get install -y --no-install-recommends xvfb xauth dbus dbus-x11 xapp-sn-watcher hicolor-icon-theme \
               desktop-file-utils libxkbcommon-x11-0 x11-utils libgl1-mesa-dri libgl1 libegl1 python3-gi gir1.2-xapp-1.0 gir1.2-dbusmenu-glib-0.4
-            desktop-file-validate /usr/share/applications/lab-kilit-gonder.desktop
+            desktop-file-validate /usr/share/applications/kilitx-gonder.desktop
             XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz
           '
@@ -135,10 +193,10 @@ jobs:
           printf '[daemon]\n#WaylandEnable=false\n\n[security]\n' | sudo tee /etc/gdm3/daemon.conf
           sudo sh "$S" --x11 --sessiz
           grep -qx 'WaylandEnable=false' /etc/gdm3/daemon.conf
-          test -f /etc/gdm3/daemon.conf.labkilit-yedek
+          test -f /etc/gdm3/daemon.conf.kilitx-yedek
           sudo sh "$S" --wayland --sessiz
           grep -qx '#WaylandEnable=false' /etc/gdm3/daemon.conf
-          test ! -f /etc/gdm3/daemon.conf.labkilit-yedek
+          test ! -f /etc/gdm3/daemon.conf.kilitx-yedek
       - name: GDM without the key
         run: |
           printf '[daemon]\nAutomaticLoginEnable=false\n' | sudo tee /etc/gdm3/daemon.conf
@@ -151,10 +209,10 @@ jobs:
           sudo mkdir -p /usr/share/xsessions
           printf '[Desktop Entry]\nName=Plasma (X11)\n' | sudo tee /usr/share/xsessions/plasmax11.desktop
           sudo sh "$S" --x11 --sessiz
-          grep -q 'DisplayServer=x11' /etc/sddm.conf.d/10-labkilit-x11.conf
+          grep -q 'DisplayServer=x11' /etc/sddm.conf.d/10-kilitx-x11.conf
           sudo grep -q 'Session=/usr/share/xsessions/plasmax11.desktop' /var/lib/sddm/state.conf
           sudo sh "$S" --wayland --sessiz
-          test ! -f /etc/sddm.conf.d/10-labkilit-x11.conf
+          test ! -f /etc/sddm.conf.d/10-kilitx-x11.conf
       - name: Autologin on and off (LightDM, GDM, SDDM)
         run: |
           S=packaging/linux/kurulum.sh
@@ -164,14 +222,14 @@ jobs:
           sudo mkdir -p /etc/lightdm
           printf '[Seat:*]\nautologin-user=eski\n' | sudo tee /etc/lightdm/lightdm.conf
           sudo sh "$S" --otomatik-giris "$U" --sessiz
-          grep -qx "autologin-user=$U" /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
-          grep -qx '#labkilit# autologin-user=eski' /etc/lightdm/lightdm.conf
+          grep -qx "autologin-user=$U" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+          grep -qx '#kilitx# autologin-user=eski' /etc/lightdm/lightdm.conf
           sudo sh "$S" --otomatik-giris-kaldir --sessiz
-          test ! -f /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
+          test ! -f /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
           grep -qx 'autologin-user=eski' /etc/lightdm/lightdm.conf
           # Kullanıcı verilmezse kurulumu yapan (sudo) hesap kullanılır.
           sudo sh "$S" --otomatik-giris --sessiz
-          grep -qx "autologin-user=$U" /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
+          grep -qx "autologin-user=$U" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
           sudo sh "$S" --otomatik-giris-kaldir --sessiz
           # GDM
           echo /usr/sbin/gdm3 | sudo tee /etc/X11/default-display-manager
@@ -187,14 +245,23 @@ jobs:
           echo /usr/bin/sddm | sudo tee /etc/X11/default-display-manager
           sudo sh "$S" --x11 --sessiz
           sudo sh "$S" --otomatik-giris "$U" --sessiz
-          grep -qx "User=$U" /etc/sddm.conf.d/90-labkilit-otomatik-giris.conf
-          grep -qx 'Session=plasmax11.desktop' /etc/sddm.conf.d/90-labkilit-otomatik-giris.conf
+          grep -qx "User=$U" /etc/sddm.conf.d/90-kilitx-otomatik-giris.conf
+          grep -qx 'Session=plasmax11.desktop' /etc/sddm.conf.d/90-kilitx-otomatik-giris.conf
           sudo sh "$S" --otomatik-giris-kaldir --sessiz
-          test ! -f /etc/sddm.conf.d/90-labkilit-otomatik-giris.conf
+          test ! -f /etc/sddm.conf.d/90-kilitx-otomatik-giris.conf
+          # 1.20 ve öncesinin eski adlı ayarları da geri alınabilmeli.
+          echo /usr/sbin/lightdm | sudo tee /etc/X11/default-display-manager
+          printf '[Seat:*]\n#labkilit# autologin-user=eski\n' | sudo tee /etc/lightdm/lightdm.conf
+          printf '[Seat:*]\nautologin-user=x\n' | sudo tee /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
+          printf '[daemon]\n# labkilit-otomatik-giris\nAutomaticLoginEnable=true\nAutomaticLogin=x\n#labkilit# AutomaticLoginEnable=false\n' | sudo tee /etc/gdm3/daemon.conf
+          sudo sh "$S" --otomatik-giris-kaldir --sessiz
+          test -z "$(ls /etc/lightdm/lightdm.conf.d/)"
+          grep -qx 'autologin-user=eski' /etc/lightdm/lightdm.conf
+          test "$(cat /etc/gdm3/daemon.conf)" = "$(printf '[daemon]\nAutomaticLoginEnable=false')"
           # root için ayarlanmaz
           echo /usr/sbin/lightdm | sudo tee /etc/X11/default-display-manager
           sudo sh "$S" --otomatik-giris root --sessiz
-          test ! -f /etc/lightdm/lightdm.conf.d/90-labkilit-otomatik-giris.conf
+          test ! -f /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
 
   flutter:
     name: Flutter test (KilitX Mobil)
@@ -219,7 +286,7 @@ jobs:
           grep -q "_flutter.loader.load()" build/web/flutter_bootstrap.js || { echo "::error::Özel flutter_bootstrap.js kullanılmadı"; exit 1; }
       - uses: actions/upload-artifact@v7
         with:
-          name: lab-kilit-mobil-web-ci
+          name: kilitx-mobil-web-ci
           path: mobil/build/web
           retention-days: 7
       - uses: actions/setup-java@v6

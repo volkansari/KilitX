@@ -1,16 +1,16 @@
 ﻿; KilitX - Windows kurulum programı (Inno Setup 6.3+)
 ;
 ; Derleme (depo kökünden, önce: cargo build --release --workspace):
-;   iscc /DAppVersion=1.0.0 installer\lab-kilit.iss
-; Çıktı: dist\LabKilit-Setup-<sürüm>-x64.exe
+;   iscc /DAppVersion=1.0.0 installer\kilitx.iss
+; Çıktı: dist\KilitX-Setup-<sürüm>-x64.exe
 ;
 ; 32 bit (önce: cargo build --release --workspace --target i686-pc-windows-msvc):
-;   iscc /DAppVersion=1.0.0 /DArch=x86 /DBinDir=..\target\i686-pc-windows-msvc\release installer\lab-kilit.iss
-; Çıktı: dist\LabKilit-Setup-<sürüm>-x86.exe
+;   iscc /DAppVersion=1.0.0 /DArch=x86 /DBinDir=..\target\i686-pc-windows-msvc\release installer\kilitx.iss
+; Çıktı: dist\KilitX-Setup-<sürüm>-x86.exe
 ;
 ; Sessiz kurulum örnekleri:
-;   LabKilit-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=istemci /SUNUCU=192.168.1.10 /GRUP=10-A
-;   LabKilit-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=yonetim
+;   KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=istemci /SUNUCU=192.168.1.10 /GRUP=10-A
+;   KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=yonetim
 ; /SUNUCU verilmezse istemci yönetim bilgisayarını ağda otomatik bulur.
 ;
 ; Otomatik giriş (öğrenci bilgisayarı Windows şifresi sormadan açılır; ilk kurulumda varsayılan açık):
@@ -38,7 +38,10 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=KilitX
-DefaultDirName={autopf}\LabKilit
+; Önceki klasör [Code] içinde bulunur: 1.20 ve öncesinin "LabKilit" klasörü yerine yanındaki "KilitX" önerilir,
+; elle seçilmiş başka bir klasör korunur.
+DefaultDirName={code:DefaultDir}
+UsePreviousAppDir=no
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
@@ -47,12 +50,12 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #endif
 OutputDir=..\dist
-OutputBaseFilename=LabKilit-Setup-{#AppVersion}-{#Arch}
+OutputBaseFilename=KilitX-Setup-{#AppVersion}-{#Arch}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 LicenseFile=..\LICENSE
-SetupIconFile=..\assets\ikon\lab-kilit.ico
+SetupIconFile=..\assets\ikon\kilitx.ico
 UninstallDisplayIcon={app}\lab-yonetim.exe
 UninstallDisplayName={#AppName}
 CloseApplications=yes
@@ -81,7 +84,7 @@ Source: "{#BinDir}\lab-yonetim.exe"; DestDir: "{app}"; Components: yonetim; Flag
 Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
 ; KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): SYSTEM olarak ayrı adlı kopyadan çalışır,
 ; böylece güncelleme sırasında lab-istemci.exe kilitli kalmaz.
-Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; DestName: "lab-kilit-servis.exe"; Components: istemci; Flags: ignoreversion
+Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; DestName: "kilitx-servis.exe"; Components: istemci; Flags: ignoreversion
 ; Yönetim panelindeki "Kurulum" penceresinin öğrenci paketi oluşturabilmesi için istemcinin bir kopyası
 Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}\dagitim"; Components: yonetim and not istemci; Flags: ignoreversion
 ; Kilit ekranında video oynatmak için ffmpeg (derleme klasöründe varsa eklenir; CI x64 için indirir).
@@ -102,6 +105,8 @@ Type: files; Name: "{group}\Lab Kilit Yönetim.lnk"
 Type: files; Name: "{group}\Lab Kilit Yönetim (konsol).lnk"
 Type: files; Name: "{group}\Lab Kilit Dosya Gönder.lnk"
 Type: files; Name: "{group}\Lab Kilit Kaldır.lnk"
+; 1.20 ve öncesi: servisin eski adlı kopyası (elle seçilmiş klasörde kalır)
+Type: files; Name: "{app}\lab-kilit-servis.exe"
 ; 1.19 ve öncesi: öğrenci bilgisayarından dosya gönderme kaldırıldı
 Type: files; Name: "{commondesktop}\KilitX Dosya Gönder.lnk"
 Type: files; Name: "{group}\KilitX Dosya Gönder.lnk"
@@ -115,18 +120,22 @@ Name: "{commondesktop}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "
 Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
 
 [Registry]
-Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LabKilit"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci; Tasks: otobaslat
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "LabKilit"; Flags: deletevalue; Components: istemci
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KilitX"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci; Tasks: otobaslat
 
 [Run]
-; Güvenlik duvarı: önce eski kurallar silinir, sonra eklenir (yeniden kurulumda çift kural oluşmaz).
+; Güvenlik duvarı: önce eski kurallar (1.20 ve öncesinde "LabKilit ...") silinir, sonra eklenir (yeniden kurulumda çift kural oluşmaz).
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit TCP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit UDP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""LabKilit TCP"" dir=in action=allow protocol=TCP localport=7877,7878"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari; StatusMsg: "Güvenlik duvarı ayarlanıyor..."
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""LabKilit UDP"" dir=in action=allow protocol=UDP localport=7879"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit Dosya"""; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""LabKilit Dosya"" dir=in action=allow protocol=TCP localport=7880"; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX TCP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX UDP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX TCP"" dir=in action=allow protocol=TCP localport=7877,7878"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari; StatusMsg: "Güvenlik duvarı ayarlanıyor..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX UDP"" dir=in action=allow protocol=UDP localport=7879"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX Dosya"""; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX Dosya"" dir=in action=allow protocol=TCP localport=7880"; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
 ; KilitX servisini zamanlanmış görev olarak kaydet ve başlat (açılışta, SYSTEM)
-Filename: "{app}\lab-kilit-servis.exe"; Parameters: "servis-kur"; Flags: runhidden; Components: istemci; StatusMsg: "KilitX servisi kuruluyor..."
+Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kur"; Flags: runhidden; Components: istemci; StatusMsg: "KilitX servisi kuruluyor..."
 ; Kurulum bitince
 Filename: "{app}\lab-yonetim.exe"; Description: "KilitX Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
 ; Panelden yapılan güncellemede (/PANELIBASLAT=1) kurulum bitince panel yeniden açılır.
@@ -135,14 +144,14 @@ Filename: "{app}\lab-istemci.exe"; Description: "KilitX istemcisini şimdi başl
 
 [UninstallRun]
 ; Yalnızca KilitX'in açtığı otomatik girişi kapatır.
-Filename: "{app}\lab-kilit-servis.exe"; Parameters: "otomatik-giris-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "OtomatikGiris"
-Filename: "{app}\lab-kilit-servis.exe"; Parameters: "servis-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "Servis"
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-kilit-servis.exe"; Flags: runhidden; RunOnceId: "KillServis"
+Filename: "{app}\kilitx-servis.exe"; Parameters: "otomatik-giris-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "OtomatikGiris"
+Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "Servis"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-servis.exe"; Flags: runhidden; RunOnceId: "KillServis"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-istemci.exe"; Flags: runhidden; RunOnceId: "KillIstemci"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-yonetim.exe"; Flags: runhidden; RunOnceId: "KillYonetim"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit Dosya"""; Flags: runhidden; RunOnceId: "FwDosya"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX Dosya"""; Flags: runhidden; RunOnceId: "FwDosya"
 
 [UninstallDelete]
 Type: files; Name: "{app}\kurulum.json"
@@ -154,9 +163,80 @@ var
   AutoLoginPage: TInputQueryWizardPage;
   AutoLoginCheck: TNewCheckBox;
   AutoLoginWasInstalled: Boolean;
+  { 1.20 ve öncesinin program klasörü ("...\LabKilit"); yoksa boş }
+  OldDir: String;
 
 function SetEnvironmentVariable(lpName: String; lpValue: String): BOOL;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+
+{ Kurulum klasörü. Önceki kurulum "LabKilit" adlı klasördeyse yanındaki "KilitX" seçilir ve eski klasör
+  kurulumun sonunda temizlenir (RemoveOldDir). }
+function DefaultDir(Param: String): String;
+var
+  Prev: String;
+begin
+  Result := ExpandConstant('{autopf}\KilitX');
+  Prev := '';
+  RegQueryStringValue(HKLM, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C7E2A-4B8D-4E6A-9C3B-1A2D5E7F9B10}_is1',
+    'Inno Setup: App Path', Prev);
+  Prev := RemoveBackslashUnlessRoot(Prev);
+  if Prev <> '' then
+  begin
+    if CompareText(ExtractFileName(Prev), 'LabKilit') = 0 then
+    begin
+      OldDir := Prev;
+      Result := AddBackslash(ExtractFileDir(Prev)) + 'KilitX';
+    end
+    else
+      Result := Prev;
+  end
+  { Panelin kur.bat paketiyle kurulmuş (kurulum kaydı yok) }
+  else if FileExists(ExpandConstant('{autopf}\LabKilit\lab-istemci.exe')) then
+    OldDir := ExpandConstant('{autopf}\LabKilit');
+end;
+
+{ Eski klasördeki ayarları ve elle konmuş ffmpeg'i yeni klasöre alır, KilitX'in kendi dosyalarını siler.
+  Kullanıcının koyduğu başka dosya varsa klasör kalır. }
+procedure RemoveOldDir;
+var
+  Names: TArrayOfString;
+  I, Code: Integer;
+begin
+  if (OldDir = '') or (CompareText(OldDir, RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0) then
+    exit;
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-kilit-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  if WizardIsComponentSelected('istemci') then
+  begin
+    if FileExists(OldDir + '\kurulum.json') and not FileExists(ExpandConstant('{app}\kurulum.json')) then
+      if not CopyFile(OldDir + '\kurulum.json', ExpandConstant('{app}\kurulum.json'), True) then
+      begin
+        Log('kurulum.json taşınamadı; eski klasör bırakıldı.');
+        exit;
+      end;
+    if FileExists(OldDir + '\ffmpeg.exe') and not FileExists(ExpandConstant('{app}\ffmpeg.exe')) then
+      CopyFile(OldDir + '\ffmpeg.exe', ExpandConstant('{app}\ffmpeg.exe'), True);
+  end;
+  SetArrayLength(Names, 14);
+  Names[0] := 'lab-yonetim.exe';
+  Names[1] := 'lab-istemci.exe';
+  Names[2] := 'lab-kilit-servis.exe';
+  Names[3] := 'ffmpeg.exe';
+  Names[4] := 'ffmpeg-LICENSE.txt';
+  Names[5] := 'BENIOKU.md';
+  Names[6] := 'LICENSE';
+  Names[7] := 'kurulum.json';
+  Names[8] := 'dagitim\lab-istemci.exe';
+  Names[9] := 'dagitim\ffmpeg.exe';
+  Names[10] := 'unins000.exe';
+  Names[11] := 'unins000.dat';
+  Names[12] := 'unins000.msg';
+  Names[13] := 'kilitx-servis.exe';
+  for I := 0 to GetArrayLength(Names) - 1 do
+    DeleteFile(OldDir + '\' + Names[I]);
+  RemoveDir(OldDir + '\dagitim');
+  if not RemoveDir(OldDir) then
+    Log('Eski klasör boş değil, bırakıldı: ' + OldDir);
+end;
 
 { Önceki bir KilitX kurulumu var mı? (güncellemede otomatik giriş ayarına dokunulmaz) }
 function IsUpgrade: Boolean;
@@ -239,7 +319,7 @@ begin
       MsgBox('Anahtar dosyası bulunamadı: ' + F, mbError, MB_OK);
     exit;
   end;
-  if not Exec(ExpandConstant('{app}\lab-kilit-servis.exe'), 'anahtar-yukle "' + F + '"', '',
+  if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), 'anahtar-yukle "' + F + '"', '',
               SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
     Log(Format('Anahtarlar aktarılamadı (çıkış kodu %d).', [Code]));
 end;
@@ -256,9 +336,9 @@ begin
     exit;
   end;
   { Şifre komut satırında görünmesin: ortam değişkeniyle alt sürece geçer. }
-  SetEnvironmentVariable('LABKILIT_OTOMATIK_GIRIS_SIFRE', AutoLoginPage.Values[1]);
+  SetEnvironmentVariable('KILITX_OTOMATIK_GIRIS_SIFRE', AutoLoginPage.Values[1]);
   try
-    if not Exec(ExpandConstant('{app}\lab-kilit-servis.exe'), 'otomatik-giris-kur "' + User + '"', '',
+    if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), 'otomatik-giris-kur "' + User + '"', '',
                 SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
     begin
       Log(Format('Otomatik giriş ayarlanamadı (çıkış kodu %d).', [Code]));
@@ -268,7 +348,7 @@ begin
                mbError, MB_OK);
     end;
   finally
-    SetEnvironmentVariable('LABKILIT_OTOMATIK_GIRIS_SIFRE', '');
+    SetEnvironmentVariable('KILITX_OTOMATIK_GIRIS_SIFRE', '');
   end;
 end;
 
@@ -291,6 +371,7 @@ begin
   { Güncelleme sırasında çalışan programlar dosyaları kilitlemesin. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   { Servis, uzaktan güncellemede bu kurulumu başlatan süreçtir; kurulum ondan bağımsız sürer. }
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-kilit-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-yonetim.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
@@ -300,6 +381,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Lines: TArrayOfString;
 begin
+  if CurStep = ssPostInstall then
+    RemoveOldDir;
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('istemci') and AutoLoginWanted then
     SetupAutoLogin;
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('istemci') then

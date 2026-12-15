@@ -2,7 +2,7 @@
 //!
 //! Panel açılışta (ve istenince) GitHub'daki son sürümü denetler. Yeni sürüm varsa bu
 //! bilgisayara uygun dosyayı indirir, yayındaki SHA-256 listesiyle doğrular ve kurar:
-//! - Windows: kurulum programı (LabKilit-Setup-<sürüm>-x64/x86.exe) sessiz ve yönetici
+//! - Windows: kurulum programı (KilitX-Setup-<sürüm>-x64/x86.exe) sessiz ve yönetici
 //!   onayıyla çalışır; önceki bileşen seçimi ve istemci ayarları korunur, panel yeniden açılır.
 //! - Debian / Ubuntu / Pardus: .deb paketleri `pkexec apt-get install` ile kurulur
 //!   (Pardus 23 sürümü kendi `pardus23` paketlerini, 32 bit sürüm i386 paketlerini alır).
@@ -29,7 +29,7 @@ const API_URL: &str = "https://api.github.com/repos/volkansari/KilitX/releases/l
 const TAG_API_URL: &str = "https://api.github.com/repos/volkansari/KilitX/releases/tags/v";
 pub const RELEASES_URL: &str = "https://github.com/volkansari/KilitX/releases";
 /// Debian derlemesinin türü: Pardus 23 / Debian 12 yapısında derleme sırasında "pardus23" verilir.
-const VARIANT: Option<&str> = option_env!("LABKILIT_VARIANT");
+const VARIANT: Option<&str> = option_env!("KILITX_VARIANT");
 
 #[derive(Clone, Debug, Deserialize)]
 struct GhRelease {
@@ -65,7 +65,7 @@ pub fn plan_for(version: &str, os: &str, arch: &str, variant: Option<&str>, with
     match os {
         "windows" => {
             let (a, sums) = if arch == "x86" { ("x86", "WINDOWS-X86-SHA256SUMS.txt") } else { ("x64", "WINDOWS-SHA256SUMS.txt") };
-            Some(Plan { files: vec![format!("LabKilit-Setup-{version}-{a}.exe")], sums: sums.into() })
+            Some(Plan { files: vec![format!("KilitX-Setup-{version}-{a}.exe")], sums: sums.into() })
         }
         "linux" => {
             let (deb_arch, rev, sums) = match (arch, variant) {
@@ -141,6 +141,11 @@ pub fn dist_path(name: &str) -> Option<PathBuf> {
         return None;
     }
     let p = dist_dir().join(name);
+    if p.is_file() {
+        return Some(p);
+    }
+    // 1.20 ve öncesi istemciler Windows kurulumunu eski adıyla ister.
+    let p = dist_dir().join(kilitx_common::release::current_setup_name(name)?);
     p.is_file().then_some(p)
 }
 
@@ -237,7 +242,7 @@ pub fn download_setup(platform: &str, progress: &dyn Fn(String)) -> Result<PathB
     if let Ok(entries) = fs::read_dir(&dir) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with("LabKilit-Setup-") && !name.contains(VERSION) {
+            if (name.starts_with("KilitX-Setup-") || name.starts_with("LabKilit-Setup-")) && !name.contains(VERSION) {
                 let _ = fs::remove_file(e.path());
             }
         }
@@ -262,7 +267,7 @@ pub fn check() -> Result<Option<Release>, String> {
 }
 
 fn download_dir(version: &str) -> PathBuf {
-    std::env::temp_dir().join("lab-kilit-guncelleme").join(version)
+    std::env::temp_dir().join("kilitx-guncelleme").join(version)
 }
 
 /// Dosyaları indirir ve doğrular. `progress(indirilen, toplam)` çağrılır.
@@ -596,9 +601,9 @@ mod tests {
     #[test]
     fn plans() {
         let p = plan_for("1.5.0", "windows", "x86_64", None, false).unwrap();
-        assert_eq!(p.files, ["LabKilit-Setup-1.5.0-x64.exe"]);
+        assert_eq!(p.files, ["KilitX-Setup-1.5.0-x64.exe"]);
         assert_eq!(p.sums, "WINDOWS-SHA256SUMS.txt");
-        assert_eq!(plan_for("1.5.0", "windows", "x86", None, false).unwrap().files, ["LabKilit-Setup-1.5.0-x86.exe"]);
+        assert_eq!(plan_for("1.5.0", "windows", "x86", None, false).unwrap().files, ["KilitX-Setup-1.5.0-x86.exe"]);
         let p = plan_for("1.5.0", "linux", "x86_64", None, true).unwrap();
         assert_eq!(p.files, ["lab-yonetim_1.5.0-1_amd64.deb", "lab-istemci_1.5.0-1_amd64.deb"]);
         assert_eq!(p.sums, "LINUX-SHA256SUMS.txt");
@@ -614,9 +619,9 @@ mod tests {
     #[test]
     fn checksum_lines() {
         let h = "a".repeat(64);
-        let list = format!("{h}  dist/lab-yonetim_1.5.0-1_amd64.deb\n{}  LabKilit-Setup-1.5.0-x64.exe\n", "B".repeat(64));
+        let list = format!("{h}  dist/lab-yonetim_1.5.0-1_amd64.deb\n{}  KilitX-Setup-1.5.0-x64.exe\n", "B".repeat(64));
         assert_eq!(sum_for(&list, "lab-yonetim_1.5.0-1_amd64.deb"), Some(h));
-        assert_eq!(sum_for(&list, "LabKilit-Setup-1.5.0-x64.exe"), Some("b".repeat(64)));
+        assert_eq!(sum_for(&list, "KilitX-Setup-1.5.0-x64.exe"), Some("b".repeat(64)));
         assert_eq!(sum_for(&list, "lab-istemci_1.5.0-1_amd64.deb"), None);
     }
 

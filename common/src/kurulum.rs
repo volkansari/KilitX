@@ -1,7 +1,7 @@
 //! Kurulum (setup) yardımcıları: makine geneli istemci varsayılanları ve
 //! öğrenci bilgisayarlarına dağıtılacak kurulum paketinin betikleri.
 //!
-//! Kurulum programı (Windows'ta `LabKilit-Setup.exe`, ya da yönetim panelinin
+//! Kurulum programı (Windows'ta `KilitX-Setup.exe`, ya da yönetim panelinin
 //! oluşturduğu paketteki `kur.bat` / `kur.sh`) istemcinin yanına `kurulum.json`
 //! dosyasını bırakır. Bu dosya yalnızca yöneticinin yazabildiği bir klasörde
 //! durduğu için öğrenciler tarafından değiştirilemez; istemci, kullanıcının
@@ -34,10 +34,15 @@ pub fn kurulum_paths() -> Vec<PathBuf> {
     }
     #[cfg(windows)]
     if let Some(pd) = std::env::var_os("ProgramData") {
-        out.push(PathBuf::from(pd).join("LabKilit").join(KURULUM_FILE));
+        // LabKilit: 1.20 ve öncesi
+        for name in ["KilitX", "LabKilit"] {
+            out.push(PathBuf::from(&pd).join(name).join(KURULUM_FILE));
+        }
     }
     #[cfg(not(windows))]
-    out.push(PathBuf::from("/etc/lab-kilit").join(KURULUM_FILE));
+    for dir in ["/etc/kilitx", "/etc/lab-kilit"] {
+        out.push(PathBuf::from(dir).join(KURULUM_FILE));
+    }
     out
 }
 
@@ -60,7 +65,10 @@ pub fn windows_install_script() -> String {
         "  pause".to_string(),
         "  exit /b 1".to_string(),
         ")".to_string(),
-        "set \"HEDEF=%ProgramFiles%\\LabKilit\"".to_string(),
+        "set \"HEDEF=%ProgramFiles%\\KilitX\"".to_string(),
+        // 1.20 ve öncesinin klasörü. Kurulum programıyla kurulduysa kaldırıcısı oradadır: aynı yere kurulur.
+        "set \"ESKI=%ProgramFiles%\\LabKilit\"".to_string(),
+        "if exist \"%ESKI%\\unins000.exe\" set \"HEDEF=%ESKI%\"".to_string(),
         "echo KilitX istemcisi kuruluyor: %HEDEF%".to_string(),
         "taskkill /f /im lab-istemci.exe >nul 2>&1".to_string(),
         "if not exist \"%HEDEF%\" mkdir \"%HEDEF%\"".to_string(),
@@ -71,20 +79,28 @@ pub fn windows_install_script() -> String {
         "  exit /b 1".to_string(),
         ")".to_string(),
         "if exist \"%~dp0kurulum.json\" copy /y \"%~dp0kurulum.json\" \"%HEDEF%\\kurulum.json\" >nul".to_string(),
+        "if not exist \"%HEDEF%\\kurulum.json\" if exist \"%ESKI%\\kurulum.json\" copy /y \"%ESKI%\\kurulum.json\" \"%HEDEF%\\kurulum.json\" >nul".to_string(),
         // KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): ayrı adlı kopyadan SYSTEM olarak çalışır.
-        "taskkill /f /im lab-kilit-servis.exe >nul 2>&1".to_string(),
-        "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\lab-kilit-servis.exe\" >nul".to_string(),
-        "\"%HEDEF%\\lab-kilit-servis.exe\" servis-kur".to_string(),
+        "taskkill /f /im kilitx-servis.exe >nul 2>&1".to_string(),
+        "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\kilitx-servis.exe\" >nul".to_string(),
+        "\"%HEDEF%\\kilitx-servis.exe\" servis-kur".to_string(),
         // Panel anahtarı ve (pakete eklendiyse) kilit açma anahtarları servisin korumalı klasörüne:
         // bilgisayar yönetime hiç bağlanmadan da açılabilir.
-        "if exist \"%~dp0anahtarlar.lkp\" \"%HEDEF%\\lab-kilit-servis.exe\" anahtar-yukle \"%~dp0anahtarlar.lkp\"".to_string(),
+        "if exist \"%~dp0anahtarlar.lkp\" \"%HEDEF%\\kilitx-servis.exe\" anahtar-yukle \"%~dp0anahtarlar.lkp\"".to_string(),
         // Kilit ekranında video oynatmak için (paket hazırlanırken varsa eklenir).
         "if exist \"%~dp0ffmpeg.exe\" copy /y \"%~dp0ffmpeg.exe\" \"%HEDEF%\\ffmpeg.exe\" >nul".to_string(),
+        "if not exist \"%HEDEF%\\ffmpeg.exe\" if exist \"%ESKI%\\ffmpeg.exe\" copy /y \"%ESKI%\\ffmpeg.exe\" \"%HEDEF%\\ffmpeg.exe\" >nul".to_string(),
+        // Eski adlı dosyalar (eski görevi "servis-kur" siler).
+        "del /f /q \"%ESKI%\\lab-kilit-servis.exe\" >nul 2>&1".to_string(),
+        "if /i not \"%HEDEF%\"==\"%ESKI%\" del /f /q \"%ESKI%\\lab-istemci.exe\" \"%ESKI%\\kurulum.json\" \"%ESKI%\\ffmpeg.exe\" >nul 2>&1".to_string(),
+        "rmdir \"%ESKI%\" >nul 2>&1".to_string(),
+        "reg delete \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /f >nul 2>&1".to_string(),
         "netsh advfirewall firewall delete rule name=\"LabKilit Dosya\" >nul 2>&1".to_string(),
+        "netsh advfirewall firewall delete rule name=\"KilitX Dosya\" >nul 2>&1".to_string(),
         format!(
-            "netsh advfirewall firewall add rule name=\"LabKilit Dosya\" dir=in action=allow protocol=TCP localport={port} >nul"
+            "netsh advfirewall firewall add rule name=\"KilitX Dosya\" dir=in action=allow protocol=TCP localport={port} >nul"
         ),
-        "reg add \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /t REG_SZ /d \"\\\"%HEDEF%\\lab-istemci.exe\\\"\" /f >nul".to_string(),
+        "reg add \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v KilitX /t REG_SZ /d \"\\\"%HEDEF%\\lab-istemci.exe\\\"\" /f >nul".to_string(),
         "del /f /q \"%PUBLIC%\\Desktop\\Lab Kilit Dosya Gonder.lnk\" >nul 2>&1".to_string(),
         "del /f /q \"%PUBLIC%\\Desktop\\KilitX Dosya Gonder.lnk\" >nul 2>&1".to_string(),
         "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut([Environment]::GetFolderPath('CommonDesktopDirectory')+'\\KilitX.lnk'); $s.TargetPath=$env:HEDEF+'\\lab-istemci.exe'; $s.Arguments='pencere'; $s.Save()\" >nul 2>&1".to_string(),
@@ -107,14 +123,21 @@ pub fn windows_uninstall_script() -> String {
         "  pause",
         "  exit /b 1",
         ")",
-        "set \"HEDEF=%ProgramFiles%\\LabKilit\"",
+        "set \"HEDEF=%ProgramFiles%\\KilitX\"",
+        // 1.20 ve öncesi: eski adlı klasör, servis ve kayıtlar
+        "if not exist \"%HEDEF%\\lab-istemci.exe\" set \"HEDEF=%ProgramFiles%\\LabKilit\"",
         "if exist \"%HEDEF%\\lab-kilit-servis.exe\" \"%HEDEF%\\lab-kilit-servis.exe\" servis-kaldir",
+        "if exist \"%HEDEF%\\kilitx-servis.exe\" \"%HEDEF%\\kilitx-servis.exe\" servis-kaldir",
         "taskkill /f /im lab-kilit-servis.exe >nul 2>&1",
+        "taskkill /f /im kilitx-servis.exe >nul 2>&1",
         "taskkill /f /im lab-istemci.exe >nul 2>&1",
         "reg delete \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /f >nul 2>&1",
         "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v LabKilit /f >nul 2>&1",
-        "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v DisableTaskMgr /f >nul 2>&1",
         "netsh advfirewall firewall delete rule name=\"LabKilit Dosya\" >nul 2>&1",
+        "reg delete \"HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v KilitX /f >nul 2>&1",
+        "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\" /v KilitX /f >nul 2>&1",
+        "reg delete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\" /v DisableTaskMgr /f >nul 2>&1",
+        "netsh advfirewall firewall delete rule name=\"KilitX Dosya\" >nul 2>&1",
         "del /f /q \"%PUBLIC%\\Desktop\\KilitX.lnk\" >nul 2>&1",
         "del /f /q \"%PUBLIC%\\Desktop\\KilitX Dosya Gonder.lnk\" >nul 2>&1",
         "del /f /q \"%PUBLIC%\\Desktop\\Lab Kilit Dosya Gonder.lnk\" >nul 2>&1",
@@ -138,15 +161,26 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 pkill -x lab-istemci 2>/dev/null || true
 install -m 755 "$DIR/lab-istemci" /usr/bin/lab-istemci
-mkdir -p /etc/lab-kilit
+mkdir -p /etc/kilitx
+# 1.20 ve öncesinin eski adlı dosyaları
+if [ -f /etc/lab-kilit/kurulum.json ]; then
+  [ -f /etc/kilitx/kurulum.json ] || mv /etc/lab-kilit/kurulum.json /etc/kilitx/kurulum.json
+  rm -f /etc/lab-kilit/kurulum.json
+  rmdir /etc/lab-kilit 2>/dev/null || true
+fi
+rm -f /etc/xdg/autostart/lab-kilit.desktop
 if [ -f "$DIR/kurulum.json" ]; then
-  install -m 644 "$DIR/kurulum.json" /etc/lab-kilit/kurulum.json
+  install -m 644 "$DIR/kurulum.json" /etc/kilitx/kurulum.json
+fi
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now lab-kilit-servis.service >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/lab-kilit-servis.service
 fi
 # KilitX servisi (çevrimdışı mobil kod, USB anahtar, uzaktan güncelleme). .deb paketi
 # kuruluysa onun servis dosyası kullanılır.
 if command -v systemctl >/dev/null 2>&1; then
-  if [ ! -f /lib/systemd/system/lab-kilit-servis.service ] && [ ! -f /usr/lib/systemd/system/lab-kilit-servis.service ]; then
-    cat > /etc/systemd/system/lab-kilit-servis.service <<'EOF'
+  if [ ! -f /lib/systemd/system/kilitx-servis.service ] && [ ! -f /usr/lib/systemd/system/kilitx-servis.service ]; then
+    cat > /etc/systemd/system/kilitx-servis.service <<'EOF'
 [Unit]
 Description=KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod)
 After=network.target
@@ -162,8 +196,8 @@ WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
   fi
-  systemctl enable lab-kilit-servis.service >/dev/null 2>&1 || true
-  systemctl restart lab-kilit-servis.service >/dev/null 2>&1 || true
+  systemctl enable kilitx-servis.service >/dev/null 2>&1 || true
+  systemctl restart kilitx-servis.service >/dev/null 2>&1 || true
 fi
 # Panel anahtarı ve (pakete eklendiyse) kilit açma anahtarları servisin korumalı klasörüne.
 if [ -f "$DIR/anahtarlar.lkp" ]; then
@@ -171,7 +205,7 @@ if [ -f "$DIR/anahtarlar.lkp" ]; then
   /usr/bin/lab-istemci anahtar-yukle "$DIR/anahtarlar.lkp" || echo "UYARI: anahtarlar aktarılamadı."
 fi
 mkdir -p /etc/xdg/autostart
-cat > /etc/xdg/autostart/lab-kilit.desktop <<'EOF'
+cat > /etc/xdg/autostart/kilitx.desktop <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=KilitX
@@ -196,14 +230,18 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 pkill -x lab-istemci 2>/dev/null || true
-if [ -f /etc/systemd/system/lab-kilit-servis.service ]; then
-  systemctl disable --now lab-kilit-servis.service >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/lab-kilit-servis.service
-  systemctl daemon-reload 2>/dev/null || true
-  rm -rf /var/lib/lab-kilit /var/lib/lab-kilit-drive
-fi
-rm -f /usr/bin/lab-istemci /etc/xdg/autostart/lab-kilit.desktop /etc/lab-kilit/kurulum.json
-rmdir /etc/lab-kilit 2>/dev/null || true
+# lab-kilit: 1.20 ve öncesinin adları
+for ad in kilitx lab-kilit; do
+  if [ -f "/etc/systemd/system/$ad-servis.service" ]; then
+    systemctl disable --now "$ad-servis.service" >/dev/null 2>&1 || true
+    rm -f "/etc/systemd/system/$ad-servis.service"
+    systemctl daemon-reload 2>/dev/null || true
+    rm -rf "/var/lib/$ad" "/var/lib/$ad-drive"
+  fi
+  rm -f "/etc/xdg/autostart/$ad.desktop" "/etc/$ad/kurulum.json"
+  rmdir "/etc/$ad" 2>/dev/null || true
+done
+rm -f /usr/bin/lab-istemci
 echo "KilitX istemcisi kaldırıldı."
 "#
     .to_string()
@@ -224,7 +262,7 @@ fn sh_value(s: &str) -> String {
     format!("'{}'", s.replace(['\r', '\n'], " ").trim().replace('\'', r"'\''"))
 }
 
-/// Windows: paketteki `LabKilit-Setup-….exe` ile öğrenci kurulumu (yönetici onayı istenir).
+/// Windows: paketteki `KilitX-Setup-….exe` ile öğrenci kurulumu (yönetici onayı istenir).
 pub fn windows_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: &str) -> String {
     let mut args = String::from("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS=istemci");
     let server = bat_value(&k.server);
@@ -259,7 +297,9 @@ pub fn windows_setup_uninstall_script() -> String {
         "@echo off",
         "chcp 65001 >nul",
         "title KilitX Kaldirma",
-        "set U=%ProgramFiles%\\LabKilit\\unins000.exe",
+        "set U=%ProgramFiles%\\KilitX\\unins000.exe",
+        "if not exist \"%U%\" set U=%ProgramFiles(x86)%\\KilitX\\unins000.exe",
+        "if not exist \"%U%\" set U=%ProgramFiles%\\LabKilit\\unins000.exe",
         "if not exist \"%U%\" set U=%ProgramFiles(x86)%\\LabKilit\\unins000.exe",
         "if not exist \"%U%\" (",
         "  echo KilitX bu bilgisayarda kurulu degil.",
@@ -273,7 +313,7 @@ pub fn windows_setup_uninstall_script() -> String {
     lines.join("\r\n") + "\r\n"
 }
 
-/// Linux: paketteki `LabKilit-Setup-….run` ile öğrenci kurulumu (`sudo sh kur.sh`).
+/// Linux: paketteki `KilitX-Setup-….run` ile öğrenci kurulumu (`sudo sh kur.sh`).
 pub fn linux_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: &str) -> String {
     let mut args = String::from("--ogrenci --sessiz");
     if !k.server.trim().is_empty() {
@@ -319,15 +359,15 @@ mod tests {
     #[test]
     fn setup_scripts_pass_settings() {
         let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "Bilişim \"1\" & 2".into() };
-        let w = windows_setup_install_script("LabKilit-Setup-1.10.0-x64.exe", &k, "anahtarlar.lkp");
-        assert!(w.contains("\"%~dp0LabKilit-Setup-1.10.0-x64.exe\" /VERYSILENT"));
+        let w = windows_setup_install_script("KilitX-Setup-1.10.0-x64.exe", &k, "anahtarlar.lkp");
+        assert!(w.contains("\"%~dp0KilitX-Setup-1.10.0-x64.exe\" /VERYSILENT"));
         assert!(w.contains("/SUNUCU=192.168.7.252"));
         // Tırnak ve & toplu iş dosyasını bozmasın diye atılır.
         assert!(w.contains("/GRUP=\"Bilişim 1  2\""));
         assert!(w.contains("/ANAHTARLAR=\"%~dp0anahtarlar.lkp\""));
         assert!(w.contains("\r\n"));
-        let l = linux_setup_install_script("LabKilit-Setup-1.10.0-amd64.run", &KurulumAyarlari { server: String::new(), group: "it's".into() }, "anahtarlar.lkp");
-        assert!(l.contains(r#"sh "$DIR/LabKilit-Setup-1.10.0-amd64.run" --ogrenci --sessiz --grup 'it'\''s' --anahtarlar "$DIR/anahtarlar.lkp""#));
+        let l = linux_setup_install_script("KilitX-Setup-1.10.0-amd64.run", &KurulumAyarlari { server: String::new(), group: "it's".into() }, "anahtarlar.lkp");
+        assert!(l.contains(r#"sh "$DIR/KilitX-Setup-1.10.0-amd64.run" --ogrenci --sessiz --grup 'it'\''s' --anahtarlar "$DIR/anahtarlar.lkp""#));
         assert!(!l.contains("--sunucu"));
         assert!(linux_setup_uninstall_script("x.run").contains("--kaldir"));
         assert!(windows_setup_uninstall_script().contains("unins000.exe"));
@@ -339,11 +379,11 @@ mod tests {
         assert!(w.contains("lab-istemci.exe"));
         assert!(w.contains(&CLIENT_FILE_PORT.to_string()));
         assert!(w.contains("\r\n"));
-        assert!(linux_install_script().contains("/etc/lab-kilit/kurulum.json"));
+        assert!(linux_install_script().contains("/etc/kilitx/kurulum.json"));
         // Anahtarlar servise aktarılır; Linux paketi servisi de kurar.
         assert!(w.contains("anahtar-yukle"));
         assert!(linux_install_script().contains("anahtar-yukle"));
-        assert!(linux_install_script().contains("lab-kilit-servis.service"));
+        assert!(linux_install_script().contains("kilitx-servis.service"));
     }
 
     #[test]
@@ -359,7 +399,7 @@ mod tests {
     #[test]
     fn reads_utf8_bom_file() {
         // Inno Setup kurulum.json dosyasını BOM'lu UTF-8 olarak yazar.
-        let p = std::env::temp_dir().join(format!("labkilit-bom-{}.json", std::process::id()));
+        let p = std::env::temp_dir().join(format!("kilitx-bom-{}.json", std::process::id()));
         std::fs::write(&p, "\u{feff}{\"server\": \"\", \"group\": \"Bilişim-1\"}\r\n").unwrap();
         let k: KurulumAyarlari = load_json(&p).unwrap();
         assert_eq!(k.group, "Bilişim-1");

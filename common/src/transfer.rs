@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let dir = std::env::temp_dir().join(format!("labkilit-test-{}", crate::crypto::random_token(4)));
+        let dir = std::env::temp_dir().join(format!("kilitx-test-{}", crate::crypto::random_token(4)));
         let src = dir.join("kaynak");
         let dst = dir.join("hedef");
         fs::create_dir_all(&src).unwrap();
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn fetch_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("labkilit-fetch-{}", crate::crypto::random_token(4)));
+        let dir = std::env::temp_dir().join(format!("kilitx-fetch-{}", crate::crypto::random_token(4)));
         let shared = dir.join("paylasim");
         fs::create_dir_all(&shared).unwrap();
         let data: Vec<u8> = (0..200_000u32).map(|i| (i % 253) as u8).collect();

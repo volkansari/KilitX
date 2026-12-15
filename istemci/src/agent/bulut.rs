@@ -49,27 +49,30 @@ fn cloud(me: &AgentRef) -> Option<BundleCloud> {
 fn listen_loop(me: AgentRef) {
     let mut seen: HashSet<String> = HashSet::new();
     let mut keylist: Option<Value> = None;
-    let mut last_sid = String::new();
+    let mut last = (String::new(), String::new());
     loop {
         let Some(c) = cloud(&me) else {
             thread::sleep(Duration::from_secs(15));
             continue;
         };
-        let sid = c.sid;
-        if sid != last_sid {
-            // Başka okul / köprü yeniden açıldı: eski kayıtlar geçersiz.
+        let (sid, host) = (c.sid, c.db);
+        if last != (sid.clone(), host.clone()) {
+            // Başka okul ya da veritabanı / köprü yeniden açıldı: eski kayıtlar geçersiz.
             seen.clear();
             keylist = None;
             lock(&me).cloud_ops.clear();
-            last_sid = sid.clone();
+            last = (sid.clone(), host.clone());
         }
-        let db = Rtdb::new(&sid);
+        let db = Rtdb::new(&sid, &host);
         let mut tree = Value::Null;
         let res = db.stream("olay", |event, path, data| {
-            apply_event(&mut tree, event, path, data);
-            if cloud(&me).is_none_or(|c| c.sid != sid) {
+            if cloud(&me).is_none_or(|c| c.sid != sid || c.db != host) {
                 return false;
             }
+            if event == "keep-alive" {
+                return true;
+            }
+            apply_event(&mut tree, event, path, data);
             forward_keylist(&sid, &tree, &mut keylist);
             process(&me, &sid, &tree, &mut seen);
             true
@@ -297,10 +300,10 @@ pub fn start_media(me: &AgentRef) {
     thread::spawn(move || {
         loop {
             MEDIA_AGAIN.store(false, Ordering::SeqCst);
-            for (item, upload, parts, digest, sid, kt) in media_jobs(&me) {
+            for (item, upload, parts, digest, c, kt) in media_jobs(&me) {
                 let dir = kilitx_common::util::media_cache_dir();
-                let res = Rtdb::new(&sid);
-                let res = download_upload(&res, &sid, &[kt], &item, &upload, parts, &digest).and_then(|data| {
+                let db = Rtdb::new(&c.sid, &c.db);
+                let res = download_upload(&db, &c.sid, &[kt], &item, &upload, parts, &digest).and_then(|data| {
                     let path = crate::media_sync::local_path(&dir, &item);
                     let tmp = path.with_extension("bulut-part");
                     fs::write(&tmp, &data).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| {
@@ -325,7 +328,7 @@ pub fn start_media(me: &AgentRef) {
     });
 }
 
-type MediaJob = (MediaItem, String, u32, String, String, [u8; 32]);
+type MediaJob = (MediaItem, String, u32, String, BundleCloud, [u8; 32]);
 
 fn media_jobs(me: &AgentRef) -> Vec<MediaJob> {
     let a = lock(me);
@@ -342,7 +345,7 @@ fn media_jobs(me: &AgentRef) -> Vec<MediaJob> {
             Islem::MedyaEkle { medya, yukleme, parca, ozet } => {
                 let item = b.media.iter().find(|m| m.id == medya.id)?;
                 (!crate::media_sync::is_ready(&dir, item))
-                    .then(|| (item.clone(), yukleme.clone(), *parca, ozet.clone(), c.sid.clone(), kt))
+                    .then(|| (item.clone(), yukleme.clone(), *parca, ozet.clone(), c.clone(), kt))
             }
             _ => None,
         })
@@ -395,14 +398,14 @@ fn file_dir(gruplar: &[String], group: &str) -> std::path::PathBuf {
 
 fn receive_file(me: &AgentRef, job: FileJob) {
     let Islem::DosyaGonder { ad, boyut, gruplar, yukleme, parca, ozet, tahta } = job.islem else { return };
-    let (group, sid, kt) = {
+    let (group, sid, host, kt) = {
         let a = lock(me);
         if a.cfg.cloud_files.contains(&job.id) {
             return;
         }
         let Some(c) = a.cfg.bundle.as_ref().and_then(|b| b.bulut.clone()) else { return };
         let Some(kt) = decode_key(&c.kt) else { return };
-        (a.cfg.group.clone(), c.sid, kt)
+        (a.cfg.group.clone(), c.sid, c.db, kt)
     };
     let done = |a: &mut super::Agent| {
         a.cfg.cloud_files.push(job.id.clone());
@@ -419,7 +422,7 @@ fn receive_file(me: &AgentRef, job: FileJob) {
     let name = Islem::file_name(&ad);
     let dir = file_dir(&gruplar, &group);
     let res = Islem::check_file(&ad, boyut, &yukleme, parca)
-        .and_then(|_| download_parts(&Rtdb::new(&sid), &sid, &[kt], boyut, &yukleme, parca, &ozet))
+        .and_then(|_| download_parts(&Rtdb::new(&sid, &host), &sid, &[kt], boyut, &yukleme, parca, &ozet))
         .and_then(|data| {
             fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             let path = dir.join(&name);
@@ -488,7 +491,7 @@ fn status_loop(me: AgentRef) {
         }
         let rec = BilgisayarDurumu { t: unix_now(), ..durum.clone() };
         let kayit = Kayit::seal("", &kt, &aad("bilgisayar", &c.sid, &cid), &rec);
-        match Rtdb::new(&c.sid).put(&format!("bilgisayarlar/{cid}"), &kayit) {
+        match Rtdb::new(&c.sid, &c.db).put(&format!("bilgisayarlar/{cid}"), &kayit) {
             Ok(()) => last = Some((c.sid, c.kt, durum, Instant::now())),
             Err(e) => {
                 eprintln!("[lab-istemci] Mobil bulut durumu yazılamadı: {e}");

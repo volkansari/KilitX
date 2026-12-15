@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('anahtar yokken yönlendirme gösterilir', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const LabKilitApp());
+    await tester.pumpWidget(const KilitXApp());
     await tester.pump();
     expect(find.text('Henüz anahtar yok'), findsOneWidget);
     expect(find.text('Anahtar ekle'), findsOneWidget);
@@ -16,7 +16,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'anahtarlar': '[{"ad":"Bilişim Lab","anahtar":"ABCD-EFGH-JKLM-NPQR"}]',
     });
-    await tester.pumpWidget(const LabKilitApp());
+    await tester.pumpWidget(const KilitXApp());
     await tester.pump();
     expect(find.text('Bilişim Lab'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^\d{5}$')), findsOneWidget);
@@ -26,7 +26,7 @@ void main() {
 
   testWidgets('ad girilmeden anahtar eklenebilir', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const LabKilitApp());
+    await tester.pumpWidget(const KilitXApp());
     await tester.pump();
     await tester.tap(find.text('Anahtar ekle'));
     await tester.pumpAndSettle();
@@ -42,7 +42,7 @@ void main() {
 
   testWidgets('hakkında sayfası', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const LabKilitApp());
+    await tester.pumpWidget(const KilitXApp());
     await tester.pump();
     await tester.tap(find.byIcon(Icons.info_outline));
     await tester.pumpAndSettle();

@@ -1,8 +1,8 @@
 //! Windows otomatik giriş: öğrenci bilgisayarı açılınca Windows şifre sormadan oturum açar
 //! (ekranı KilitX korur). Kurulum programı yönetici yetkisiyle çağırır:
 //!
-//!   lab-kilit-servis.exe otomatik-giris-kur <kullanıcı>   şifre LABKILIT_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
-//!   lab-kilit-servis.exe otomatik-giris-kaldir
+//!   kilitx-servis.exe otomatik-giris-kur <kullanıcı>   şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
+//!   kilitx-servis.exe otomatik-giris-kaldir
 //!
 //! Şifre, kayıt defterine düz metin yazılmaz; Windows'un LSA gizli deposunda ("DefaultPassword")
 //! saklanır (Sysinternals Autologon ile aynı yöntem). Şifre önce doğrulanır: yanlışsa otomatik
@@ -10,7 +10,7 @@
 //! Linux'ta otomatik giriş kurulum betiğinde (kurulum.sh) ayarlanır.
 
 /// Kurulumun şifreyi verdiği ortam değişkeni (komut satırında görünmesin diye).
-pub const PASSWORD_ENV: &str = "LABKILIT_OTOMATIK_GIRIS_SIFRE";
+pub const PASSWORD_ENV: &str = "KILITX_OTOMATIK_GIRIS_SIFRE";
 
 use kilitx_common::tr;
 
@@ -19,7 +19,8 @@ pub fn install(args: &[String]) {
         eprintln!("{}", tr!("Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})", degisken = PASSWORD_ENV));
         std::process::exit(2);
     };
-    let password = std::env::var(PASSWORD_ENV).unwrap_or_default();
+    // Eski ad: 1.20 ve öncesine göre yazılmış dağıtım betikleri.
+    let password = std::env::var(PASSWORD_ENV).or_else(|_| std::env::var("LABKILIT_OTOMATIK_GIRIS_SIFRE")).unwrap_or_default();
     #[cfg(windows)]
     match win::enable(&user, &password) {
         Ok(()) => println!("{}", tr!("Otomatik giriş açıldı: Windows '{kullanici}' hesabıyla şifre sormadan açılır.", kullanici = user)),
@@ -31,7 +32,7 @@ pub fn install(args: &[String]) {
     #[cfg(not(windows))]
     {
         let _ = (user, password);
-        println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh LabKilit-Setup-*.run --otomatik-giris"));
+        println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris"));
     }
 }
 
@@ -46,7 +47,7 @@ pub fn uninstall() {
         }
     }
     #[cfg(not(windows))]
-    println!("{}", tr!("Linux'ta: sudo sh LabKilit-Setup-*.run --otomatik-giris-kaldir"));
+    println!("{}", tr!("Linux'ta: sudo sh KilitX-Setup-*.run --otomatik-giris-kaldir"));
 }
 
 /// "ALAN\kullanıcı" ise (kullanıcı, ALAN); değilse alan boş (yerel hesap).
@@ -74,7 +75,9 @@ mod win {
     /// Windows 10/11: "Windows Hello ile oturum açmayı zorunlu kıl" açıkken otomatik giriş yok sayılır.
     const PASSWORDLESS: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device";
     /// KilitX'in ayarladığını hatırlar: kaldırırken başkasının ayarına dokunulmasın.
-    const MARK_KEY: &str = r"SOFTWARE\LabKilit";
+    const MARK_KEY: &str = r"SOFTWARE\KilitX";
+    /// 1.20 ve öncesinin kaydı
+    const OLD_MARK_KEY: &str = r"SOFTWARE\LabKilit";
     const MARK_VALUE: &str = "OtomatikGiris";
     /// ERROR_ACCOUNT_RESTRICTION: boş şifreli hesaplar LogonUser ile doğrulanamaz (ilke), giriş yine çalışır.
     const ERROR_ACCOUNT_RESTRICTION: u32 = 1327;
@@ -194,18 +197,20 @@ mod win {
         delete(WINLOGON, "AutoLogonCount");
         let _ = set_dword(PASSWORDLESS, "DevicePasswordLessBuildVersion", 0);
         set_sz(MARK_KEY, MARK_VALUE, &format!("{domain}\\{user}"))?;
+        delete(OLD_MARK_KEY, MARK_VALUE);
         Ok(())
     }
 
     /// Yalnızca KilitX'in açtığı otomatik girişi kapatır. Kapattıysa `true`.
     pub fn disable() -> Result<bool, String> {
-        if get_sz(MARK_KEY, MARK_VALUE).is_none() {
+        if get_sz(MARK_KEY, MARK_VALUE).is_none() && get_sz(OLD_MARK_KEY, MARK_VALUE).is_none() {
             return Ok(false);
         }
         set_sz(WINLOGON, "AutoAdminLogon", "0")?;
         store_secret(None)?;
         delete(WINLOGON, "DefaultPassword");
         delete(MARK_KEY, MARK_VALUE);
+        delete(OLD_MARK_KEY, MARK_VALUE);
         Ok(true)
     }
 }

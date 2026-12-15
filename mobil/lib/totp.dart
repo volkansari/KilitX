@@ -66,13 +66,17 @@ bool isValidSecret(String s) {
 
 /// QR koddan okunan anahtar. `okul` / `no` doluysa anahtar mobil buluta bağlıdır
 /// (internetten sınıf kilidi; `yonetici` ise yönetim de).
-typedef KeyLink = ({String name, String secret, String okul, int no, bool yonetici});
+/// `vt`: okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan.
+typedef KeyLink = ({String name, String secret, String okul, int no, bool yonetici, String vt});
+
+/// Yalnızca Firebase adresleri kabul edilir: sahte bir QR kod telefonu başka bir sunucuya yönlendiremez.
+final _dbHost = RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$');
 
 /// Okul kimliği biçimi (yönetim panelinin ürettiği base64url).
 final _schoolId = RegExp(r'^[A-Za-z0-9_-]{22,64}$');
 
 /// Yönetim panelinin gösterdiği QR kodu çözer (bkz. `common/src/totp.rs`: `key_uri`):
-/// `labkilit://anahtar?ad=<öğretmen>&k=<ABCD-EFGH-JKLM-NPQR>[&o=<okul>&n=<no>[&y=1]]`.
+/// `labkilit://anahtar?ad=<öğretmen>&k=<ABCD-EFGH-JKLM-NPQR>[&o=<okul>&n=<no>[&y=1][&d=<veritabanı>]]`.
 /// Yalnızca anahtar yazılı bir QR kod da kabul edilir (ad boş döner).
 /// KilitX anahtarı değilse null döner.
 KeyLink? parseKeyUri(String raw) {
@@ -90,26 +94,30 @@ KeyLink? parseKeyUri(String raw) {
     var okul = q['o'] ?? '';
     final no = int.tryParse(q['n'] ?? '') ?? 0;
     if (!_schoolId.hasMatch(okul) || no <= 0) okul = '';
+    final vt = q['d'] ?? '';
+    if (vt.isNotEmpty && (vt.length > 120 || !_dbHost.hasMatch(vt))) okul = '';
     return (
       name: (q['ad'] ?? '').trim(),
       secret: formatSecret(secret),
       okul: okul,
       no: okul.isEmpty ? 0 : no,
       yonetici: okul.isNotEmpty && q['y'] == '1',
+      vt: okul.isEmpty ? '' : vt,
     );
   }
   if (text.length <= 24 && isValidSecret(text)) {
-    return (name: '', secret: formatSecret(text), okul: '', no: 0, yonetici: false);
+    return (name: '', secret: formatSecret(text), okul: '', no: 0, yonetici: false, vt: '');
   }
   return null;
 }
 
 /// Anahtarın QR bağlantısı (yönetim panelindeki `key_uri` ile aynı biçim).
-String keyUri(String teacher, String secret, {String okul = '', int no = 0, bool yonetici = false}) {
+String keyUri(String teacher, String secret, {String okul = '', int no = 0, bool yonetici = false, String vt = ''}) {
   var s = 'labkilit://anahtar?ad=${Uri.encodeComponent(teacher.trim())}&k=${formatSecret(secret)}';
   if (okul.isNotEmpty) {
     s += '&o=$okul&n=$no';
     if (yonetici) s += '&y=1';
+    if (vt.isNotEmpty) s += '&d=$vt';
   }
   return s;
 }

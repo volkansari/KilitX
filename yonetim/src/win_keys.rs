@@ -7,7 +7,7 @@ use kilitx_common::models::{KeyEntry, KeyKind};
 use kilitx_common::totp;
 use kilitx_common::tr;
 use kilitx_common::util::human_size;
-use kilitx_common::USB_KEY_FILE;
+use kilitx_common::{OLD_USB_KEY_FILE, USB_KEY_FILE};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, status_line, tab_bar};
@@ -147,7 +147,7 @@ fn save_keys_xlsx(sh: &SharedRef, keys: &[MobileRow]) -> Option<(bool, String)> 
     }
     let path = rfd::FileDialog::new()
         .set_title(tr!("Anahtar listesini kaydet"))
-        .set_file_name(format!("LabKilit-anahtarlar-{}.xlsx", Local::now().format("%Y-%m-%d")))
+        .set_file_name(format!("KilitX-anahtarlar-{}.xlsx", Local::now().format("%Y-%m-%d")))
         .add_filter(tr!("Excel dosyası"), &["xlsx"])
         .save_file()?;
     let rows: Vec<Vec<String>> = keys.iter().map(|(teacher, secret, _, _)| vec![teacher.clone(), secret.clone()]).collect();
@@ -163,7 +163,7 @@ fn save_keys_xlsx(sh: &SharedRef, keys: &[MobileRow]) -> Option<(bool, String)> 
 }
 
 fn zip_file_name() -> String {
-    format!("LabKilit-QR-kodlari-{}.zip", Local::now().format("%Y-%m-%d"))
+    format!("KilitX-QR-kodlari-{}.zip", Local::now().format("%Y-%m-%d"))
 }
 
 /// Mobil anahtarın QR kodu (bkz. [`totp::key_uri`]), altında öğretmenin adı: ekran görüntüsü ve PNG.
@@ -524,11 +524,14 @@ impl KeysWin {
         let Some(mount) = self.sel_disk.clone() else {
             return (false, tr!("Listeden bir disk seçin.").into());
         };
-        let path = mount.join(USB_KEY_FILE);
-        let old_hash = std::fs::read_to_string(&path).ok().map(|t| sha256_hex(t.trim().as_bytes()));
+        let paths = [mount.join(USB_KEY_FILE), mount.join(OLD_USB_KEY_FILE)];
+        let old_hashes: Vec<String> =
+            paths.iter().filter_map(|p| std::fs::read_to_string(p).ok()).map(|t| sha256_hex(t.trim().as_bytes())).collect();
         let token = random_token(32);
-        if let Err(e) = std::fs::write(&path, &token) {
-            return (false, tr!("Anahtar dosyası yazılamadı: {hata}", hata = e));
+        for path in &paths {
+            if let Err(e) = std::fs::write(path, &token) {
+                return (false, tr!("Anahtar dosyası yazılamadı: {hata}", hata = e));
+            }
         }
         let disk = self
             .disks
@@ -537,9 +540,7 @@ impl KeysWin {
             .map(|d| if d.name.is_empty() { d.mount.display().to_string() } else { d.name.clone() })
             .unwrap_or_default();
         let mut s = lock(sh);
-        if let Some(h) = old_hash {
-            s.data.keys.retain(|k| !matches!(&k.kind, KeyKind::Usb { token_hash, .. } if *token_hash == h));
-        }
+        s.data.keys.retain(|k| !matches!(&k.kind, KeyKind::Usb { token_hash, .. } if old_hashes.contains(token_hash)));
         let id = s.next_id();
         s.data.keys.push(KeyEntry {
             id,

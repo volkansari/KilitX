@@ -240,9 +240,9 @@ impl SetupWin {
         }
         let k = KurulumAyarlari { server: self.server(), group: self.group.clone() };
         let name = if k.group.is_empty() {
-            "LabKilit-Istemci".to_string()
+            "KilitX-Istemci".to_string()
         } else {
-            format!("LabKilit-Istemci-{}", safe_name(&k.group))
+            format!("KilitX-Istemci-{}", safe_name(&k.group))
         };
         let Some(sh) = self.sh.clone() else { return };
         let keys = {
@@ -298,7 +298,7 @@ impl SetupWin {
             ));
             let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
-                .unwrap_or_else(|| "LabKilit-Setup.exe".into());
+                .unwrap_or_else(|| "KilitX-Setup.exe".into());
             ui.label(format!("{} ({setup}):", package_label(&self.platform)));
             let server = self.server();
             let key_file = self.last_package.as_ref().map(|p| p.join(KEY_PACKAGE_FILE).display().to_string());
@@ -353,7 +353,7 @@ impl SetupWin {
                     });
                 }
             });
-            ui.label(RichText::new(tr!("Windows'ta yönetici onayı (UAC) penceresi açılır. LabKilit-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.")).weak());
+            ui.label(RichText::new(tr!("Windows'ta yönetici onayı (UAC) penceresi açılır. KilitX-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.")).weak());
         });
     }
 }
@@ -453,8 +453,10 @@ fn add_server_firewall_rules() -> Result<(), String> {
         let inner = format!(
             "/c netsh advfirewall firewall delete rule name=\"LabKilit TCP\" & \
              netsh advfirewall firewall delete rule name=\"LabKilit UDP\" & \
-             netsh advfirewall firewall add rule name=\"LabKilit TCP\" dir=in action=allow protocol=TCP localport={SERVER_FILE_PORT},{SERVER_PORT} & \
-             netsh advfirewall firewall add rule name=\"LabKilit UDP\" dir=in action=allow protocol=UDP localport={DISCOVERY_PORT}"
+             netsh advfirewall firewall delete rule name=\"KilitX TCP\" & \
+             netsh advfirewall firewall delete rule name=\"KilitX UDP\" & \
+             netsh advfirewall firewall add rule name=\"KilitX TCP\" dir=in action=allow protocol=TCP localport={SERVER_FILE_PORT},{SERVER_PORT} & \
+             netsh advfirewall firewall add rule name=\"KilitX UDP\" dir=in action=allow protocol=UDP localport={DISCOVERY_PORT}"
         );
         // PowerShell tek tırnaklı dizesinde tek tırnak iki kez yazılır.
         let ps = format!(
@@ -484,7 +486,7 @@ mod tests {
 
     #[test]
     fn package_contents() {
-        let base = std::env::temp_dir().join(format!("labkilit-paket-test-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("kilitx-paket-test-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let exe = base.join("kaynak.exe");
@@ -511,23 +513,23 @@ mod tests {
 
     #[test]
     fn installer_package_for_other_os() {
-        let base = std::env::temp_dir().join(format!("labkilit-paket-kurulum-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("kilitx-paket-kurulum-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
         let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "10-A".into() };
         let keys = KeyPackage { panel_pub: vec![9; 32], ..Default::default() };
-        let run = base.join("LabKilit-Setup-1.10.0-pardus23-amd64.run");
+        let run = base.join("KilitX-Setup-1.10.0-pardus23-amd64.run");
         fs::write(&run, b"#!/bin/sh").unwrap();
         let out = build_installer_package(&base.join("linux"), "linux-x86_64-pardus23", &run, &k, &keys).unwrap();
-        assert_eq!(fs::read(out.join("LabKilit-Setup-1.10.0-pardus23-amd64.run")).unwrap(), b"#!/bin/sh");
+        assert_eq!(fs::read(out.join("KilitX-Setup-1.10.0-pardus23-amd64.run")).unwrap(), b"#!/bin/sh");
         let kur = fs::read_to_string(out.join("kur.sh")).unwrap();
-        assert!(kur.contains("LabKilit-Setup-1.10.0-pardus23-amd64.run\" --ogrenci --sessiz --sunucu '192.168.7.252'"));
+        assert!(kur.contains("KilitX-Setup-1.10.0-pardus23-amd64.run\" --ogrenci --sessiz --sunucu '192.168.7.252'"));
         assert!(out.join("kaldir.sh").is_file() && !out.join("kur.bat").exists());
         assert_eq!(KeyPackage::open(&fs::read(out.join(KEY_PACKAGE_FILE)).unwrap()).unwrap(), keys);
-        let exe = base.join("LabKilit-Setup-1.10.0-x86.exe");
+        let exe = base.join("KilitX-Setup-1.10.0-x86.exe");
         fs::write(&exe, b"MZ").unwrap();
         let out = build_installer_package(&base.join("win"), "windows-x86", &exe, &k, &keys).unwrap();
-        assert!(fs::read_to_string(out.join("kur.bat")).unwrap().contains("LabKilit-Setup-1.10.0-x86.exe\" /VERYSILENT"));
+        assert!(fs::read_to_string(out.join("kur.bat")).unwrap().contains("KilitX-Setup-1.10.0-x86.exe\" /VERYSILENT"));
         assert!(out.join("kaldir.bat").is_file() && !out.join("lab-istemci.exe").exists());
         let _ = fs::remove_dir_all(&base);
     }

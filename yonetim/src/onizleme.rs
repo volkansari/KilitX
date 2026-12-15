@@ -12,9 +12,9 @@ use kilitx_common::{CLIENT_FILE_PORT, VERSION};
 use crate::drive::{DriveFileEntry, DriveFolder};
 use crate::state::{lock, ClientConn, ClientExt, ScreenImage, SharedRef};
 
-/// Örnek verileri yükler. `LABKILIT_ONIZLEME_EKRANLAR`: `;` ile ayrılmış örnek ekran resimleri.
+/// Örnek verileri yükler. `KILITX_ONIZLEME_EKRANLAR`: `;` ile ayrılmış örnek ekran resimleri.
 pub fn load(sh: &SharedRef) {
-    let screens: Vec<ColorImage> = std::env::var("LABKILIT_ONIZLEME_EKRANLAR")
+    let screens: Vec<ColorImage> = std::env::var("KILITX_ONIZLEME_EKRANLAR")
         .unwrap_or_default()
         .split(';')
         .filter_map(|p| image::open(p).ok())
