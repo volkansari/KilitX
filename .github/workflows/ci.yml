@@ -61,6 +61,45 @@ jobs:
           "lab-yonetim.exe", "lab-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
           & $iscc /Q "/DAppVersion=0.0.0" "/DBinDir=..\$bin" installer/kilitx.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Eski adlı (LabKilit) gerçek 1.20.0 kurulumunun üzerine sessiz güncelleme: uzaktan güncellemenin yaptığı gibi.
+      - name: Upgrade from 1.20.0
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cargo build --release --workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=99.0.0" installer/kilitx.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Invoke-WebRequest "https://github.com/volkansari/KilitX/releases/download/v1.20.0/LabKilit-Setup-1.20.0-x64.exe" -OutFile eski.exe
+          function Install-Setup($exe, $extra) {
+            $p = Start-Process $exe -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/OTOMATIKGIRIS=0", "/LOG=$PWD\kurulum.log") + $extra) -PassThru
+            if (-not $p.WaitForExit(300000)) { Get-Content kurulum.log -Tail 40; throw "$exe bitmedi" }
+            if ($p.ExitCode -ne 0) { Get-Content kurulum.log -Tail 40; throw "$exe : $($p.ExitCode)" }
+          }
+          function Assert($ok, $what) { if (-not $ok) { Get-Content kurulum.log -Tail 60; throw "BAŞARISIZ: $what" }; Write-Host "tamam: $what" }
+          $old = "$env:ProgramFiles\LabKilit"; $new = "$env:ProgramFiles\KilitX"
+          $oldKey = "$env:ProgramData\LabKilit\servis\kimlik.key"; $newKey = "$env:ProgramData\KilitX\servis\kimlik.key"
+          Install-Setup ".\eski.exe" @("/COMPONENTS=istemci,yonetim", "/SUNUCU=10.0.0.9", "/GRUP=9-B")
+          Start-Sleep 8
+          Assert (Test-Path "$old\lab-kilit-servis.exe") "1.20.0 kuruldu"
+          Assert (Test-Path $oldKey) "1.20.0 servisi çalıştı"
+          $id = (Get-FileHash $oldKey).Hash
+          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim")
+          Start-Sleep 12
+          Assert ((Get-Content "$new\kurulum.json" -Raw) -match "10\.0\.0\.9") "sunucu ayarı korundu"
+          Assert (-not (Test-Path $old)) "eski program klasörü kalktı"
+          Assert ((Test-Path $newKey) -and (Get-FileHash $newKey).Hash -eq $id) "servis kimliği ve anahtarları taşındı"
+          Assert (-not (Test-Path "$env:ProgramData\LabKilit")) "eski servis klasörü kalktı"
+          Assert ([bool](Get-Process kilitx-servis -ErrorAction SilentlyContinue)) "yeni servis çalışıyor"
+          Assert (-not (Get-Process lab-kilit-servis -ErrorAction SilentlyContinue)) "eski servis durdu"
+          Assert ([bool](Get-ScheduledTask -TaskPath "\KilitX\" -TaskName Servis -ErrorAction SilentlyContinue)) "yeni görev var"
+          Assert (-not (Get-ScheduledTask -TaskPath "\LabKilit\" -ErrorAction SilentlyContinue)) "eski görev yok"
+          $run = Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
+          Assert ($run.KilitX -like "*$new*" -and -not $run.LabKilit) "otomatik başlatma"
+          $p = Start-Process "$new\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          $p.WaitForExit(120000) | Out-Null
+          Start-Sleep 8
+          Assert (-not (Test-Path "$new\lab-istemci.exe")) "kaldırma"
 
   rust-linux-i386:
     name: Rust check (Linux i386, 32 bit)
