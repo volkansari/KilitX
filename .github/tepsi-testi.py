@@ -6,7 +6,7 @@ yeniden başlasa da görünür; menü libdbusmenu ile okunur; "Dosyalar" gelen d
 kilidi açacak bir yol yokken "Kilitle" etkin değildir.
 
 Çalıştırma (root, sanal ekran ve ayrı D-Bus oturumuyla):
-  xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
+  XDG_CURRENT_DESKTOP=X-Cinnamon xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
 """
 import os
 import subprocess

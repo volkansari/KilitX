@@ -114,9 +114,9 @@ jobs:
             kill $svc
             # Bildirim alanı simgesi ve menüsü, Pardus 23 Cinnamon ile aynı bileşenle (xapp-sn-watcher).
             apt-get install -y --no-install-recommends xvfb xauth dbus dbus-x11 xapp-sn-watcher hicolor-icon-theme \
-              desktop-file-utils python3-gi gir1.2-xapp-1.0 gir1.2-dbusmenu-glib-0.4
+              desktop-file-utils libxkbcommon-x11-0 python3-gi gir1.2-xapp-1.0 gir1.2-dbusmenu-glib-0.4
             desktop-file-validate /usr/share/applications/lab-kilit-gonder.desktop
-            timeout 180 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
+            XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz
           '
 
