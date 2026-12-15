@@ -54,6 +54,9 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 <td><img src="docs/img/istemci-guncelleme.png" alt="Öğrenci Bilgisayarlarını Güncelle penceresi"><br><b>Uzaktan güncelleme:</b> öğrenci bilgisayarlarını tek tıkla panelin sürümüne yükseltin.</td>
 <td><img src="docs/img/kilit-ekrani-medya.png" alt="Kilit Ekranı Medyası penceresi"><br><b>Kilit ekranı medyası:</b> kilitliyken sırayla gösterilecek resim ve videoları seçin.</td>
 </tr>
+<tr>
+<td colspan="2" align="center"><img src="docs/img/istemci-kilitle.png" alt="Öğrenci bilgisayarında kilitleme onayı" width="520"><br><b>Öğrenci bilgisayarından kilitleme:</b> bildirim alanındaki KilitX simgesine sağ tıklayıp <b>Kilitle</b> seçilince onay sorulur; aynı menüdeki <b>Dosyalar</b> gelen dosyalar klasörünü açar.</td>
+</tr>
 </table>
 
 ## Özellikler
