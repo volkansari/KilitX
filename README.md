@@ -282,8 +282,14 @@ Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandı
 - Bilgisayar en az bir kez 1.9+ istemciyle bağlanmalı ki MAC adresi bilinsin.
 - **Wake on WLAN** çoğu bilgisayarda yalnızca **uyku** durumundan çalışır. Tamamen kapalı bilgisayar Wi-Fi üzerinden genellikle açılamaz; bunun için kablolu bağlantı gerekir.
 
-### Bildirim alanı simgesi (Windows)
-Öğrenci bilgisayarında KilitX, görev çubuğunun sağ altında simge olarak görünür. Üzerine gelince sürüm, yönetim bağlantısı ve grup; sağ tıklayınca **KilitX durumu** ve **Öğretmene dosya gönder** seçenekleri çıkar. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir.
+### Bildirim alanı simgesi (Windows ve Linux)
+Öğrenci bilgisayarında KilitX, görev çubuğunun sağ altındaki bildirim alanında simge olarak görünür. Üzerine gelince sürüm, yönetim bağlantısı ve grup görünür. Sağ tık menüsü:
+
+- **Kilitle:** Onay sorup bilgisayarı kilitler. Kilidi açacak bir yol yokken (panel bağlantısı, çevrimdışı mobil kod veya USB anahtar) seçilemez.
+- **Dosyalar:** Dosya transferiyle gönderilen dosyaların klasörünü (`~/LabKilit/Gelen`) açar.
+- **Öğretmene dosya gönder** ve **KilitX durumu**.
+
+Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir. Linux'ta simge Cinnamon (Pardus), KDE ve XFCE'de görünür; GNOME'da AppIndicator eklentisi gerekir. Linux'ta **Kilitle** ve **Dosyalar**, görev çubuğundaki KilitX penceresine sağ tıklayınca da çıkar.
 
 ### Öğrenci bilgisayarlarını uzaktan güncelleme
 

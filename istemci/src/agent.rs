@@ -16,7 +16,7 @@ use kilitx_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOC
 use kilitx_common::release;
 use kilitx_common::tr;
 use kilitx_common::transfer::{self, SecretFn};
-use kilitx_common::util::{countdown, incoming_dir};
+use kilitx_common::util::{countdown, incoming_dir, open_path};
 use kilitx_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, VERSION};
 use sysinfo::System;
 
@@ -691,8 +691,16 @@ fn spawn_popup(me: &AgentRef, data: PopupData, ack_id: Option<u64>) {
     });
 }
 
+/// Bu programı verilen alt komutla başlatır (ör. istemci penceresi).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn spawn_self(arg: &str) {
+    if let Ok(child) = std::env::current_exe().and_then(|exe| Command::new(exe).arg(arg).spawn()) {
+        kilitx_common::util::reap(child);
+    }
+}
+
 /// Bildirim alanı simgesinin durum metni (`short`: üzerine gelince görünen kısa hâli).
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
 fn status_text(me: &AgentRef, short: bool) -> String {
     let a = lock(me);
     let conn = match a.server_ip {
@@ -891,25 +899,30 @@ pub fn run(server: Option<String>, group: Option<String>) {
     bulut::start(&me);
 
     // Bildirim alanı (sağ alt) simgesi: programın çalıştığı ve bağlantı durumu görünür.
-    #[cfg(windows)]
+    #[cfg(not(target_os = "macos"))]
     {
-        let (tip_me, status_me) = (me.clone(), me.clone());
-        crate::tray::start(crate::tray::Tray {
+        use crate::tray::{Action, Tray};
+        let (tip_me, lock_me, run_me) = (me.clone(), me.clone(), me.clone());
+        crate::tray::start(Tray {
             tooltip: Box::new(move || status_text(&tip_me, true)),
-            on_status: Box::new(move || {
-                let body = status_text(&status_me, false);
-                let data = PopupData {
-                    kind: "message".into(),
-                    title: "KilitX".into(),
-                    body,
-                    size: None,
-                    require_approval: false,
-                };
-                spawn_popup(&status_me, data, None);
+            can_lock: Box::new(move || {
+                let a = lock(&lock_me);
+                a.can_unlock_later() && !a.locked
             }),
-            on_send: Box::new(|| {
-                if let Ok(exe) = std::env::current_exe() {
-                    let _ = Command::new(exe).arg("gonder").spawn();
+            run: Box::new(move |action| match action {
+                // Onay penceresi: yanlışlıkla tıklanınca bilgisayar kilitlenmesin.
+                Action::Lock => spawn_self("kilitle"),
+                Action::Files => open_path(&incoming_dir()),
+                Action::Send => spawn_self("gonder"),
+                Action::Status => {
+                    let data = PopupData {
+                        kind: "message".into(),
+                        title: "KilitX".into(),
+                        body: status_text(&run_me, false),
+                        size: None,
+                        require_approval: false,
+                    };
+                    spawn_popup(&run_me, data, None);
                 }
             }),
         });

@@ -6,6 +6,8 @@
 //!   lab-istemci --sunucu 192.168.1.10 sunucu adresini belirler (kaydedilir)
 //!   lab-istemci --grup 10-A           bu bilgisayarın grubunu belirler (kaydedilir)
 //!   lab-istemci gonder                dosya gönderme penceresi
+//!   lab-istemci kilitle               bilgisayarı kilitler (onay sorar)
+//!   lab-istemci dosyalar              gelen dosyalar klasörünü açar
 //!   lab-istemci kur | kaldir          oturum açılışında otomatik başlatmayı ekler/kaldırır
 
 mod agent;
@@ -23,7 +25,7 @@ mod popup;
 mod servis;
 mod servis_drive;
 mod transfer_ui;
-#[cfg(windows)]
+#[cfg(not(target_os = "macos"))]
 mod tray;
 mod uyandirma;
 mod yayin;
@@ -35,6 +37,8 @@ Kullanım:
   lab-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)
   lab-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu
   lab-istemci gonder [dosyalar...]    dosya gönderme penceresini açar
+  lab-istemci kilitle                 bilgisayarı kilitler (önce onay sorar)
+  lab-istemci dosyalar                gelen dosyalar klasörünü açar
   lab-istemci kur                     oturum açılışında otomatik başlat
   lab-istemci kaldir                  otomatik başlatmayı kaldır
   lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
@@ -57,6 +61,8 @@ fn main() {
         Some("popup") => popup::run(),
         Some("sayac") => lesson_timer::run(),
         Some("gonder") | Some("send") => transfer_ui::run(args.iter().skip(1).map(std::path::PathBuf::from).collect()),
+        Some("kilitle") => transfer_ui::run_lock(),
+        Some("dosyalar") => kilitx_common::util::open_path(&kilitx_common::util::incoming_dir()),
         Some("kur") | Some("install") => platform::install_autostart(),
         Some("kaldir") | Some("uninstall") => platform::uninstall_autostart(),
         Some("servis") => servis::run(),
