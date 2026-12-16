@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'bulut.dart';
 import 'bulut_sifre.dart';
 import 'giris.dart';
+import 'hedef.dart';
 import 'i18n.dart';
 import 'main.dart' show MobileKey;
 import 'totp.dart';
@@ -170,14 +171,15 @@ class _TahtaPageState extends State<TahtaPage> {
 // ---------------------------------------------------------------- Dosya gönderme
 
 /// Sınıflara dosya gönderir. `tahta`: okutulan tahta (sınıfı seçili gelir). `okul` ile tahta okutmadan
-/// da açılır; `grup` verilirse o sınıf, verilmezse (yalnızca yönetici) tüm sınıflar seçili gelir.
-/// Öğretmen anahtarı yalnızca okuttuğu tahtanın ya da verilen (giriş yaptığı) sınıfa gönderir.
+/// da açılır; `hedefler` (sınıf ya da bilgisayar, bkz. hedef.dart) seçili gelir, boşsa (yalnızca yönetici) tümü.
+/// Öğretmen anahtarı yalnızca okuttuğu tahtanın ya da giriş yaptığı sınıflardan birine veya oradaki
+/// bilgisayarlara gönderir.
 class DosyaGonderPage extends StatefulWidget {
-  const DosyaGonderPage({super.key, this.anahtar, this.okul, this.tahta, this.grup});
+  const DosyaGonderPage({super.key, this.anahtar, this.okul, this.tahta, this.hedefler = const []});
   final MobileKey? anahtar;
   final Okul? okul;
   final Tahta? tahta;
-  final String? grup;
+  final List<String> hedefler;
 
   @override
   State<DosyaGonderPage> createState() => _DosyaGonderPageState();
@@ -187,11 +189,9 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
   Okul? _okul;
   String? _error;
   List<String> _groups = [];
-  final Set<String> _selected = {};
+  List<HedefPc> _pcs = [];
+  Set<String> _selected = {};
   bool _all = false;
-
-  /// Öğretmen: sınıf değiştirilemez
-  bool _locked = false;
   XFile? _file;
   int _size = 0;
   double? _progress;
@@ -215,16 +215,21 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
         if (p.grup.trim().isNotEmpty) groups.add(p.grup.trim());
       }
       if (!okul.admin) {
-        // Öğretmen: yalnızca okutulan tahtanın (güncel) sınıfı ya da giriş yapılan sınıf.
+        // Öğretmen: yalnızca okutulan tahtanın (güncel) sınıfı ya da giriş yapılan sınıflar.
         final t = widget.tahta;
-        var g = (widget.grup ?? '').trim();
+        final izinli = <String>{};
         if (t != null) {
           final pc = pcs.where((p) => p.id == t.kimlik).firstOrNull;
-          g = (pc?.grup ?? t.grup).trim();
-        } else if (g.isNotEmpty && !(await teacherGroups(okul.teacher, pcs)).contains(g)) {
-          g = '';
+          final g = (pc?.grup ?? t.grup).trim();
+          if (g.isNotEmpty) izinli.add(g);
+        } else {
+          izinli.addAll(await teacherGroups(okul.teacher, pcs));
         }
-        if (g.isEmpty) {
+        final acik = pcs.where((p) => izinli.contains(p.grup.trim())).map(HedefPc.canli).toList();
+        final secili = t != null
+            ? izinli.toSet()
+            : widget.hedefler.where((h) => izinli.contains(h) || acik.any((p) => p.id == pcKimligi(h))).toSet();
+        if (secili.isEmpty) {
           throw BulutHatasi(t != null
               ? tr('Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek için yönetim panelinde tahtaya sınıf (grup) atanmalı.')
               : tr('Öğretmen anahtarıyla yalnızca bugün giriş yaptığınız (kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz) tahtanın sınıfına dosya gönderebilirsiniz.'));
@@ -232,9 +237,9 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
         if (!mounted) return;
         setState(() {
           _okul = okul;
-          _groups = [g];
-          _selected.add(g);
-          _locked = true;
+          _groups = izinli.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+          _pcs = acik;
+          _selected = secili;
         });
         return;
       }
@@ -246,14 +251,16 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
           }
         } catch (_) {}
       }
-      final pre = (widget.tahta?.grup ?? widget.grup ?? '').trim();
-      if (pre.isNotEmpty) groups.add(pre);
+      final pre = widget.tahta == null ? widget.hedefler.toSet() : {widget.tahta!.grup.trim()}
+        ..remove('');
+      groups.addAll(pre.where((h) => pcKimligi(h) == null));
       if (!mounted) return;
       setState(() {
         _okul = okul;
         _groups = groups.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+        _pcs = pcs.map(HedefPc.canli).toList();
         if (pre.isNotEmpty) {
-          _selected.add(pre);
+          _selected = pre;
         } else if (okul!.admin && widget.tahta == null) {
           _all = true;
         }
@@ -291,10 +298,10 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
     if (okul == null || f == null) return;
     final gruplar = _all ? <String>[] : (_selected.toList()..sort());
     if (!_all && gruplar.isEmpty) {
-      toast(context, tr('En az bir sınıf seçin.'));
+      toast(context, tr('En az bir sınıf ya da bilgisayar seçin.'));
       return;
     }
-    final target = _all ? tr('tüm sınıflar') : gruplar.join(', ');
+    final target = _all ? tr('tüm sınıflar') : hedefMetni(gruplar);
     final ok = await run(context, () async {
       final data = await f.readAsBytes();
       if (data.length != _size || data.length > maxUpload) throw tr('Dosya okunamadı.');
@@ -344,7 +351,7 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(tr('Gönderilecek sınıflar'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Text(tr('Gönderilecek sınıflar ve bilgisayarlar'), style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
               if (okul.admin)
                 SwitchListTile(
@@ -355,31 +362,25 @@ class _DosyaGonderPageState extends State<DosyaGonderPage> {
               if (!_all)
                 Padding(
                   padding: const EdgeInsets.all(4),
-                  child: _groups.isEmpty
-                      ? Text(tr('Sınıf bulunamadı: bilgisayarlara yönetim panelinde sınıf (grup) atanmalı.'))
-                      : Wrap(spacing: 8, runSpacing: 4, children: [
-                          for (final g in _groups)
-                            FilterChip(
-                              label: Text(g),
-                              selected: _selected.contains(g),
-                              onSelected: busy || _locked
-                                  ? null
-                                  : (v) => setState(() {
-                                        if (v) {
-                                          _selected.add(g);
-                                        } else {
-                                          _selected.remove(g);
-                                        }
-                                      }),
-                            ),
-                        ]),
+                  child: _groups.isEmpty && _pcs.isEmpty
+                      ? Text(tr('Henüz sınıf ya da bilgisayar yok.'))
+                      : HedefSecici(
+                          gruplar: _groups,
+                          pcs: _pcs,
+                          secili: _selected,
+                          bosHepsi: false,
+                          tekSinif: !okul.admin,
+                          etkin: !busy,
+                          onChanged: (s) => setState(() => _selected = s),
+                        ),
                 ),
               const SizedBox(height: 8),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
                   tr('Dosya, seçilen sınıflardaki bilgisayarlarda KilitX/Drive/<sınıf> klasörüne iner. Yönetim paneli '
-                      'açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır.'),
+                      'açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır. '
+                      'Tek tek seçilen bilgisayarlara giden dosya Drive\'a konmaz; kapalıysa 7 gün içinde açılınca alır.'),
                   style: const TextStyle(fontSize: 12),
                 ),
               ),

@@ -26,7 +26,7 @@ use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Announcement, ClientBundle, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
+use crate::models::{target_matches, Announcement, ClientBundle, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
 use crate::oynat::{BulutYukleme, OynatOge, OynaticiKomutu, OynatmaAyari};
 use crate::wol::NetIface;
 
@@ -238,24 +238,57 @@ pub struct Istek {
     pub komut: Komut,
 }
 
-/// Anlık komut. `grup`: `None` tüm bilgisayarlar, aksi halde sınıf adı (`""`: grubu olmayanlar).
+/// Komutun hedefi: tek sınıf (`""`: grubu olmayanlar) ya da seçilen sınıflar ve bilgisayarlar
+/// (bkz. [`crate::models::target_computer`]). 1.22 ve öncesi listeyi çözemez ve komutu uygulamaz.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum Hedef {
+    Grup(String),
+    Secim(Vec<String>),
+}
+
+impl Hedef {
+    fn list(&self) -> &[String] {
+        match self {
+            Hedef::Grup(g) => std::slice::from_ref(g),
+            Hedef::Secim(v) => v,
+        }
+    }
+}
+
+impl From<&str> for Hedef {
+    fn from(g: &str) -> Self {
+        Hedef::Grup(g.into())
+    }
+}
+
+/// Öğretmen yalnızca tek bir sınıfı ya da seçtiği bilgisayarları hedefleyebilir.
+fn teacher_targets(list: &[String]) -> bool {
+    let computer = |t: &String| crate::models::target_computer(t).is_some();
+    match list {
+        [t] => !t.trim().is_empty(),
+        _ => !list.is_empty() && list.iter().all(computer),
+    }
+}
+
+/// Anlık komut. `grup`: `None` tüm bilgisayarlar.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "tur", rename_all = "snake_case")]
 pub enum Komut {
-    // Öğretmen (yalnızca tek bir sınıfa) ve yönetici
-    Kilitle { grup: Option<String> },
-    KilidiAc { grup: Option<String> },
+    // Öğretmen (yalnızca tek bir sınıfa ya da seçtiği bilgisayarlara) ve yönetici
+    Kilitle { grup: Option<Hedef> },
+    KilidiAc { grup: Option<Hedef> },
     // Yalnızca yönetici
-    Mesaj { grup: Option<String>, baslik: String, metin: String },
-    Zil { grup: Option<String> },
-    Guc { grup: Option<String>, islem: PowerAction },
+    Mesaj { grup: Option<Hedef>, baslik: String, metin: String },
+    Zil { grup: Option<Hedef> },
+    Guc { grup: Option<Hedef>, islem: PowerAction },
     /// Açık bilgisayarlar bu MAC adreslerine kendi ağlarından sihirli paket yayar.
     Uyandir { macs: Vec<String> },
     // Öğretmen (yalnızca tek bir sınıfa) ve yönetici
     /// Müzik / video oynat. `bilgisayarlar` boş değilse gruptaki yalnızca bu kimlikler. `bulut` yoksa
     /// dosya yönetim panelinin oynatma listesinden (yerel ağdan) alınır.
     Oynat {
-        grup: Option<String>,
+        grup: Option<Hedef>,
         #[serde(default)]
         bilgisayarlar: Vec<String>,
         oge: OynatOge,
@@ -266,7 +299,7 @@ pub enum Komut {
     },
     /// Oynatıcıyı yönet (duraklat, durdur, ses ...)
     Oynatici {
-        grup: Option<String>,
+        grup: Option<Hedef>,
         #[serde(default)]
         bilgisayarlar: Vec<String>,
         islem: OynaticiKomutu,
@@ -279,7 +312,7 @@ impl Komut {
     pub fn teacher_allowed(&self) -> bool {
         match self {
             Komut::Kilitle { grup } | Komut::KilidiAc { grup } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => {
-                grup.as_deref().is_some_and(|g| !g.trim().is_empty())
+                grup.as_ref().is_some_and(|g| teacher_targets(g.list()))
             }
             _ => false,
         }
@@ -297,7 +330,7 @@ impl Komut {
             Komut::Mesaj { grup, .. } | Komut::Guc { grup, .. } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => grup,
             Komut::Uyandir { .. } => return true,
         };
-        g.as_deref().is_none_or(|g| g.trim().eq_ignore_ascii_case(group.trim()))
+        g.as_ref().is_none_or(|h| h.list().iter().any(|t| target_matches(t, group, id)))
     }
 }
 
@@ -347,10 +380,10 @@ pub enum Islem {
 
 impl Islem {
     /// Öğretmen anahtarının da gönderebildiği değişiklik mi? Öğretmen dosyayı yalnızca tek bir sınıfa
-    /// (giriş yaptığı tahtanın sınıfına) gönderebilir.
+    /// (giriş yaptığı tahtanın sınıfına) ya da seçtiği bilgisayarlara gönderebilir.
     pub fn teacher_allowed(&self) -> bool {
         match self {
-            Islem::DosyaGonder { gruplar, .. } => gruplar.len() == 1 && !gruplar[0].trim().is_empty(),
+            Islem::DosyaGonder { gruplar, .. } => teacher_targets(gruplar),
             _ => false,
         }
     }
@@ -386,11 +419,6 @@ impl Islem {
     }
 }
 
-/// Dosya grubu hedefliyor mu? (`gruplar` boşsa tüm bilgisayarlar)
-pub fn targets_group(gruplar: &[String], group: &str) -> bool {
-    gruplar.is_empty() || gruplar.iter().any(|g| g.trim().eq_ignore_ascii_case(group.trim()))
-}
-
 fn check_parts(size: u64, yukleme: &str, parca: u32) -> Result<(), String> {
     if size == 0 || size > MAX_UPLOAD || u64::from(parca) != size.div_ceil(PART_SIZE) {
         return Err(crate::tr!("Dosya boyutu geçersiz (en fazla 25 MB)").into());
@@ -409,8 +437,8 @@ pub fn clean_groups(v: &[String]) -> Vec<String> {
 }
 
 /// İşlemi öğrenci bilgisayarının yapılandırma paketine uygular (panel kapalıyken de değişiklik görünsün).
-/// Yalnızca bu bilgisayarın grubunu ilgilendirenler eklenir. Medya dosyası ayrıca indirilir.
-pub fn apply_to_bundle(b: &mut ClientBundle, islem: &Islem) {
+/// Yalnızca bu bilgisayarı (`id`) ya da grubunu ilgilendirenler eklenir. Medya dosyası ayrıca indirilir.
+pub fn apply_to_bundle(b: &mut ClientBundle, id: &str, islem: &Islem) {
     let now = chrono::Local::now().naive_local();
     let group = b.group.clone();
     match islem {
@@ -420,14 +448,14 @@ pub fn apply_to_bundle(b: &mut ClientBundle, islem: &Islem) {
         Islem::Gruplar { .. } | Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } | Islem::DosyaGonder { .. } => {}
         Islem::DuyuruEkle { duyuru } => {
             b.announcements.retain(|a| a.id != duyuru.id);
-            if duyuru.targets(&group) && !duyuru.is_expired(now) {
+            if duyuru.targets(&group, id) && !duyuru.is_expired(now) {
                 b.announcements.push(duyuru.clone());
             }
         }
         Islem::DuyuruSil { no } => b.announcements.retain(|a| a.id != *no),
         Islem::BildirimEkle { bildirim } => {
             b.notifications.retain(|n| n.id != bildirim.id);
-            if bildirim.targets(&group) && bildirim.is_active(now.date()) {
+            if bildirim.targets(&group, id) && bildirim.is_active(now.date()) {
                 b.notifications.push(bildirim.clone());
             }
         }
@@ -435,7 +463,7 @@ pub fn apply_to_bundle(b: &mut ClientBundle, islem: &Islem) {
         Islem::MedyaEkle { medya, .. } => {
             let m = Islem::media_item(medya);
             b.media.retain(|x| x.id != m.id);
-            if m.enabled && m.targets(&group) {
+            if m.enabled && m.targets(&group, id) {
                 b.media.push(m);
             }
         }
@@ -448,7 +476,7 @@ pub fn apply_to_bundle(b: &mut ClientBundle, islem: &Islem) {
                     m.groups = clean_groups(g);
                 }
             }
-            let gone = |m: &MediaItem| m.id == *no && (*etkin == Some(false) || !m.targets(&group));
+            let gone = |m: &MediaItem| m.id == *no && (*etkin == Some(false) || !m.targets(&group, id));
             b.media.retain(|m| !gone(m));
         }
         Islem::MedyaSira { sira } => {
@@ -655,6 +683,7 @@ mod rtdb {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::targets;
 
     /// Mobil uygulamanın testindeki (`mobil/test/bulut_test.dart`) sabit vektör.
     #[test]
@@ -748,11 +777,35 @@ mod tests {
         for s in samples {
             let k: IslemKaydi = serde_json::from_str(&format!(r#"{{"t":1,"islem":{s}}}"#)).unwrap_or_else(|e| panic!("{s}: {e}"));
             let mut b = ClientBundle { group: "10-A".into(), ..Default::default() };
-            apply_to_bundle(&mut b, &k.islem);
+            apply_to_bundle(&mut b, "pc1", &k.islem);
         }
         let k: IslemKaydi = serde_json::from_str(&format!(r#"{{"t":1,"islem":{}}}"#, samples[3])).unwrap();
         let Islem::MedyaEkle { medya, .. } = k.islem else { panic!() };
         assert_eq!(Islem::media_item(&medya).file, "9-afiş.png");
+    }
+
+    /// Seçilen sınıflar ve bilgisayarlar (mobil/test/hedef_test.dart aynı metinleri üretir).
+    #[test]
+    fn mixed_targets_from_phone() {
+        let parse = |s: &str| serde_json::from_str::<Komut>(s).unwrap();
+        let k = parse(r#"{"tur":"kilitle","grup":["10-A","@pc:pc7|Tahta 11-B"]}"#);
+        assert!(k.targets("10-a", "pc1") && k.targets("11-B", "pc7") && !k.targets("11-B", "pc8") && !k.teacher_allowed());
+        let k = parse(r#"{"tur":"kilidi_ac","grup":["@pc:pc7|Tahta 11-B","@pc:pc8|A|B"]}"#);
+        assert!(k.teacher_allowed() && k.targets("", "pc8") && !k.targets("", ""));
+        // Boş seçim kimseye gitmez ("tüm bilgisayarlar" yalnızca null'dır).
+        let k = parse(r#"{"tur":"zil","grup":[]}"#);
+        assert!(!k.targets("10-A", "pc1") && !parse(r#"{"tur":"kilitle","grup":[]}"#).teacher_allowed());
+        // Adı bilgisayar öneki gibi görünen hedef, kimliksiz ise kimseye uymaz.
+        assert!(!targets(&["@pc:|x".into()], "", ""));
+        assert_eq!(crate::models::target_name("@pc:pc8|A|B"), "A|B");
+
+        let duyuru = r#"{"tur":"duyuru_ekle","duyuru":{"id":1,"title":"T","summary":"S","body":"B","start":"2026-12-08T09:05:07","end":"2999-12-15","groups":["@pc:pc1|Tahta"]}}"#;
+        let op: Islem = serde_json::from_str(duyuru).unwrap();
+        let mut b = ClientBundle { group: "10-A".into(), ..Default::default() };
+        apply_to_bundle(&mut b, "pc2", &op);
+        assert!(b.announcements.is_empty());
+        apply_to_bundle(&mut b, "pc1", &op);
+        assert_eq!(b.announcements.len(), 1);
     }
 
     /// Telefonun oynatma komutları (mobil/lib/oynat.dart): hedef, yetki ve bulut / panel kaynağı.
@@ -794,7 +847,7 @@ mod tests {
         assert!(Komut::KilidiAc { grup: Some("10-A".into()) }.teacher_allowed());
         assert!(Komut::Kilitle { grup: Some("10-A".into()) }.teacher_allowed());
         assert!(!Komut::KilidiAc { grup: None }.teacher_allowed());
-        assert!(!Komut::Kilitle { grup: Some(String::new()) }.teacher_allowed());
+        assert!(!Komut::Kilitle { grup: Some("".into()) }.teacher_allowed());
         assert!(!Komut::Zil { grup: Some("10-A".into()) }.teacher_allowed());
         let Islem::DosyaGonder { ad, boyut, gruplar, yukleme, parca, tahta, .. } = k.islem else { panic!() };
         assert_eq!(tahta, None);
@@ -804,22 +857,22 @@ mod tests {
         assert!(Islem::check_file(&ad, boyut, &yukleme, 3).is_err());
         assert!(Islem::check_file("", 10, &yukleme, 1).is_err());
         assert!(Islem::check_file("a.pdf", MAX_UPLOAD + 1, &yukleme, (MAX_UPLOAD + 1).div_ceil(PART_SIZE) as u32).is_err());
-        assert!(targets_group(&gruplar, "10-a"));
-        assert!(!targets_group(&gruplar, "11-B"));
-        assert!(targets_group(&[], ""));
+        assert!(targets(&gruplar, "10-a", "pc1"));
+        assert!(!targets(&gruplar, "11-B", "pc1"));
+        assert!(targets(&[], "", "pc1"));
     }
 
     #[test]
     fn bundle_overlay() {
         let mut b = ClientBundle { group: "10-A".into(), ..Default::default() };
         let m = MediaItem { id: 9, title: "afiş 1.png".into(), size: 10, seconds: 0, enabled: true, ..Default::default() };
-        apply_to_bundle(&mut b, &Islem::MedyaEkle { medya: m.clone(), yukleme: "u".into(), parca: 1, ozet: String::new() });
+        apply_to_bundle(&mut b, "pc1", &Islem::MedyaEkle { medya: m.clone(), yukleme: "u".into(), parca: 1, ozet: String::new() });
         // Tekrar uygulamak aynı sonucu verir.
-        apply_to_bundle(&mut b, &Islem::MedyaEkle { medya: m, yukleme: "u".into(), parca: 1, ozet: String::new() });
+        apply_to_bundle(&mut b, "pc1", &Islem::MedyaEkle { medya: m, yukleme: "u".into(), parca: 1, ozet: String::new() });
         assert_eq!(b.media.len(), 1);
         assert_eq!(b.media[0].file, format!("9-{}", crate::transfer::sanitize_file_name("afiş 1.png")));
         assert_eq!(b.media[0].seconds, 1);
-        apply_to_bundle(&mut b, &Islem::MedyaDuzenle { no: 9, etkin: None, sure: None, gruplar: Some(vec!["11-B".into()]) });
+        apply_to_bundle(&mut b, "pc1", &Islem::MedyaDuzenle { no: 9, etkin: None, sure: None, gruplar: Some(vec!["11-B".into()]) });
         assert!(b.media.is_empty());
         let s: IslemKaydi = serde_json::from_str(r#"{"t":1,"islem":{"tur":"duyuru_sil","no":4}}"#).unwrap();
         assert_eq!(s.islem, Islem::DuyuruSil { no: 4 });

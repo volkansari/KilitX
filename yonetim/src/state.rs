@@ -314,7 +314,7 @@ impl Shared {
         }
     }
 
-    pub fn bundle_for(&self, group: &str) -> ClientBundle {
+    pub fn bundle_for(&self, group: &str, id: &str) -> ClientBundle {
         let now = Local::now().naive_local();
         let today = now.date();
         ClientBundle {
@@ -324,14 +324,14 @@ impl Shared {
                 .data
                 .announcements
                 .iter()
-                .filter(|a| a.targets(group) && !a.is_expired(now))
+                .filter(|a| a.targets(group, id) && !a.is_expired(now))
                 .cloned()
                 .collect(),
             notifications: self
                 .data
                 .notifications
                 .iter()
-                .filter(|n| n.targets(group) && n.is_active(today))
+                .filter(|n| n.targets(group, id) && n.is_active(today))
                 .cloned()
                 .collect(),
             settings: self.data.settings.clone(),
@@ -341,7 +341,7 @@ impl Shared {
             group: group.to_string(),
             mobile_unlock: self.data.keys.iter().any(|k| matches!(k.kind, KeyKind::Mobile { .. })),
             drive: crate::drive::bundle_folders(&self.data.drive, group),
-            media: self.data.media.iter().filter(|m| m.enabled && m.targets(group)).cloned().collect(),
+            media: self.data.media.iter().filter(|m| m.enabled && m.targets(group, id)).cloned().collect(),
             panel_version: kilitx_common::VERSION.to_string(),
             mobile_rev: self.mobile_rev(),
             drive_rev: Some(self.data.drive.direct_rev(group)),
@@ -420,7 +420,7 @@ impl Shared {
     pub fn push_bundles(&self) {
         for c in self.clients.values() {
             if let Some(tx) = &c.tx {
-                let _ = tx.send(ToClient::Bundle(self.bundle_for(&c.group)));
+                let _ = tx.send(ToClient::Bundle(self.bundle_for(&c.group, &c.id)));
             }
         }
     }
@@ -588,7 +588,7 @@ impl Shared {
         if let Some(k) = self.data.known.get_mut(id) {
             k.group = group.clone();
         }
-        let bundle = self.bundle_for(&group);
+        let bundle = self.bundle_for(&group, id);
         if let Some(c) = self.clients.get_mut(id) {
             c.group = group.clone();
             if let Some(tx) = &c.tx {

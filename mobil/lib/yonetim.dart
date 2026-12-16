@@ -17,6 +17,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'bulut.dart';
 import 'bulut_sifre.dart';
 import 'giris.dart';
+import 'hedef.dart';
 import 'i18n.dart';
 import 'main.dart' show MobileKey;
 import 'oynat.dart';
@@ -222,6 +223,8 @@ class AdminCtx {
     return g.where((e) => e.trim().isNotEmpty).toList()..sort();
   }
 
+  List<HedefPc> get allPcs => list('bilgisayarlar').whereType<Map>().map(HedefPc.durum).where((p) => p.id.isNotEmpty).toList();
+
   /// Değişikliği gönderir ve görünümü yeniler.
   Future<bool> change(BuildContext context, Map<String, dynamic> islem, {String? done}) async {
     final ok = await run(context, () => okul.change(islem),
@@ -284,6 +287,9 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
 
   /// Öğretmen anahtarı: bugün giriş yapılan sınıflar (yöneticide kullanılmaz)
   Set<String> _mine = {};
+
+  /// Birlikte yönetilecek sınıflar ve bilgisayarlar (bkz. hedef.dart)
+  Set<String> _secim = {};
   Timer? _timer;
 
   @override
@@ -310,6 +316,8 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
         setState(() {
           _pcs = v;
           _mine = mine;
+          // Artık görünmeyen sınıf ya da bilgisayar seçili kalmasın.
+          _secim = _secim.where((h) => v.any((p) => _gorunur(p) && kapsar([h], p.id, p.grup))).toSet();
           _error = null;
         });
       }
@@ -320,11 +328,45 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
 
   bool get admin => widget.okul.admin;
 
-  Future<void> _send(String? grup, Map<String, dynamic> komut, String label) async {
+  /// Öğretmen yalnızca giriş yaptığı sınıfları görür.
+  bool _gorunur(Bilgisayar p) => admin || _mine.contains(p.grup.trim());
+
+  void _sec(String hedef, bool? ekle) => setState(() => _secim = secimDegistir(_secim, hedef, ekle == true, tekSinif: !admin));
+
+  Widget _secimCubugu(List<Bilgisayar> pcs) {
+    final secilen = pcs.where((p) => _gorunur(p) && kapsar(_secim, p.id, p.grup)).toList();
+    final hedef = komutHedefi(_secim);
+    return Material(
+      elevation: 8,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(
+                child: Text(
+                  tr('Seçilen ({n} bilgisayar): {hedef}', {'n': secilen.length, 'hedef': hedefMetni(hedef)}),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              IconButton(tooltip: tr('Seçimi temizle'), onPressed: () => setState(() => _secim = {}), icon: const Icon(Icons.close)),
+            ]),
+            if (hedef is List) EskiSurumNotu(pcs: secilen.map(HedefPc.canli)),
+            _actions(hedef, secilen),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _send(Object? hedef, Map<String, dynamic> komut, String label) async {
     final ok = await run(context, () => widget.okul.command(komut),
         done: tr('{komut} gönderildi ({hedef})', {
           'komut': label,
-          'hedef': grup == null ? tr('tüm bilgisayarlar') : (grup.isEmpty ? tr('grupsuz') : grup),
+          'hedef': hedefMetni(hedef),
         }));
     if (ok) {
       // Bilgisayarlar birkaç saniyede uygular ve durumlarını yazar.
@@ -333,7 +375,7 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
     }
   }
 
-  Future<void> _message(String? grup) async {
+  Future<void> _message(Object? hedef) async {
     final title = TextEditingController(text: tr('Duyuru'));
     final body = TextEditingController();
     final ok = await showDialog<bool>(
@@ -351,17 +393,19 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
       ),
     );
     if (ok != true || body.text.trim().isEmpty) return;
-    await _send(grup, {'tur': 'mesaj', 'grup': grup, 'baslik': title.text.trim(), 'metin': body.text.trim()}, tr('Mesaj'));
+    await _send(hedef, {'tur': 'mesaj', 'grup': hedef, 'baslik': title.text.trim(), 'metin': body.text.trim()}, tr('Mesaj'));
   }
 
-  Future<void> _power(String? grup, String islem, String label) async {
-    final body = grup == null
-        ? tr('Tüm açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label})
-        : tr('Bu sınıftaki açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label});
+  Future<void> _power(Object? hedef, String islem, String label) async {
+    final body = switch (hedef) {
+      null => tr('Tüm açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label}),
+      List<String> _ => tr('Seçilen açık bilgisayarlar için "{komut}" gönderilsin mi? ({hedef})', {'komut': label, 'hedef': hedefMetni(hedef)}),
+      _ => tr('Bu sınıftaki açık bilgisayarlar için "{komut}" gönderilsin mi?', {'komut': label}),
+    };
     if (!await confirm(context, label, body, ok: label)) {
       return;
     }
-    await _send(grup, {'tur': 'guc', 'grup': grup, 'islem': islem}, label);
+    await _send(hedef, {'tur': 'guc', 'grup': hedef, 'islem': islem}, label);
   }
 
   Future<void> _wake(List<Bilgisayar> pcs) async {
@@ -373,32 +417,41 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
     await _send(null, {'tur': 'uyandir', 'macs': macs}, tr('Uyandırma'));
   }
 
-  void _play(String? grup, List<Bilgisayar> pcs) {
-    final baslik = grup == null ? tr('tüm bilgisayarlar') : (grup.isEmpty ? tr('grupsuz') : grup);
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => OynatPage(okul: widget.okul, grup: grup, pcs: pcs, baslik: baslik)));
+  void _play(Object? hedef, List<Bilgisayar> pcs) {
+    Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => OynatPage(okul: widget.okul, hedef: hedef, pcs: pcs, baslik: hedefMetni(hedef))));
   }
 
-  Widget _actions(String? grup, List<Bilgisayar> pcs) {
+  /// Dosya hedefi (boş: tüm bilgisayarlar). Grupsuzların sınıf adı olmadığı için bilgisayarları tek tek yazılır.
+  List<String> _dosyaHedefi(Object? hedef, List<Bilgisayar> pcs) {
+    if (hedef == null) return [];
+    return [
+      for (final h in hedef is List<String> ? hedef : ['$hedef'])
+        if (h.isNotEmpty) h else ...pcs.where((p) => p.grup.trim().isEmpty).map((p) => HedefPc.canli(p).hedef),
+    ];
+  }
+
+  Widget _actions(Object? hedef, List<Bilgisayar> pcs) {
     return Wrap(spacing: 8, runSpacing: 8, children: [
       FilledButton.icon(
-        onPressed: () => _send(grup, {'tur': 'kilitle', 'grup': grup}, tr('Kilitle')),
+        onPressed: () => _send(hedef, {'tur': 'kilitle', 'grup': hedef}, tr('Kilitle')),
         icon: const Icon(Icons.lock_outline),
         label: Text(tr('Kilitle')),
       ),
       FilledButton.tonalIcon(
-        onPressed: () => _send(grup, {'tur': 'kilidi_ac', 'grup': grup}, tr('Kilidi aç')),
+        onPressed: () => _send(hedef, {'tur': 'kilidi_ac', 'grup': hedef}, tr('Kilidi aç')),
         icon: const Icon(Icons.lock_open),
         label: Text(tr('Kilidi aç')),
       ),
-      if (!admin && grup != null)
+      if (!admin && hedef != null)
         OutlinedButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, grup: grup))),
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, hedefler: _dosyaHedefi(hedef, pcs)))),
           icon: const Icon(Icons.upload_file),
           label: Text(tr('Dosya gönder')),
         ),
-      if (admin || grup != null)
+      if (admin || hedef != null)
         OutlinedButton.icon(
-          onPressed: () => _play(grup, pcs),
+          onPressed: () => _play(hedef, pcs),
           icon: const Icon(Icons.play_circle_outline),
           label: Text(tr('Oynat')),
         ),
@@ -408,19 +461,19 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
           onSelected: (v) {
             switch (v) {
               case 'mesaj':
-                _message(grup);
+                _message(hedef);
               case 'zil':
-                _send(grup, {'tur': 'zil', 'grup': grup}, tr('Zil'));
+                _send(hedef, {'tur': 'zil', 'grup': hedef}, tr('Zil'));
               case 'kapat':
-                _power(grup, 'Shutdown', tr('Kapat'));
+                _power(hedef, 'Shutdown', tr('Kapat'));
               case 'yeniden':
-                _power(grup, 'Restart', tr('Yeniden başlat'));
+                _power(hedef, 'Restart', tr('Yeniden başlat'));
               case 'oturum':
-                _power(grup, 'Logoff', tr('Oturumu kapat'));
+                _power(hedef, 'Logoff', tr('Oturumu kapat'));
               case 'uyandir':
                 _wake(pcs);
               case 'dosya':
-                Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, grup: grup)));
+                Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, hedefler: _dosyaHedefi(hedef, pcs))));
             }
           },
           itemBuilder: (_) => [
@@ -444,7 +497,9 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: ExpansionTile(
         initiallyExpanded: expanded,
-        leading: Icon(grup == null ? Icons.domain : Icons.meeting_room_outlined),
+        leading: grup == null
+            ? const Icon(Icons.domain)
+            : Checkbox(semanticLabel: title, value: _secim.contains(grup), onChanged: (v) => _sec(grup, v)),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(tr('{acik}/{toplam} açık · {kilitli} kilitli · {acikkilit} açık kilit', {
           'acik': on.length,
@@ -469,6 +524,12 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
               subtitle: Text(!p.online
                   ? tr('Kapalı / çevrimdışı')
                   : (p.kilitli ? tr('Kilitli') : (p.acan == null ? tr('Açık') : tr('Açık — {acan}', {'acan': p.acan})))),
+              // Sınıfı seçiliyse bilgisayar zaten seçimdedir.
+              trailing: Checkbox(
+                semanticLabel: p.ad,
+                value: kapsar(_secim, p.id, p.grup),
+                onChanged: _secim.contains(admin ? p.grup : p.grup.trim()) ? null : (v) => _sec(HedefPc.canli(p).hedef, v),
+              ),
             ),
         ],
       ),
@@ -484,17 +545,26 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
     }
     final groups = <String, List<Bilgisayar>>{};
     for (final p in pcs) {
-      // Öğretmen yalnızca giriş yaptığı sınıfları görür.
-      if (!admin && !_mine.contains(p.grup.trim())) continue;
+      if (!_gorunur(p)) continue;
       groups.putIfAbsent(admin ? p.grup : p.grup.trim(), () => []).add(p);
     }
     final names = groups.keys.toList()..sort((a, b) => a.isEmpty ? 1 : (b.isEmpty ? -1 : a.toLowerCase().compareTo(b.toLowerCase())));
-    return RefreshIndicator(
+    final liste = RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           if (_error != null) Padding(padding: const EdgeInsets.all(12), child: Text(_error!, style: const TextStyle(color: Colors.red))),
+          if (names.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                admin
+                    ? tr('Sınıfları ve bilgisayarları ayrı ayrı işaretleyip birlikte yönetebilirsiniz.')
+                    : tr('Bir sınıfı ya da istediğiniz bilgisayarları işaretleyip birlikte yönetebilirsiniz.'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
           if (pcs.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
@@ -535,38 +605,15 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
         ],
       ),
     );
+    return Column(children: [Expanded(child: liste), if (_secim.isNotEmpty) _secimCubugu(pcs)]);
   }
 }
 
-// ---------------------------------------------------------------- Grup seçimi
-
-/// Hedef sınıf seçimi (boş: tüm sınıflar).
-class GroupPicker extends StatelessWidget {
-  const GroupPicker({super.key, required this.all, required this.selected, required this.onChanged});
-  final List<String> all;
-  final Set<String> selected;
-  final ValueChanged<Set<String>> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    if (all.isEmpty) return Text(tr('Hedef: tüm sınıflar'));
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(selected.isEmpty ? tr('Hedef: tüm sınıflar') : tr('Hedef: {siniflar}', {'siniflar': selected.join(', ')})),
-      Wrap(spacing: 6, children: [
-        for (final g in all)
-          FilterChip(
-            label: Text(g),
-            selected: selected.contains(g),
-            onSelected: (v) => onChanged(v ? ({...selected, g}) : (selected.where((e) => e != g).toSet())),
-          ),
-      ]),
-    ]);
-  }
-}
+// ---------------------------------------------------------------- Duyuru, bildirim ve medya hedefi
 
 String groupsText(dynamic groups) {
   final g = (groups as List?)?.map((e) => e.toString()).toList() ?? [];
-  return g.isEmpty ? tr('Tüm sınıflar') : g.join(', ');
+  return g.isEmpty ? tr('Tüm sınıflar') : g.map(hedefAdi).join(', ');
 }
 
 // ---------------------------------------------------------------- Duyurular
@@ -578,7 +625,7 @@ class DuyurularView extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final r = await Navigator.push<Map<String, dynamic>>(
       context,
-      MaterialPageRoute(builder: (_) => DuyuruForm(groups: ctx.allGroups)),
+      MaterialPageRoute(builder: (_) => DuyuruForm(groups: ctx.allGroups, pcs: ctx.allPcs)),
     );
     if (r == null || !context.mounted) return;
     await ctx.change(context, {'tur': 'duyuru_ekle', 'duyuru': r});
@@ -622,8 +669,9 @@ class DuyurularView extends StatelessWidget {
 }
 
 class DuyuruForm extends StatefulWidget {
-  const DuyuruForm({super.key, required this.groups});
+  const DuyuruForm({super.key, required this.groups, required this.pcs});
   final List<String> groups;
+  final List<HedefPc> pcs;
 
   @override
   State<DuyuruForm> createState() => _DuyuruFormState();
@@ -662,7 +710,7 @@ class _DuyuruFormState extends State<DuyuruForm> {
         TextField(controller: _body, decoration: InputDecoration(labelText: tr('Ayrıntı')), maxLines: 5),
         const SizedBox(height: 12),
         DatePickTile(label: tr('Bitiş tarihi'), value: _end, onChanged: (d) => setState(() => _end = d)),
-        GroupPicker(all: widget.groups, selected: _groups, onChanged: (g) => setState(() => _groups = g)),
+        HedefSecici(gruplar: widget.groups, pcs: widget.pcs, secili: _groups, onChanged: (g) => setState(() => _groups = g)),
       ]),
     );
   }
@@ -699,7 +747,7 @@ class BildirimlerView extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final r = await Navigator.push<Map<String, dynamic>>(
       context,
-      MaterialPageRoute(builder: (_) => BildirimForm(groups: ctx.allGroups)),
+      MaterialPageRoute(builder: (_) => BildirimForm(groups: ctx.allGroups, pcs: ctx.allPcs)),
     );
     if (r == null || !context.mounted) return;
     await ctx.change(context, {'tur': 'bildirim_ekle', 'bildirim': r});
@@ -748,8 +796,9 @@ class BildirimlerView extends StatelessWidget {
 }
 
 class BildirimForm extends StatefulWidget {
-  const BildirimForm({super.key, required this.groups});
+  const BildirimForm({super.key, required this.groups, required this.pcs});
   final List<String> groups;
+  final List<HedefPc> pcs;
 
   @override
   State<BildirimForm> createState() => _BildirimFormState();
@@ -806,7 +855,7 @@ class _BildirimFormState extends State<BildirimForm> {
           value: _approval,
           onChanged: (v) => setState(() => _approval = v),
         ),
-        GroupPicker(all: widget.groups, selected: _groups, onChanged: (g) => setState(() => _groups = g)),
+        HedefSecici(gruplar: widget.groups, pcs: widget.pcs, secili: _groups, onChanged: (g) => setState(() => _groups = g)),
       ]),
     );
   }
@@ -841,7 +890,7 @@ class MedyaView extends StatelessWidget {
     }
     final opts = await showDialog<(int, Set<String>)>(
       context: context,
-      builder: (_) => MedyaDialog(name: f.name, video: video, groups: ctx.allGroups),
+      builder: (_) => MedyaDialog(name: f.name, video: video, groups: ctx.allGroups, pcs: ctx.allPcs),
     );
     if (opts == null || !context.mounted) return;
     final progress = ValueNotifier<double>(0);
@@ -945,10 +994,11 @@ class MedyaView extends StatelessWidget {
 }
 
 class MedyaDialog extends StatefulWidget {
-  const MedyaDialog({super.key, required this.name, required this.video, required this.groups});
+  const MedyaDialog({super.key, required this.name, required this.video, required this.groups, required this.pcs});
   final String name;
   final bool video;
   final List<String> groups;
+  final List<HedefPc> pcs;
 
   @override
   State<MedyaDialog> createState() => _MedyaDialogState();
@@ -970,7 +1020,7 @@ class _MedyaDialogState extends State<MedyaDialog> {
           ],
           if (widget.video) Text(tr('Video sonuna kadar oynatılır.')),
           const SizedBox(height: 8),
-          GroupPicker(all: widget.groups, selected: _groups, onChanged: (g) => setState(() => _groups = g)),
+          HedefSecici(gruplar: widget.groups, pcs: widget.pcs, secili: _groups, onChanged: (g) => setState(() => _groups = g)),
         ]),
       ),
       actions: [

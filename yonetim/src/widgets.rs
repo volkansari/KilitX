@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use eframe::egui::{self, vec2, Align2, Color32, FontId, Response, Sense, Ui};
 
 use crate::state::Shared;
+use kilitx_common::models::{target_computer, target_name};
 use kilitx_common::tr;
 
 /// Ekran görüntülerindeki gibi büyük simgeli araç çubuğu düğmesi.
@@ -147,7 +148,9 @@ pub fn resolve(s: &Shared, t: &Target, selected: &BTreeSet<String>) -> Vec<Strin
 
 /// Grup seçimi (duyuru/bildirim hedefleri için).
 pub fn group_checkboxes(ui: &mut Ui, all: &[String], sel: &mut BTreeSet<String>) {
-    if all.is_empty() {
+    // Telefondan seçilmiş tek tek bilgisayarlar (burada yalnızca kaldırılabilir).
+    let computers: Vec<String> = sel.iter().filter(|t| target_computer(t).is_some()).cloned().collect();
+    if all.is_empty() && computers.is_empty() {
         ui.weak(tr!("Henüz grup yok. Ayarlar → Gruplar bölümünden ekleyebilir veya bilgisayarlara grup atayabilirsiniz."));
         return;
     }
@@ -162,6 +165,12 @@ pub fn group_checkboxes(ui: &mut Ui, all: &[String], sel: &mut BTreeSet<String>)
                 }
             }
         }
+        for t in &computers {
+            let mut on = true;
+            if ui.checkbox(&mut on, format!("🖥 {}", target_name(t))).changed() {
+                sel.remove(t);
+            }
+        }
     });
 }
 
@@ -169,6 +178,6 @@ pub fn groups_text(groups: &[String]) -> String {
     if groups.is_empty() {
         tr!("Tüm sınıflar").into()
     } else {
-        groups.join(", ")
+        groups.iter().map(|t| target_name(t)).collect::<Vec<_>>().join(", ")
     }
 }

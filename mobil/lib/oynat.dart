@@ -23,9 +23,10 @@ bool isAudio(String ad) => sesUzantilari.contains(_ext(ad));
 bool isPlayable(String ad) => isAudio(ad) || videoUzantilari.contains(_ext(ad));
 
 /// `oynat` komutu. `bulut` null ise dosya panelin oynatma listesinden (okul ağından) alınır;
-/// `bilgisayarlar` boşsa gruptaki (grup null ise okuldaki) bütün açık bilgisayarlar.
+/// `hedef` (bkz. hedef.dart): null tüm bilgisayarlar, sınıf adı ya da seçim listesi.
+/// `bilgisayarlar` boş değilse hedeftekilerden yalnızca bunlar.
 Map<String, dynamic> oynatKomutu({
-  required String? grup,
+  required Object? hedef,
   required List<String> bilgisayarlar,
   required Map<String, dynamic> oge,
   required bool tamEkran,
@@ -36,7 +37,7 @@ Map<String, dynamic> oynatKomutu({
 }) =>
     {
       'tur': 'oynat',
-      'grup': grup,
+      'grup': hedef,
       'bilgisayarlar': bilgisayarlar,
       'oge': oge,
       'ayar': {'tam_ekran': tamEkran, 'ses': ses, 'tekrar': tekrar, 'kapatilabilir': kapatilabilir},
@@ -44,15 +45,15 @@ Map<String, dynamic> oynatKomutu({
     };
 
 /// `oynatici` komutu: duraklat, surdur, durdur, ses, tam_ekran, sar.
-Map<String, dynamic> oynaticiKomutu(String? grup, List<String> bilgisayarlar, Map<String, dynamic> islem) =>
-    {'tur': 'oynatici', 'grup': grup, 'bilgisayarlar': bilgisayarlar, 'islem': islem};
+Map<String, dynamic> oynaticiKomutu(Object? hedef, List<String> bilgisayarlar, Map<String, dynamic> islem) =>
+    {'tur': 'oynatici', 'grup': hedef, 'bilgisayarlar': bilgisayarlar, 'islem': islem};
 
 class OynatPage extends StatefulWidget {
-  const OynatPage({super.key, required this.okul, required this.grup, required this.pcs, required this.baslik});
+  const OynatPage({super.key, required this.okul, required this.hedef, required this.pcs, required this.baslik});
   final Okul okul;
 
   /// null: tüm bilgisayarlar (yalnızca yönetici)
-  final String? grup;
+  final Object? hedef;
   final List<Bilgisayar> pcs;
   final String baslik;
 
@@ -144,7 +145,7 @@ class _OynatPageState extends State<OynatPage> {
         };
       }
       await okul.command(oynatKomutu(
-        grup: widget.grup,
+        hedef: widget.hedef,
         bilgisayarlar: _targets,
         oge: item ?? {'no': 0, 'ad': f!.name, 'boyut': _size, 'etiket': ''},
         tamEkran: _full,
@@ -158,7 +159,7 @@ class _OynatPageState extends State<OynatPage> {
   }
 
   Future<void> _control(Map<String, dynamic> islem) =>
-      run(context, () => widget.okul.command(oynaticiKomutu(widget.grup, _targets, islem)), done: tr('Komut gönderildi.'));
+      run(context, () => widget.okul.command(oynaticiKomutu(widget.hedef, _targets, islem)), done: tr('Komut gönderildi.'));
 
   Widget _title(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),

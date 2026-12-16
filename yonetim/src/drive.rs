@@ -186,7 +186,7 @@ pub fn bundle_folders(cfg: &DriveConfig, group: &str) -> Vec<DriveFolderSync> {
     }
     cfg.folders
         .iter()
-        .filter(|f| targets(&f.groups, group))
+        .filter(|f| targets(&f.groups, group, ""))
         .map(|f| DriveFolderSync {
             id: f.id.clone(),
             name: f.name.clone(),

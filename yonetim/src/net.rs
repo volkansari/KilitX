@@ -117,7 +117,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         if group != client_group {
             let _ = tx.send(ToClient::SetGroup(group.clone()));
         }
-        let bundle = s.bundle_for(&group);
+        let bundle = s.bundle_for(&group, &id);
         let _ = tx.send(ToClient::Welcome { bundle });
         // Uzaktan güncellemenin durumu yeniden bağlanınca da görünsün.
         let prev_update = s.clients.get(&id).and_then(|c| c.ext.update.clone());

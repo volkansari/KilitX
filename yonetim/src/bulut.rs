@@ -765,7 +765,7 @@ fn file_folders<'a>(folders: &'a [crate::drive::DriveFolder], gruplar: &[String]
     }
     let mut found: Vec<&crate::drive::DriveFolder> = Vec::new();
     let mut missing = Vec::new();
-    for g in gruplar {
+    for g in gruplar.iter().filter(|g| target_computer(g).is_none()) {
         let f = folders.iter().find(|f| f.groups.iter().any(|x| x.trim().eq_ignore_ascii_case(g.trim())));
         match f {
             Some(f) if !found.iter().any(|x| x.id == f.id) => found.push(f),
@@ -781,7 +781,7 @@ fn file_folders<'a>(folders: &'a [crate::drive::DriveFolder], gruplar: &[String]
 fn send_file(sh: &SharedRef, db: &Rtdb, sid: &str, f: &SentFile<'_>) -> Result<String, String> {
     Islem::check_file(f.ad, f.boyut, f.yukleme, f.parca)?;
     let name = Islem::file_name(f.ad);
-    let target = if f.gruplar.is_empty() { tr!("tüm sınıflar").to_string() } else { f.gruplar.join(", ") };
+    let target = if f.gruplar.is_empty() { tr!("tüm sınıflar").to_string() } else { crate::widgets::groups_text(f.gruplar) };
     let sent = match f.tahta.filter(|t| !t.is_empty()) {
         Some(t) => tr!("dosya gönderildi ({tahta} tahtasından)", tahta = t),
         None => tr!("dosya gönderildi").to_string(),
@@ -794,6 +794,9 @@ fn send_file(sh: &SharedRef, db: &Rtdb, sid: &str, f: &SentFile<'_>) -> Result<S
             dosya = name,
             hedef = target
         ));
+    }
+    if !f.gruplar.is_empty() && f.gruplar.iter().all(|g| target_computer(g).is_some()) {
+        return Ok(tr!("{gonderildi}: {dosya} → {hedef} (yalnızca bu bilgisayarlar; buluttan indirir)", gonderildi = sent, dosya = name, hedef = target));
     }
     let (folders, missing) = file_folders(&cfg.folders, f.gruplar);
     if folders.is_empty() {

@@ -7,7 +7,7 @@
   },
   "\"Okudum\" düğmesine basılmalı; onaylar panelde görünür": {
     "yerler": [
-      "mobil/lib/yonetim.dart:805"
+      "mobil/lib/yonetim.dart:854"
     ]
   },
   "\"{ad}\" anahtarı bu telefondan silinsin mi?": {
@@ -27,24 +27,24 @@
   },
   "\"{ad}\" anahtarı silinsin mi? Panel açılınca geçersiz olur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1409"
+      "mobil/lib/yonetim.dart:1459"
     ]
   },
   "\"{baslik}\" silinsin mi?": {
     "yerler": [
-      "mobil/lib/yonetim.dart:611",
-      "mobil/lib/yonetim.dart:737",
-      "mobil/lib/yonetim.dart:933"
+      "mobil/lib/yonetim.dart:658",
+      "mobil/lib/yonetim.dart:785",
+      "mobil/lib/yonetim.dart:982"
     ]
   },
   "10 sn geri": {
     "yerler": [
-      "mobil/lib/oynat.dart:266"
+      "mobil/lib/oynat.dart:267"
     ]
   },
   "10 sn ileri": {
     "yerler": [
-      "mobil/lib/oynat.dart:267"
+      "mobil/lib/oynat.dart:268"
     ]
   },
   "Ad (isteğe bağlı)": {
@@ -54,7 +54,7 @@
   },
   "Adres": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1050"
+      "mobil/lib/yonetim.dart:1100"
     ]
   },
   "Anahtar 16 karakter olmalı, şu an {n} karakter var.": {
@@ -75,46 +75,46 @@
   },
   "Anahtarlar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:194"
+      "mobil/lib/yonetim.dart:195"
     ]
   },
   "Anahtarı sil": {
     "yerler": [
       "mobil/lib/main.dart:346",
-      "mobil/lib/yonetim.dart:1408"
+      "mobil/lib/yonetim.dart:1458"
     ]
   },
   "Ayarlar": {
     "yerler": [
       "mobil/lib/ayarlar.dart:129",
       "mobil/lib/main.dart:371",
-      "mobil/lib/oynat.dart:228",
-      "mobil/lib/yonetim.dart:193"
+      "mobil/lib/oynat.dart:229",
+      "mobil/lib/yonetim.dart:194"
     ]
   },
   "Ayrıntı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:662"
+      "mobil/lib/yonetim.dart:710"
     ]
   },
   "Açık": {
     "yerler": [
-      "mobil/lib/yonetim.dart:471"
+      "mobil/lib/yonetim.dart:526"
     ]
   },
   "Açık bilgisayar yok.": {
     "yerler": [
-      "mobil/lib/oynat.dart:204"
+      "mobil/lib/oynat.dart:205"
     ]
   },
   "Açık — {acan}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:471"
+      "mobil/lib/yonetim.dart:526"
     ]
   },
   "Bazı değişiklikleriniz bilgisayarlara gönderildi; yönetim paneli açılınca onun listesine de eklenecek.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:263"
+      "mobil/lib/yonetim.dart:266"
     ]
   },
   "Bağlantı QR kodu henüz okutulmadı.": {
@@ -130,91 +130,97 @@
   },
   "Bağlantı kopyalandı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1363"
+      "mobil/lib/yonetim.dart:1413"
     ]
   },
   "Bağlantıyı kopyala": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1365"
+      "mobil/lib/yonetim.dart:1415"
     ]
   },
   "Başa dön": {
     "yerler": [
-      "mobil/lib/oynat.dart:265"
+      "mobil/lib/oynat.dart:266"
     ]
   },
   "Başlık": {
     "yerler": [
-      "mobil/lib/yonetim.dart:344",
-      "mobil/lib/yonetim.dart:660",
-      "mobil/lib/yonetim.dart:788"
+      "mobil/lib/yonetim.dart:386",
+      "mobil/lib/yonetim.dart:708",
+      "mobil/lib/yonetim.dart:837"
     ]
   },
   "Başlık yazın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:641",
-      "mobil/lib/yonetim.dart:768"
+      "mobil/lib/yonetim.dart:689",
+      "mobil/lib/yonetim.dart:817"
     ]
   },
   "Bildirim": {
     "yerler": [
-      "mobil/lib/yonetim.dart:717"
+      "mobil/lib/yonetim.dart:765"
     ]
   },
   "Bildirim silindi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:739"
+      "mobil/lib/yonetim.dart:787"
     ]
   },
   "Bildirim yok.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:722"
+      "mobil/lib/yonetim.dart:770"
     ]
   },
   "Bildirim, kilit açıkken öğrenci ekranında pencere olarak açılır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:787"
+      "mobil/lib/yonetim.dart:836"
     ]
   },
   "Bildirimi sil": {
     "yerler": [
-      "mobil/lib/yonetim.dart:737"
+      "mobil/lib/yonetim.dart:785"
     ]
   },
   "Bildirimler": {
     "yerler": [
-      "mobil/lib/yonetim.dart:191"
+      "mobil/lib/yonetim.dart:192"
     ]
   },
   "Bilgisayar açılınca kilitlensin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1164"
+      "mobil/lib/yonetim.dart:1214"
     ]
   },
   "Bilgisayarlar": {
     "yerler": [
-      "mobil/lib/oynat.dart:202"
+      "mobil/lib/hedef.dart:137",
+      "mobil/lib/oynat.dart:203"
+    ]
+  },
+  "Bir sınıfı ya da istediğiniz bilgisayarları işaretleyip birlikte yönetebilirsiniz.": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:564"
     ]
   },
   "Bitince baştan başlasın": {
     "yerler": [
-      "mobil/lib/oynat.dart:236"
+      "mobil/lib/oynat.dart:237"
     ]
   },
   "Bitiş başlangıçtan sonra olmalı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1113"
+      "mobil/lib/yonetim.dart:1163"
     ]
   },
   "Bitiş tarihi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:664",
-      "mobil/lib/yonetim.dart:791"
+      "mobil/lib/yonetim.dart:712",
+      "mobil/lib/yonetim.dart:840"
     ]
   },
   "Bitiş {tarih} · {siniflar}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:730"
+      "mobil/lib/yonetim.dart:778"
     ]
   },
   "Bu anahtar yönetim panelinde silinmiş ya da henüz etkinleşmemiş. Sınıflara erişemez ve komut gönderemezsiniz. (Telefondan yeni eklenen anahtarlar yönetim paneli bir kez açılınca etkinleşir.) Okulun bulut veritabanı değiştiyse Ayarlar'dan paneldeki bağlantı QR kodunu okutun.": {
@@ -244,7 +250,7 @@
   },
   "Bu dosyalar okul ağından iner; yönetim paneli açık olmalı.": {
     "yerler": [
-      "mobil/lib/oynat.dart:200"
+      "mobil/lib/oynat.dart:201"
     ]
   },
   "Bu metin anahtar değil, okul bağlantısı içeriyor. Ayarlar'dan ekleyin.": {
@@ -257,19 +263,24 @@
       "mobil/lib/ayarlar.dart:96"
     ]
   },
+  "Bu seçimi uygulamak için KilitX 1.23 gerekir; eski sürümlü bilgisayarlar: {adlar}": {
+    "yerler": [
+      "mobil/lib/hedef.dart:82"
+    ]
+  },
   "Bu sınıftaki açık bilgisayarlar için \"{komut}\" gönderilsin mi?": {
     "yerler": [
-      "mobil/lib/yonetim.dart:360"
+      "mobil/lib/yonetim.dart:403"
     ]
   },
   "Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek için yönetim panelinde tahtaya sınıf (grup) atanmalı.": {
     "yerler": [
-      "mobil/lib/tahta.dart:229"
+      "mobil/lib/tahta.dart:234"
     ]
   },
   "Bu tahtaya sınıf atanmamış. Öğretmen anahtarıyla dosya göndermek ve uzaktan kilitlemek için yönetim panelinde tahtaya sınıf (grup) atanmalı.": {
     "yerler": [
-      "mobil/lib/tahta.dart:132"
+      "mobil/lib/tahta.dart:133"
     ]
   },
   "Bulut ayarları alındı, {n} anahtar okula bağlandı.": {
@@ -289,34 +300,34 @@
   },
   "Ders başlangıcında zil çalsın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1169"
+      "mobil/lib/yonetim.dart:1219"
     ]
   },
   "Ders bitiminde zil çalsın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1168"
+      "mobil/lib/yonetim.dart:1218"
     ]
   },
   "Ders saatleri": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1006",
-      "mobil/lib/yonetim.dart:1134"
+      "mobil/lib/yonetim.dart:1056",
+      "mobil/lib/yonetim.dart:1184"
     ]
   },
   "Ders sayacı gösterilsin (kilit açıkken)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1170"
+      "mobil/lib/yonetim.dart:1220"
     ]
   },
   "Desteklenmeyen dosya türü": {
     "yerler": [
-      "mobil/lib/yonetim.dart:839"
+      "mobil/lib/yonetim.dart:888"
     ]
   },
   "Değiştir": {
     "yerler": [
-      "mobil/lib/oynat.dart:185",
-      "mobil/lib/tahta.dart:341"
+      "mobil/lib/oynat.dart:186",
+      "mobil/lib/tahta.dart:348"
     ]
   },
   "Dil": {
@@ -328,89 +339,89 @@
   },
   "Diğer": {
     "yerler": [
-      "mobil/lib/yonetim.dart:407"
+      "mobil/lib/yonetim.dart:460"
     ]
   },
   "Dosya boş.": {
     "yerler": [
-      "mobil/lib/oynat.dart:112",
-      "mobil/lib/tahta.dart:273"
+      "mobil/lib/oynat.dart:113",
+      "mobil/lib/tahta.dart:280"
     ]
   },
   "Dosya en fazla 25 MB olabilir ({boyut} MB)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:831"
+      "mobil/lib/yonetim.dart:880"
     ]
   },
   "Dosya en fazla {mb} MB olabilir (seçilen: {boyut}).": {
     "yerler": [
-      "mobil/lib/oynat.dart:116",
-      "mobil/lib/tahta.dart:278"
+      "mobil/lib/oynat.dart:117",
+      "mobil/lib/tahta.dart:285"
     ]
   },
   "Dosya gönder": {
     "yerler": [
-      "mobil/lib/tahta.dart:124",
-      "mobil/lib/tahta.dart:326",
-      "mobil/lib/yonetim.dart:397",
-      "mobil/lib/yonetim.dart:428"
+      "mobil/lib/tahta.dart:125",
+      "mobil/lib/tahta.dart:333",
+      "mobil/lib/yonetim.dart:450",
+      "mobil/lib/yonetim.dart:481"
     ]
   },
   "Dosya göndermek için anahtarın okula bağlı olması gerekir: yönetim panelinde mobil bulut açıkken anahtarın QR kodunu yeniden okutun.": {
     "yerler": [
-      "mobil/lib/tahta.dart:161"
+      "mobil/lib/tahta.dart:162"
     ]
   },
   "Dosya okunamadı.": {
     "yerler": [
-      "mobil/lib/oynat.dart:135",
-      "mobil/lib/tahta.dart:300"
+      "mobil/lib/oynat.dart:136",
+      "mobil/lib/tahta.dart:307"
     ]
   },
   "Dosya seçin": {
     "yerler": [
-      "mobil/lib/tahta.dart:337"
+      "mobil/lib/tahta.dart:344"
     ]
   },
-  "Dosya, seçilen sınıflardaki bilgisayarlarda KilitX/Drive/<sınıf> klasörüne iner. Yönetim paneli açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır.": {
+  "Dosya, seçilen sınıflardaki bilgisayarlarda KilitX/Drive/<sınıf> klasörüne iner. Yönetim paneli açılınca sınıfın Google Drive klasörüne de konur; o sırada kapalı olan bilgisayarlar da alır. Tek tek seçilen bilgisayarlara giden dosya Drive'a konmaz; kapalıysa 7 gün içinde açılınca alır.": {
     "yerler": [
       "mobil/lib/tahta.dart:381"
     ]
   },
   "Duraklat": {
     "yerler": [
-      "mobil/lib/oynat.dart:262"
+      "mobil/lib/oynat.dart:263"
     ]
   },
   "Durdur": {
     "yerler": [
-      "mobil/lib/oynat.dart:264"
+      "mobil/lib/oynat.dart:265"
     ]
   },
   "Duyuru": {
     "yerler": [
-      "mobil/lib/yonetim.dart:337",
-      "mobil/lib/yonetim.dart:595"
+      "mobil/lib/yonetim.dart:379",
+      "mobil/lib/yonetim.dart:642"
     ]
   },
   "Duyuru silindi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:613"
+      "mobil/lib/yonetim.dart:660"
     ]
   },
   "Duyuru yok.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:600"
+      "mobil/lib/yonetim.dart:647"
     ]
   },
   "Duyurular": {
     "yerler": [
-      "mobil/lib/yonetim.dart:190"
+      "mobil/lib/yonetim.dart:191"
     ]
   },
   "Duyuruyu sil": {
     "yerler": [
-      "mobil/lib/yonetim.dart:611"
+      "mobil/lib/yonetim.dart:658"
     ]
   },
   "Ekle": {
@@ -420,86 +431,87 @@
   },
   "Ekranda kalma süresi: {n} sn": {
     "yerler": [
-      "mobil/lib/yonetim.dart:968"
+      "mobil/lib/yonetim.dart:1018"
     ]
   },
   "Ekranı uygula": {
     "yerler": [
-      "mobil/lib/oynat.dart:269"
+      "mobil/lib/oynat.dart:270"
     ]
   },
-  "En az bir sınıf seçin.": {
+  "En az bir sınıf ya da bilgisayar seçin.": {
     "yerler": [
-      "mobil/lib/tahta.dart:294"
+      "mobil/lib/tahta.dart:301"
     ]
   },
   "En fazla {mb} MB": {
     "yerler": [
-      "mobil/lib/oynat.dart:182"
+      "mobil/lib/oynat.dart:183"
     ]
   },
   "En fazla {mb} MB; her tür dosya": {
     "yerler": [
-      "mobil/lib/tahta.dart:339"
+      "mobil/lib/tahta.dart:346"
     ]
   },
   "Engellenen programlar (her satıra bir tane, ör. steam.exe)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1271"
+      "mobil/lib/yonetim.dart:1321"
     ]
   },
   "Faks": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1052"
+      "mobil/lib/yonetim.dart:1102"
     ]
   },
   "Genel ayarlar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1012",
-      "mobil/lib/yonetim.dart:1200"
+      "mobil/lib/yonetim.dart:1062",
+      "mobil/lib/yonetim.dart:1250"
     ]
   },
   "Gruplar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1305"
+      "mobil/lib/hedef.dart:132",
+      "mobil/lib/yonetim.dart:1355"
     ]
   },
   "Gruplar (sınıflar)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1018"
+      "mobil/lib/yonetim.dart:1068"
     ]
   },
   "Grupsuz": {
     "yerler": [
-      "mobil/lib/yonetim.dart:522"
+      "mobil/lib/yonetim.dart:592"
     ]
   },
   "Gönder": {
     "yerler": [
-      "mobil/lib/tahta.dart:395",
-      "mobil/lib/yonetim.dart:349",
-      "mobil/lib/yonetim.dart:658",
-      "mobil/lib/yonetim.dart:785"
+      "mobil/lib/tahta.dart:396",
+      "mobil/lib/yonetim.dart:391",
+      "mobil/lib/yonetim.dart:706",
+      "mobil/lib/yonetim.dart:834"
     ]
   },
   "Gönderildi. Kilidi açık bilgisayarlar dosyayı indirince oynatır.": {
     "yerler": [
-      "mobil/lib/oynat.dart:156"
+      "mobil/lib/oynat.dart:157"
     ]
   },
-  "Gönderilecek sınıflar": {
+  "Gönderilecek sınıflar ve bilgisayarlar": {
     "yerler": [
-      "mobil/lib/tahta.dart:347"
+      "mobil/lib/tahta.dart:354"
     ]
   },
   "Günlük kapanma saatleri": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1220"
+      "mobil/lib/yonetim.dart:1270"
     ]
   },
   "Günün son dersi bitince kapansın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1246"
+      "mobil/lib/yonetim.dart:1296"
     ]
   },
   "Hakkında": {
@@ -511,18 +523,22 @@
   },
   "Hata: {hata}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:74"
+      "mobil/lib/yonetim.dart:75"
     ]
   },
-  "Hedef: tüm sınıflar": {
+  "Hedef: seçilmedi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:552",
-      "mobil/lib/yonetim.dart:554"
+      "mobil/lib/hedef.dart:128"
+    ]
+  },
+  "Hedef: tüm bilgisayarlar": {
+    "yerler": [
+      "mobil/lib/hedef.dart:128"
     ]
   },
   "Hedef: {siniflar}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:554"
+      "mobil/lib/hedef.dart:129"
     ]
   },
   "Henüz anahtar yok": {
@@ -532,27 +548,32 @@
   },
   "Henüz bilgisayar yok. Öğrenci bilgisayarları yönetim panelinden mobil köprü bilgisini aldıktan (panel bir kez açıkken) sonra burada görünür. KilitX 1.10 ve sonrası gerekir.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:502"
+      "mobil/lib/yonetim.dart:572"
     ]
   },
   "Henüz giriş yaptığınız bir sınıf yok.\n\nSınıftaki tahtanın kilidini kodunuzla açın ya da kilit ekranında \"Kilidi Aç\" düğmesine basıp açılan QR kodu \"Tahtayı okut\" ile okutun. O sınıf bugün boyunca burada görünür; kilitleyip açabilir ve o sınıfa dosya gönderebilirsiniz.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:513"
+      "mobil/lib/yonetim.dart:583"
+    ]
+  },
+  "Henüz sınıf ya da bilgisayar yok.": {
+    "yerler": [
+      "mobil/lib/tahta.dart:366"
     ]
   },
   "Hepsi": {
     "yerler": [
-      "mobil/lib/oynat.dart:208"
+      "mobil/lib/oynat.dart:209"
     ]
   },
   "Her ders bitiminde kilitlensin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1165"
+      "mobil/lib/yonetim.dart:1215"
     ]
   },
   "Her satıra bir grup (sınıf) adı. Bilgisayarların gruba atanması yönetim panelinden yapılır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1307"
+      "mobil/lib/yonetim.dart:1357"
     ]
   },
   "Kamera açılamadı. Anahtarı elle girebilirsiniz.": {
@@ -572,37 +593,37 @@
   },
   "Kapalı / çevrimdışı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:470"
+      "mobil/lib/yonetim.dart:525"
     ]
   },
   "Kapalı bilgisayar yok ya da ağ kartı bilgisi bilinmiyor.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:370"
+      "mobil/lib/yonetim.dart:414"
     ]
   },
   "Kapalıları uyandır": {
     "yerler": [
-      "mobil/lib/yonetim.dart:430"
+      "mobil/lib/yonetim.dart:483"
     ]
   },
   "Kapat": {
     "yerler": [
-      "mobil/lib/yonetim.dart:415",
-      "mobil/lib/yonetim.dart:431"
+      "mobil/lib/yonetim.dart:468",
+      "mobil/lib/yonetim.dart:484"
     ]
   },
   "Kaydedildi. Açık bilgisayarlar hemen uygular; yönetim paneli açılınca kendi verisine alır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:228"
+      "mobil/lib/yonetim.dart:231"
     ]
   },
   "Kaydet": {
     "yerler": [
       "mobil/lib/main.dart:707",
-      "mobil/lib/yonetim.dart:1071",
-      "mobil/lib/yonetim.dart:1134",
-      "mobil/lib/yonetim.dart:1200",
-      "mobil/lib/yonetim.dart:1305"
+      "mobil/lib/yonetim.dart:1121",
+      "mobil/lib/yonetim.dart:1184",
+      "mobil/lib/yonetim.dart:1250",
+      "mobil/lib/yonetim.dart:1355"
     ]
   },
   "Kayıtlı veritabanı: {adres}": {
@@ -612,79 +633,79 @@
   },
   "Kilidi aç": {
     "yerler": [
-      "mobil/lib/yonetim.dart:389",
-      "mobil/lib/yonetim.dart:391"
+      "mobil/lib/yonetim.dart:442",
+      "mobil/lib/yonetim.dart:444"
     ]
   },
   "Kilit açma kodu için önce yönetim panelinden aldığınız anahtarı ekleyin.": {
     "yerler": [
-      "mobil/lib/tahta.dart:153"
+      "mobil/lib/tahta.dart:154"
     ]
   },
   "Kilit ekranı medyası yok.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:912"
+      "mobil/lib/yonetim.dart:961"
     ]
   },
   "Kilit ekranı mesajı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1265"
+      "mobil/lib/yonetim.dart:1315"
     ]
   },
   "Kilit ekranında ders durumu": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1173"
+      "mobil/lib/yonetim.dart:1223"
     ]
   },
   "Kilit ekranında duyurular": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1172"
+      "mobil/lib/yonetim.dart:1222"
     ]
   },
   "Kilit ekranında medya gösterimi kapalı (Ayarlar → Genel ayarlar).": {
     "yerler": [
-      "mobil/lib/yonetim.dart:910"
+      "mobil/lib/yonetim.dart:959"
     ]
   },
   "Kilit ekranında resim / video gösterisi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1174"
+      "mobil/lib/yonetim.dart:1224"
     ]
   },
   "Kilit ekranında saat": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1171"
+      "mobil/lib/yonetim.dart:1221"
     ]
   },
   "Kilit kodu": {
     "yerler": [
-      "mobil/lib/tahta.dart:147"
+      "mobil/lib/tahta.dart:148"
     ]
   },
   "Kilit, zil, kapanma saatleri, kilit ekranı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1013"
+      "mobil/lib/yonetim.dart:1063"
     ]
   },
   "Kilitle": {
     "yerler": [
-      "mobil/lib/yonetim.dart:384",
-      "mobil/lib/yonetim.dart:386"
+      "mobil/lib/yonetim.dart:437",
+      "mobil/lib/yonetim.dart:439"
     ]
   },
   "Kilitli": {
     "yerler": [
-      "mobil/lib/yonetim.dart:471"
+      "mobil/lib/yonetim.dart:526"
     ]
   },
   "Kilitliyken Görev Yöneticisi engellensin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1167"
+      "mobil/lib/yonetim.dart:1217"
     ]
   },
   "Kilitliyken kullanılmazsa kapansın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1206"
+      "mobil/lib/yonetim.dart:1256"
     ]
   },
   "Kod kopyalandı": {
@@ -699,22 +720,22 @@
   },
   "Komut gönderildi.": {
     "yerler": [
-      "mobil/lib/oynat.dart:161"
+      "mobil/lib/oynat.dart:162"
     ]
   },
   "Komutlar yalnızca açık ve internete bağlı bilgisayarlara ulaşır (birkaç dakika içinde). Kapalı bilgisayarlar sonraki açılışta eski komutu uygulamaz.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:527"
+      "mobil/lib/yonetim.dart:597"
     ]
   },
   "Küçük (800x600)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:796"
+      "mobil/lib/yonetim.dart:845"
     ]
   },
   "Kısa özet (kilit ekranında)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:661"
+      "mobil/lib/yonetim.dart:709"
     ]
   },
   "MIT lisansıyla dağıtılır.": {
@@ -724,29 +745,29 @@
   },
   "Medya": {
     "yerler": [
-      "mobil/lib/yonetim.dart:192"
+      "mobil/lib/yonetim.dart:193"
     ]
   },
   "Medyayı sil": {
     "yerler": [
-      "mobil/lib/yonetim.dart:933"
+      "mobil/lib/yonetim.dart:982"
     ]
   },
   "Mesaj": {
     "yerler": [
-      "mobil/lib/yonetim.dart:345",
-      "mobil/lib/yonetim.dart:354"
+      "mobil/lib/yonetim.dart:387",
+      "mobil/lib/yonetim.dart:396"
     ]
   },
   "Mesaj gönder": {
     "yerler": [
-      "mobil/lib/yonetim.dart:342",
-      "mobil/lib/yonetim.dart:427"
+      "mobil/lib/yonetim.dart:384",
+      "mobil/lib/yonetim.dart:480"
     ]
   },
   "Metin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:789"
+      "mobil/lib/yonetim.dart:838"
     ]
   },
   "Metin eksik ya da KilitX'e ait değil. \"KILITX1.\" ile başlayan metnin tamamını yapıştırın.": {
@@ -761,13 +782,13 @@
   },
   "Okul adı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1047"
+      "mobil/lib/yonetim.dart:1097"
     ]
   },
   "Okul bilgileri": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1000",
-      "mobil/lib/yonetim.dart:1071"
+      "mobil/lib/yonetim.dart:1050",
+      "mobil/lib/yonetim.dart:1121"
     ]
   },
   "Okul veritabanını değiştirdiğinde paneldeki bağlantı QR kodunu okutun. Telefondaki anahtarlarınız kendiliğinden yeni ayarlarla bağlanır.": {
@@ -787,22 +808,22 @@
   },
   "Oluştur": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1453"
+      "mobil/lib/yonetim.dart:1503"
     ]
   },
   "Onay istensin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:804"
+      "mobil/lib/yonetim.dart:853"
     ]
   },
   "Onaylayan: {n}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:731"
+      "mobil/lib/yonetim.dart:779"
     ]
   },
   "Orta (1024x768)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:797"
+      "mobil/lib/yonetim.dart:846"
     ]
   },
   "Ortak veritabanı kaldırıldı. İnternetten yönetim için Ayarlar'dan okulunuzun bağlantı QR kodunu okutun.": {
@@ -818,24 +839,24 @@
   },
   "Oturumu kapat": {
     "yerler": [
-      "mobil/lib/yonetim.dart:419",
-      "mobil/lib/yonetim.dart:433"
+      "mobil/lib/yonetim.dart:472",
+      "mobil/lib/yonetim.dart:486"
     ]
   },
   "Oynat": {
     "yerler": [
-      "mobil/lib/oynat.dart:258",
-      "mobil/lib/yonetim.dart:403"
+      "mobil/lib/oynat.dart:259",
+      "mobil/lib/yonetim.dart:456"
     ]
   },
   "Oynat — {hedef}": {
     "yerler": [
-      "mobil/lib/oynat.dart:176"
+      "mobil/lib/oynat.dart:177"
     ]
   },
   "Oynatılanı yönet": {
     "yerler": [
-      "mobil/lib/oynat.dart:260"
+      "mobil/lib/oynat.dart:261"
     ]
   },
   "Parola": {
@@ -850,7 +871,7 @@
   },
   "Pencere boyutu": {
     "yerler": [
-      "mobil/lib/yonetim.dart:794"
+      "mobil/lib/yonetim.dart:843"
     ]
   },
   "QR kod resmi yükle": {
@@ -873,7 +894,7 @@
   },
   "Resim / video": {
     "yerler": [
-      "mobil/lib/yonetim.dart:902"
+      "mobil/lib/yonetim.dart:951"
     ]
   },
   "Resim okunuyor…": {
@@ -903,48 +924,63 @@
   },
   "Sesi uygula": {
     "yerler": [
-      "mobil/lib/oynat.dart:268"
+      "mobil/lib/oynat.dart:269"
     ]
   },
   "Seç": {
     "yerler": [
-      "mobil/lib/oynat.dart:185",
-      "mobil/lib/tahta.dart:341"
+      "mobil/lib/oynat.dart:186",
+      "mobil/lib/tahta.dart:348"
+    ]
+  },
+  "Seçilen ({n} bilgisayar): {hedef}": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:349"
+    ]
+  },
+  "Seçilen açık bilgisayarlar için \"{komut}\" gönderilsin mi? ({hedef})": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:402"
+    ]
+  },
+  "Seçimi temizle": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:355"
     ]
   },
   "Sil": {
     "yerler": [
       "mobil/lib/main.dart:350",
       "mobil/lib/main.dart:463",
-      "mobil/lib/yonetim.dart:611",
-      "mobil/lib/yonetim.dart:737",
-      "mobil/lib/yonetim.dart:933",
-      "mobil/lib/yonetim.dart:1410"
+      "mobil/lib/yonetim.dart:658",
+      "mobil/lib/yonetim.dart:785",
+      "mobil/lib/yonetim.dart:982",
+      "mobil/lib/yonetim.dart:1460"
     ]
   },
   "Silindi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:935"
+      "mobil/lib/yonetim.dart:984"
     ]
   },
   "Silindi. Yönetim paneli açılınca anahtar tüm bilgisayarlarda geçersiz olur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1413"
+      "mobil/lib/yonetim.dart:1463"
     ]
   },
   "Son ders biter bitmez (bilgisayarlar yönetim bağlantısı olmadan da uygular)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1248"
+      "mobil/lib/yonetim.dart:1298"
     ]
   },
   "Son ders bitiminden {n} dakika sonra": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1249"
+      "mobil/lib/yonetim.dart:1299"
     ]
   },
   "Sürdür": {
     "yerler": [
-      "mobil/lib/oynat.dart:263"
+      "mobil/lib/oynat.dart:264"
     ]
   },
   "Sürüm {surum}": {
@@ -952,19 +988,19 @@
       "mobil/lib/main.dart:65"
     ]
   },
-  "Sınıf bulunamadı: bilgisayarlara yönetim panelinde sınıf (grup) atanmalı.": {
-    "yerler": [
-      "mobil/lib/tahta.dart:359"
-    ]
-  },
   "Sınıflar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:189"
+      "mobil/lib/yonetim.dart:190"
     ]
   },
   "Sınıflar ve yönetim": {
     "yerler": [
       "mobil/lib/main.dart:508"
+    ]
+  },
+  "Sınıfları ve bilgisayarları ayrı ayrı işaretleyip birlikte yönetebilirsiniz.": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:563"
     ]
   },
   "Sınıflarım (kilitle / aç)": {
@@ -974,7 +1010,7 @@
   },
   "Tahtanın kilit ekranına bu kodu yazın ({sn} sn)": {
     "yerler": [
-      "mobil/lib/tahta.dart:112"
+      "mobil/lib/tahta.dart:113"
     ]
   },
   "Tahtanın kilit ekranında \"Kilidi Aç\" düğmesine basın; açılan paneldeki QR kodu çerçeveye alın.": {
@@ -994,63 +1030,63 @@
   },
   "Tam ekran": {
     "yerler": [
-      "mobil/lib/yonetim.dart:798"
+      "mobil/lib/yonetim.dart:847"
     ]
   },
   "Tamam": {
     "yerler": [
-      "mobil/lib/yonetim.dart:50",
-      "mobil/lib/yonetim.dart:1367"
+      "mobil/lib/yonetim.dart:51",
+      "mobil/lib/yonetim.dart:1417"
     ]
   },
   "Tekrar dene": {
     "yerler": [
-      "mobil/lib/yonetim.dart:172"
+      "mobil/lib/yonetim.dart:173"
     ]
   },
   "Telefon": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1051"
+      "mobil/lib/yonetim.dart:1101"
     ]
   },
   "Telefondan müzik ya da video seçin": {
     "yerler": [
-      "mobil/lib/oynat.dart:181"
+      "mobil/lib/oynat.dart:182"
     ]
   },
   "Telefondan öğretmen anahtarı eklenip silinebilir. Yönetici anahtarları yalnızca yönetim panelinden eklenir ve silinir.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1389"
+      "mobil/lib/yonetim.dart:1439"
     ]
   },
   "Tüm açık bilgisayarlar için \"{komut}\" gönderilsin mi?": {
     "yerler": [
-      "mobil/lib/yonetim.dart:359"
+      "mobil/lib/yonetim.dart:401"
     ]
   },
   "Tüm bilgisayarlar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:520"
+      "mobil/lib/yonetim.dart:590"
     ]
   },
   "Tüm sınıflar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:569"
+      "mobil/lib/yonetim.dart:616"
     ]
   },
   "Tüm sınıflar (tüm bilgisayarlar)": {
     "yerler": [
-      "mobil/lib/tahta.dart:351"
+      "mobil/lib/tahta.dart:358"
     ]
   },
   "USB anahtar çıkarılınca kilitlensin": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1166"
+      "mobil/lib/yonetim.dart:1216"
     ]
   },
   "Uyandırma": {
     "yerler": [
-      "mobil/lib/yonetim.dart:373"
+      "mobil/lib/yonetim.dart:417"
     ]
   },
   "Vazgeç": {
@@ -1058,20 +1094,20 @@
       "mobil/lib/main.dart:349",
       "mobil/lib/main.dart:706",
       "mobil/lib/sifreli_metin.dart:130",
-      "mobil/lib/yonetim.dart:49",
-      "mobil/lib/yonetim.dart:348",
-      "mobil/lib/yonetim.dart:977",
-      "mobil/lib/yonetim.dart:1447"
+      "mobil/lib/yonetim.dart:50",
+      "mobil/lib/yonetim.dart:390",
+      "mobil/lib/yonetim.dart:1027",
+      "mobil/lib/yonetim.dart:1497"
     ]
   },
   "Video sonuna kadar oynatılır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:971"
+      "mobil/lib/yonetim.dart:1021"
     ]
   },
   "Video tam ekran": {
     "yerler": [
-      "mobil/lib/oynat.dart:230"
+      "mobil/lib/oynat.dart:231"
     ]
   },
   "Volkan Sarı tarafından yapay zekâ desteğiyle geliştirildi.": {
@@ -1086,43 +1122,43 @@
   },
   "Yalnızca müzik ya da video dosyası oynatılabilir.": {
     "yerler": [
-      "mobil/lib/oynat.dart:108"
+      "mobil/lib/oynat.dart:109"
     ]
   },
   "Yeni bildirim": {
     "yerler": [
-      "mobil/lib/yonetim.dart:785"
+      "mobil/lib/yonetim.dart:834"
     ]
   },
   "Yeni duyuru": {
     "yerler": [
-      "mobil/lib/yonetim.dart:658"
+      "mobil/lib/yonetim.dart:706"
     ]
   },
   "Yeni öğretmen anahtarı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1436"
+      "mobil/lib/yonetim.dart:1486"
     ]
   },
   "Yeniden başlat": {
     "yerler": [
-      "mobil/lib/yonetim.dart:417",
-      "mobil/lib/yonetim.dart:432"
+      "mobil/lib/yonetim.dart:470",
+      "mobil/lib/yonetim.dart:485"
     ]
   },
   "Yenile": {
     "yerler": [
-      "mobil/lib/yonetim.dart:187"
+      "mobil/lib/yonetim.dart:188"
     ]
   },
   "Yönetim durumu okunamadı: {hata}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:151"
+      "mobil/lib/yonetim.dart:152"
     ]
   },
   "Yönetim paneli son durumu: {surum} sürümü. Uzak masaüstü, dosya gönderme, Drive ve güncelleme gibi işlemler yalnızca yönetim panelinden yapılır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1025"
+      "mobil/lib/yonetim.dart:1075"
     ]
   },
   "Yönetim paneli: Anahtarlar → Kayıtlı Anahtarlar → QR kodu göster. Panelden indirilen ya da size gönderilen QR kod resmini de yükleyebilirsiniz.": {
@@ -1147,75 +1183,73 @@
   },
   "Yönetim panelindeki liste": {
     "yerler": [
-      "mobil/lib/oynat.dart:189"
+      "mobil/lib/oynat.dart:190"
     ]
   },
   "Yönetim panelinin durumu henüz buluta yazılmamış. Yönetim panelini bir kez açın (Ayarlar → Mobil bölümünde köprü açık olmalı). Sonrasında panel kapalıyken de buradan yönetebilirsiniz.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:245"
+      "mobil/lib/yonetim.dart:248"
     ]
   },
   "Yükle": {
     "yerler": [
-      "mobil/lib/yonetim.dart:978"
+      "mobil/lib/yonetim.dart:1028"
     ]
   },
   "Yüklendi. Açık bilgisayarlar birkaç dakika içinde indirip kilit ekranında gösterir.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:883"
+      "mobil/lib/yonetim.dart:932"
     ]
   },
   "Yüklenemedi: {hata}": {
     "yerler": [
-      "mobil/lib/yonetim.dart:888"
+      "mobil/lib/yonetim.dart:937"
     ]
   },
   "Yükleniyor": {
     "yerler": [
-      "mobil/lib/yonetim.dart:852"
+      "mobil/lib/yonetim.dart:901"
     ]
   },
   "Yükleniyor… %{yuzde}": {
     "yerler": [
-      "mobil/lib/oynat.dart:253",
-      "mobil/lib/tahta.dart:390"
+      "mobil/lib/oynat.dart:254",
+      "mobil/lib/tahta.dart:391"
     ]
   },
   "Zil": {
     "yerler": [
-      "mobil/lib/yonetim.dart:413"
+      "mobil/lib/yonetim.dart:466"
     ]
   },
   "Zil çal": {
     "yerler": [
-      "mobil/lib/yonetim.dart:429"
+      "mobil/lib/yonetim.dart:482"
     ]
   },
   "grupsuz": {
     "yerler": [
-      "mobil/lib/yonetim.dart:327",
-      "mobil/lib/yonetim.dart:377"
+      "mobil/lib/hedef.dart:32"
     ]
   },
   "panel açılınca etkinleşir": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1400"
+      "mobil/lib/yonetim.dart:1450"
     ]
   },
   "panele bekliyor": {
     "yerler": [
-      "mobil/lib/yonetim.dart:923"
+      "mobil/lib/yonetim.dart:972"
     ]
   },
   "tüm bilgisayarlar": {
     "yerler": [
-      "mobil/lib/yonetim.dart:327",
-      "mobil/lib/yonetim.dart:377"
+      "mobil/lib/hedef.dart:39"
     ]
   },
   "tüm sınıflar": {
     "yerler": [
-      "mobil/lib/tahta.dart:297"
+      "mobil/lib/tahta.dart:304"
     ]
   },
   "veya elle girin": {
@@ -1225,53 +1259,53 @@
   },
   "{acik}/{toplam} açık · {kilitli} kilitli · {acikkilit} açık kilit": {
     "yerler": [
-      "mobil/lib/yonetim.dart:449"
+      "mobil/lib/yonetim.dart:504"
     ]
   },
   "{ad} (bu telefon)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1396"
+      "mobil/lib/yonetim.dart:1446"
     ]
   },
   "{dosya} gönderildi ({hedef}). Açık bilgisayarlar birkaç saniyede alır.": {
     "yerler": [
-      "mobil/lib/tahta.dart:315"
+      "mobil/lib/tahta.dart:322"
     ]
   },
   "{komut} gönderildi ({hedef})": {
     "yerler": [
-      "mobil/lib/yonetim.dart:325"
+      "mobil/lib/yonetim.dart:367"
     ]
   },
   "{n} bayt": {
     "yerler": [
-      "mobil/lib/tahta.dart:52"
+      "mobil/lib/tahta.dart:53"
     ]
   },
   "{n} bilgisayar kilitli; yalnızca kilidi açık bilgisayarlarda oynatılır.": {
     "yerler": [
-      "mobil/lib/oynat.dart:224"
+      "mobil/lib/oynat.dart:225"
     ]
   },
   "{n} dakika sonra": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1207"
+      "mobil/lib/yonetim.dart:1257"
     ]
   },
   "{n} ders": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1007"
+      "mobil/lib/yonetim.dart:1057"
     ]
   },
   "{n} dk": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1216",
-      "mobil/lib/yonetim.dart:1259"
+      "mobil/lib/yonetim.dart:1266",
+      "mobil/lib/yonetim.dart:1309"
     ]
   },
   "{n} sn": {
     "yerler": [
-      "mobil/lib/yonetim.dart:921"
+      "mobil/lib/yonetim.dart:970"
     ]
   },
   "{n}/16 karakter (tireler sayılmaz)": {
@@ -1281,7 +1315,7 @@
   },
   "{sinif} sınıfına dosya gönder": {
     "yerler": [
-      "mobil/lib/tahta.dart:125"
+      "mobil/lib/tahta.dart:126"
     ]
   },
   "{sn} sn kaldı — sonraki kod: {kod}": {
@@ -1291,42 +1325,42 @@
   },
   "Öğrenci kapatabilsin": {
     "yerler": [
-      "mobil/lib/oynat.dart:237"
+      "mobil/lib/oynat.dart:238"
     ]
   },
   "Öğretmen adı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1438"
+      "mobil/lib/yonetim.dart:1488"
     ]
   },
   "Öğretmen anahtarı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1381"
+      "mobil/lib/yonetim.dart:1431"
     ]
   },
   "Öğretmen anahtarı kilit açma kodu üretir ve sınıfları internetten kilitler / açar. Yönetici anahtarı yalnızca yönetim panelinden oluşturulur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1441"
+      "mobil/lib/yonetim.dart:1491"
     ]
   },
   "Öğretmen anahtarı oluşturuldu": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1330"
+      "mobil/lib/yonetim.dart:1380"
     ]
   },
   "Öğretmen anahtarıyla yalnızca bugün giriş yaptığınız (kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz) tahtanın sınıfına dosya gönderebilirsiniz.": {
     "yerler": [
-      "mobil/lib/tahta.dart:230"
+      "mobil/lib/tahta.dart:235"
     ]
   },
   "Öğretmen anahtarıyla yalnızca bugün kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz tahtaların sınıfları görünür.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:530"
+      "mobil/lib/yonetim.dart:600"
     ]
   },
   "Öğretmen bu QR kodu KilitX Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca bilgisayarlara dağıtılır ve o zaman çalışmaya başlar. Bu kod bir daha gösterilmez.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1353"
+      "mobil/lib/yonetim.dart:1403"
     ]
   },
   "Öğretmene yönetim panelinde verilen mobil anahtarla her 30 saniyede değişen 5 haneli kilit açma kodunu üretir. Kod telefonda üretilir, internet bağlantısı gerekmez; telefonun saatinin doğru olması yeterlidir.": {
@@ -1341,12 +1375,12 @@
   },
   "İl": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1048"
+      "mobil/lib/yonetim.dart:1098"
     ]
   },
   "İlçe": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1049"
+      "mobil/lib/yonetim.dart:1099"
     ]
   },
   "İnternet bağlantısı kurulamadı ({hata})": {

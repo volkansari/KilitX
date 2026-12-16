@@ -118,13 +118,37 @@ impl Announcement {
     pub fn is_expired(&self, now: NaiveDateTime) -> bool {
         now.date() > self.end
     }
-    pub fn targets(&self, group: &str) -> bool {
-        targets(&self.groups, group)
+    pub fn targets(&self, group: &str, id: &str) -> bool {
+        targets(&self.groups, group, id)
     }
 }
 
-pub fn targets(groups: &[String], group: &str) -> bool {
-    groups.is_empty() || groups.iter().any(|g| g.eq_ignore_ascii_case(group))
+/// Hedef listesinde tek bir bilgisayar: `@pc:<kimlik>|<ad>` (mobil/lib/hedef.dart ile aynı). Diğer öğeler
+/// sınıf (grup) adıdır. Eski sürümler bunu hiçbir gruba uymayan bir ad sayar, yani yanlış bilgisayara gitmez.
+const COMPUTER_PREFIX: &str = "@pc:";
+
+/// Hedef öğesi bir bilgisayarsa `(kimlik, ad)`
+pub fn target_computer(target: &str) -> Option<(&str, &str)> {
+    let t = target.trim().strip_prefix(COMPUTER_PREFIX)?;
+    Some(t.split_once('|').unwrap_or((t, t)))
+}
+
+/// Hedefin gösterilecek adı: sınıf ya da bilgisayar adı.
+pub fn target_name(target: &str) -> &str {
+    target_computer(target).map_or(target, |(_, ad)| ad)
+}
+
+/// Hedef öğesi (sınıf ya da bilgisayar) bu bilgisayarı kapsıyor mu?
+pub fn target_matches(target: &str, group: &str, id: &str) -> bool {
+    match target_computer(target) {
+        Some((pc, _)) => !pc.is_empty() && pc == id,
+        None => target.trim().eq_ignore_ascii_case(group.trim()),
+    }
+}
+
+/// Liste bu bilgisayarı kapsıyor mu? (boşsa tüm bilgisayarlar)
+pub fn targets(list: &[String], group: &str, id: &str) -> bool {
+    list.is_empty() || list.iter().any(|t| target_matches(t, group, id))
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -170,8 +194,8 @@ impl Notification {
     pub fn is_active(&self, today: NaiveDate) -> bool {
         today <= self.end
     }
-    pub fn targets(&self, group: &str) -> bool {
-        targets(&self.groups, group)
+    pub fn targets(&self, group: &str, id: &str) -> bool {
+        targets(&self.groups, group, id)
     }
 }
 
@@ -428,8 +452,8 @@ pub struct MediaItem {
 }
 
 impl MediaItem {
-    pub fn targets(&self, group: &str) -> bool {
-        targets(&self.groups, group)
+    pub fn targets(&self, group: &str, id: &str) -> bool {
+        targets(&self.groups, group, id)
     }
 }
 
@@ -492,8 +516,8 @@ mod tests {
     #[test]
     fn media_targets_and_old_bundles() {
         let m = MediaItem { groups: vec!["10-A".into()], enabled: true, ..Default::default() };
-        assert!(m.targets("10-a"));
-        assert!(!m.targets("11-B"));
+        assert!(m.targets("10-a", "pc1"));
+        assert!(!m.targets("11-B", "pc1"));
         // Eski sürüm yönetimden gelen paket (medya alanı yok) sorunsuz okunur.
         let b: ClientBundle = serde_json::from_str(r#"{"group":"10-A"}"#).unwrap();
         assert!(b.media.is_empty());

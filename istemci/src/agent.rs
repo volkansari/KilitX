@@ -398,7 +398,7 @@ impl Agent {
                 // Panelin uyguladıkları pakette zaten var; kalanlar üzerine işlenir.
                 self.cloud_ops.retain(|id, _| *id > son);
                 for op in self.cloud_ops.values() {
-                    kilitx_common::bulut::apply_to_bundle(&mut b, op);
+                    kilitx_common::bulut::apply_to_bundle(&mut b, &self.cfg.id, op);
                 }
             }
             None => self.cloud_ops.clear(),

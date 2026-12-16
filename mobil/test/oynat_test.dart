@@ -16,7 +16,7 @@ void main() {
   test('oynatma komutları', () {
     expect(
       jsonEncode(oynatKomutu(
-        grup: '10-A',
+        hedef: '10-A',
         bilgisayarlar: ['pc1'],
         oge: {'no': 0, 'ad': 'a.mp3', 'boyut': 10, 'etiket': ''},
         tamEkran: true,

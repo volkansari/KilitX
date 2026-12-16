@@ -20,7 +20,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use kilitx_common::bulut::{
-    aad, apply_event, decode_key, download_parts, download_upload, id_time_ms, targets_group, BilgisayarDurumu, ImzaliListe, Islem, IslemKaydi,
+    aad, apply_event, decode_key, download_parts, download_upload, id_time_ms, BilgisayarDurumu, ImzaliListe, Islem, IslemKaydi,
     Istek, Kayit, Komut, Rtdb, COMMAND_WINDOW_SECS,
 };
 use kilitx_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
@@ -243,7 +243,7 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
     let mut a = lock(me);
     if !admin && !komut.teacher_allowed() {
         a.log(tr!(
-            "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar, orada müzik / video oynatır)",
+            "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı ya da seçtiği bilgisayarları kilitler / açar, orada müzik / video oynatır)",
             ogretmen = teacher
         ));
         return;
@@ -404,14 +404,14 @@ fn file_dir(gruplar: &[String], group: &str) -> std::path::PathBuf {
 
 fn receive_file(me: &AgentRef, job: FileJob) {
     let Islem::DosyaGonder { ad, boyut, gruplar, yukleme, parca, ozet, tahta } = job.islem else { return };
-    let (group, sid, host, kt) = {
+    let (group, id, sid, host, kt) = {
         let a = lock(me);
         if a.cfg.cloud_files.contains(&job.id) {
             return;
         }
         let Some(c) = a.cfg.bundle.as_ref().and_then(|b| b.bulut.clone()) else { return };
         let Some(kt) = decode_key(&c.kt) else { return };
-        (a.cfg.group.clone(), c.sid, c.db, kt)
+        (a.cfg.group.clone(), a.cfg.id.clone(), c.sid, c.db, kt)
     };
     let done = |a: &mut super::Agent| {
         a.cfg.cloud_files.push(job.id.clone());
@@ -421,7 +421,7 @@ fn receive_file(me: &AgentRef, job: FileJob) {
         }
         a.cfg.save();
     };
-    if !targets_group(&gruplar, &group) {
+    if !kilitx_common::models::targets(&gruplar, &group, &id) {
         done(&mut lock(me));
         return;
     }

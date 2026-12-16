@@ -42,7 +42,7 @@ fn key_conflicts(ui: &mut egui::Ui, sh: &SharedRef) {
                     s.log(tr!("🔑 {ad}: yeni servis kimliği onaylandı", ad = name));
                     // İstemci bir sonraki pakette anahtarları yeniden ister.
                     if let Some(c) = s.clients.get(&id) {
-                        let bundle = s.bundle_for(&c.group);
+                        let bundle = s.bundle_for(&c.group, &c.id);
                         s.send_to(std::iter::once(&id), kilitx_common::protocol::ToClient::Bundle(bundle));
                     }
                 }
