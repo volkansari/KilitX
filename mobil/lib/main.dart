@@ -41,7 +41,7 @@ Future<void> main() async {
 }
 
 /// Sürüm, derlemede `--dart-define=APP_VERSION=x.y.z` ile verilir.
-const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.21.0');
+const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1.22.0');
 
 void showAboutPage(BuildContext context) {
   Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutPage()));
