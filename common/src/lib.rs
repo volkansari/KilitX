@@ -19,6 +19,7 @@ pub mod net;
 pub mod oynat;
 pub mod protocol;
 pub mod release;
+pub mod sifreli_metin;
 pub mod sign;
 pub mod tahta;
 pub mod totp;

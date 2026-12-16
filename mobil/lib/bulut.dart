@@ -11,8 +11,6 @@ import 'bulut_sifre.dart';
 import 'i18n.dart';
 import 'totp.dart';
 
-/// 1.21 ve öncesi panellerin QR kodlarında veritabanı adresi yoktur; onlar bu ortak veritabanını kullanırdı.
-const eskiVeritabani = 'https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app';
 const onlineSecs = 7 * 60;
 const partSize = 512 * 1024;
 const maxUpload = 25 * 1024 * 1024;
@@ -34,13 +32,13 @@ class AnahtarGecersiz extends BulutHatasi {
 
 /// Bir okulun düğümüne REST erişimi (`okullar/{sid}`).
 class Rtdb {
-  /// `vt`: okulun kendi veritabanı (sunucu adı, QR koddaki `d`); eski QR kodlarda boş.
-  Rtdb(this.sid, {this.vt = ''});
+  /// `vt`: okulun kendi veritabanı (sunucu adı, QR koddaki `d`). Ortak bir veritabanı yoktur.
+  Rtdb(this.sid, {required this.vt});
   final String sid;
   final String vt;
   final _client = http.Client();
 
-  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('${vt.isEmpty ? eskiVeritabani : 'https://$vt'}/okullar/$sid/$path.json').replace(queryParameters: q);
+  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('https://$vt/okullar/$sid/$path.json').replace(queryParameters: q);
 
   Never _fail(http.Response r) {
     String msg = r.body;
@@ -140,7 +138,7 @@ class Okul {
   String get sid => db.sid;
 
   /// Anahtarın ortak anahtar kaydını okur (`anahtarlar/{no}`).
-  static Future<Okul> connect({required String sid, required int no, required String secret, String vt = ''}) async {
+  static Future<Okul> connect({required String sid, required int no, required String secret, required String vt}) async {
     final db = Rtdb(sid, vt: vt);
     final own = keyFromSecret(secret);
     final j = await _keyRecord(db, '$no', own);

@@ -370,8 +370,15 @@ pub struct BundleCloud {
     pub kt: String,
     /// Panelin uyguladığı son işlem kimliği; bilgisayar yalnızca sonrakileri kendisi uygular
     pub son: String,
-    /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+    /// Okulun kendi Firebase veritabanı (sunucu adı); 1.21 ve öncesi panellerde boş olabilir
     pub db: String,
+}
+
+impl ClientBundle {
+    /// Eski panel ortak veritabanını kullanıyorsa (adres boş) mobil bulut kapalı sayılır.
+    pub fn drop_shared_cloud(&mut self) {
+        self.bulut.take_if(|b| b.db.is_empty());
+    }
 }
 
 /// İstemcilerin medya dosyalarını çekerken kullandığı klasör adı (`transfer::fetch_file`).

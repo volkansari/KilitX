@@ -76,8 +76,9 @@ pub struct KeysWin {
     new_mobile: Option<(String, String, u64, bool)>,
     /// Listede anahtarı gösterilen mobil anahtarın kimliği
     reveal: Option<u64>,
-    /// Açık QR penceresi: (öğretmen, QR görüntüsü, PNG)
-    qr: Option<(String, egui::TextureHandle, Vec<u8>)>,
+    /// Açık QR penceresi: (öğretmen, QR görüntüsü, PNG, bağlantı)
+    qr: Option<(String, egui::TextureHandle, Vec<u8>, String)>,
+    text: crate::win_metin::TextBox,
     msg: Option<(bool, String)>,
     /// ZIP'e yönetici anahtarlarının QR kodları da eklensin mi
     zip_admins: bool,
@@ -258,13 +259,16 @@ impl KeysWin {
     fn open_qr(&mut self, ctx: &egui::Context, sh: &SharedRef, teacher: &str, secret: &str, id: u64, admin: bool) {
         let uri = key_link(sh, teacher, secret, id, admin);
         match qr_texture(ctx, &uri, teacher) {
-            Some((tex, png)) => self.qr = Some((teacher.to_string(), tex, png)),
+            Some((tex, png)) => {
+                self.text = Default::default();
+                self.qr = Some((teacher.to_string(), tex, png, uri));
+            }
             None => self.msg = Some((false, tr!("QR kod oluşturulamadı.").into())),
         }
     }
 
     fn show_qr(&mut self, ctx: &egui::Context) {
-        let Some((teacher, tex, png)) = &self.qr else { return };
+        let Some((teacher, tex, png, uri)) = &self.qr else { return };
         let mut open = true;
         let mut saved = None;
         dialog(ctx, tr!("Mobil Anahtar QR Kodu"), &mut open, [380.0, 560.0]).resizable(false).show(ctx, |ui| {
@@ -289,12 +293,15 @@ impl KeysWin {
                     tr!("⚠ QR kod anahtarın kendisidir. Projeksiyonda veya öğrencilerin görebileceği bir ekranda göstermeyin."),
                 );
             });
+            ui.separator();
+            self.text.ui(ui, uri);
         });
         if saved.is_some() {
             self.msg = saved;
         }
         if !open {
             self.qr = None;
+            self.text = Default::default();
         }
     }
 

@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 import 'i18n.dart';
 import 'main.dart';
 import 'qr_resim.dart';
+import 'sifreli_metin.dart';
 import 'totp.dart';
 
 class AyarlarPage extends StatefulWidget {
@@ -87,6 +88,17 @@ class _AyarlarPageState extends State<AyarlarPage> {
     if (b != null && mounted) await _connect(b);
   }
 
+  Future<void> _fromText() async {
+    final b = await showDialog<Baglanti>(
+      context: context,
+      builder: (_) => SifreliMetinDialog<Baglanti>(
+        parse: parseBaglantiUri,
+        wrong: tr('Bu metin okul bağlantısı değil. Anahtar metnini ana ekrandaki "Anahtar ekle" ile ekleyin.'),
+      ),
+    );
+    if (b != null && mounted) await _connect(b);
+  }
+
   Future<void> _fromImage() async {
     final List<String> texts;
     try {
@@ -142,6 +154,12 @@ class _AyarlarPageState extends State<AyarlarPage> {
             onPressed: _busy ? null : _fromImage,
             icon: const Icon(Icons.image_outlined),
             label: Text(tr('QR kod resmi yükle')),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _fromText,
+            icon: const Icon(Icons.enhanced_encryption_outlined),
+            label: Text(tr('Şifreli metinle ekle')),
           ),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
           if (_msg != null)

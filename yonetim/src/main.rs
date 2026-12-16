@@ -25,6 +25,7 @@ mod win_desktop;
 mod win_drive;
 mod win_keys;
 mod win_login;
+mod win_metin;
 mod win_notify;
 mod win_oynat;
 mod win_school;

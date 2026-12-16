@@ -30,6 +30,7 @@ import 'ayarlar.dart';
 import 'bulut.dart';
 import 'i18n.dart';
 import 'qr_resim.dart';
+import 'sifreli_metin.dart';
 import 'tahta.dart';
 import 'totp.dart';
 import 'yonetim.dart';
@@ -176,11 +177,14 @@ class MobileKey {
   final int no;
   final bool yonetici;
 
-  bool get cloud => okul.isNotEmpty && no > 0;
+  bool get cloud => okul.isNotEmpty && no > 0 && vt.isNotEmpty;
+
+  /// Eski ortak veritabanına bağlıydı: okulun kendi veritabanına bağlanması gerekir.
+  bool get needsLink => okul.isNotEmpty && vt.isEmpty;
 
   static MobileKey fromLink(KeyLink k, String name) => MobileKey(name, k.secret, okul: k.okul, no: k.no, yonetici: k.yonetici, vt: k.vt);
 
-  Map<String, Object> toJson() => {'ad': name, 'anahtar': secret, if (cloud) ...{'okul': okul, 'no': no, 'yonetici': yonetici, if (vt.isNotEmpty) 'vt': vt}};
+  Map<String, Object> toJson() => {'ad': name, 'anahtar': secret, if (okul.isNotEmpty) ...{'okul': okul, 'no': no, 'yonetici': yonetici, if (vt.isNotEmpty) 'vt': vt}};
   static MobileKey fromJson(Map<String, dynamic> j) => MobileKey(
         j['ad'] as String? ?? '',
         j['anahtar'] as String? ?? '',
@@ -271,6 +275,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Okul bilgili anahtarın bağlantısı saklanır; sonradan elle eklenen anahtarlar da bununla bağlanır.
+  Future<void> _remember(MobileKey k) async {
+    final b = gecerliBaglanti(k.okul, k.vt);
+    if (b != null) await KeyStore.saveBaglanti(b);
+  }
+
   Future<void> _addKey() async {
     final k = await showDialog<MobileKey>(context: context, builder: (_) => const AddKeyDialog());
     if (k == null || !mounted) return;
@@ -282,6 +292,7 @@ class _HomePageState extends State<HomePage> {
       // kimliği / veritabanı alınır.
       setState(() => _keys[i] = MobileKey(_keys[i].name, _keys[i].secret, okul: k.okul, no: k.no, yonetici: k.yonetici, vt: k.vt));
       await KeyStore.save(_keys);
+      await _remember(k);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr('"{ad}" anahtarı okula bağlandı', {'ad': _keys[i].name}))),
@@ -300,7 +311,7 @@ class _HomePageState extends State<HomePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(tr('"{ad}" anahtarı kaydedildi', {'ad': k.name})), duration: const Duration(seconds: 2)),
     );
-    if (k.cloud) return;
+    if (k.cloud) return _remember(k);
     // Elle girilen anahtar okul bilgisi taşımaz; daha önce okutulan bağlantıyla okula bağlanır.
     final b = await KeyStore.loadBaglanti();
     if (b == null) return;
@@ -479,6 +490,14 @@ class CodeCard extends StatelessWidget {
                     : tr('Kod {sn} saniye sonra değişecek', {'sn': left}),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (item.needsLink) ...[
+                const SizedBox(height: 12),
+                Text(
+                  tr('Ortak veritabanı kaldırıldı. İnternetten yönetim için Ayarlar\'dan okulunuzun bağlantı QR kodunu okutun.'),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.error),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               if (item.cloud) ...[
                 const SizedBox(height: 12),
                 SizedBox(
@@ -552,6 +571,19 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
     Navigator.pop(context, MobileKey.fromLink(k, name));
   }
 
+  Future<void> _fromText() async {
+    final k = await showDialog<KeyLink>(
+      context: context,
+      builder: (_) => SifreliMetinDialog<KeyLink>(
+        parse: parseKeyUri,
+        wrong: tr('Bu metin anahtar değil, okul bağlantısı içeriyor. Ayarlar\'dan ekleyin.'),
+      ),
+    );
+    if (k == null || !mounted) return;
+    final typed = _name.text.trim();
+    Navigator.pop(context, MobileKey.fromLink(k, k.name.isNotEmpty ? k.name : (typed.isNotEmpty ? typed : 'KilitX')));
+  }
+
   /// QR kod resmini (ör. panelden indirilen, altında öğretmen adı yazan resim) seçip okur.
   Future<void> _fromImage() async {
     final XFile? img;
@@ -618,6 +650,15 @@ class _AddKeyDialogState extends State<AddKeyDialog> {
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.image_outlined),
                 label: Text(_reading ? tr('Resim okunuyor…') : tr('QR kod resmi yükle')),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _reading ? null : _fromText,
+                icon: const Icon(Icons.enhanced_encryption_outlined),
+                label: Text(tr('Şifreli metinle ekle')),
               ),
             ),
             const SizedBox(height: 4),

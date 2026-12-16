@@ -66,7 +66,8 @@ bool isValidSecret(String s) {
 
 /// QR koddan okunan anahtar. `okul` / `no` doluysa anahtar mobil buluta bağlıdır
 /// (internetten sınıf kilidi; `yonetici` ise yönetim de).
-/// `vt`: okulun kendi Firebase veritabanı (sunucu adı); eski QR kodlarda boş.
+/// `vt`: okulun kendi Firebase veritabanı (sunucu adı). 1.21 ve öncesinin QR kodlarında boştur; o anahtar
+/// bağlantı QR kodu okutulana kadar yalnızca kod üretir.
 typedef KeyLink = ({String name, String secret, String okul, int no, bool yonetici, String vt});
 
 /// Yalnızca Firebase adresleri kabul edilir: sahte bir QR kod telefonu başka bir sunucuya yönlendiremez.

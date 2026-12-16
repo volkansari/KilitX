@@ -32,6 +32,7 @@ pub struct CloudForm {
     /// Gösterilen bağlantı QR kodu: (bağlantı, resim, PNG)
     qr: Option<(String, egui::TextureHandle, Vec<u8>)>,
     qr_msg: Option<(bool, String)>,
+    text: crate::win_metin::TextBox,
     web: WebForm,
 }
 
@@ -262,6 +263,9 @@ impl CloudForm {
                              buluttaki kayıtları silebilir."
                         ));
                         status_line(ui, &self.qr_msg);
+                        if let Some((uri, ..)) = &self.qr {
+                            self.text.ui(ui, uri);
+                        }
                     }
                 }
             }

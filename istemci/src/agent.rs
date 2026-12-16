@@ -389,6 +389,7 @@ impl Agent {
     }
 
     fn apply_bundle(&mut self, mut b: ClientBundle) {
+        b.drop_shared_cloud();
         if !b.group.is_empty() {
             self.cfg.group = b.group.clone();
         }

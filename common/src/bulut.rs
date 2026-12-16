@@ -31,8 +31,7 @@ use crate::oynat::{BulutYukleme, OynatOge, OynaticiKomutu, OynatmaAyari};
 use crate::wol::NetIface;
 
 /// 1.21 ve öncesinde tüm okulların paylaştığı veritabanı. Artık her okul kendi veritabanını kullanır; bu adres
-/// yalnızca eski panellerin paketlerinde ve QR kodlarında adres bulunmadığı için ve oradaki eski verileri silmek
-/// için durur.
+/// yalnızca panelin oradaki eski verilerini silmesi için durur. İstemciler ve telefonlar buraya bağlanmaz.
 pub const LEGACY_DATABASE_URL: &str = "https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app";
 
 /// Panelde yazılan Realtime Database adresini yalnızca sunucu adına indirger (QR kodda ve pakette böyle gider).
@@ -51,7 +50,7 @@ pub fn clean_db_host(input: &str) -> Option<String> {
     ok.then(|| host.to_string())
 }
 
-/// Veritabanının kök adresi; `host` boşsa (1.21 ve öncesi) eski ortak veritabanı.
+/// Veritabanının kök adresi; `host` boşsa eski ortak veritabanı (yalnızca panelin eski verileri silmesi için).
 pub fn db_root(host: &str) -> String {
     if host.is_empty() { LEGACY_DATABASE_URL.to_string() } else { format!("https://{host}") }
 }

@@ -66,11 +66,25 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          # Eski sürümler yayından kaldırıldığı için 1.20.0 etiketinden derlenir (bağımlılıklar ortak target'ta paylaşılır).
+          git fetch --depth 1 origin refs/tags/v1.20.0:refs/tags/v1.20.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git archive -o eski.tar v1.20.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force eski | Out-Null
+          tar -xf eski.tar -C eski
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:CARGO_TARGET_DIR = "$PWD\target"
+          cargo build --release --workspace --manifest-path eski\Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $iscc /Q "/DAppVersion=1.20.0" "/DBinDir=$PWD\target\release" eski\installer\lab-kilit.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item eski\dist\LabKilit-Setup-1.20.0-x64.exe eski.exe
           cargo build --release --workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q "/DAppVersion=99.0.0" installer/kilitx.iss
+          & $iscc /Q "/DAppVersion=99.0.0" installer/kilitx.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Invoke-WebRequest "https://github.com/volkansari/KilitX/releases/download/v1.20.0/LabKilit-Setup-1.20.0-x64.exe" -OutFile eski.exe
           function Install-Setup($exe, $extra) {
             $p = Start-Process $exe -ArgumentList (@("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/OTOMATIKGIRIS=0", "/LOG=$PWD\kurulum.log") + $extra) -PassThru
             if (-not $p.WaitForExit(300000)) { Get-Content kurulum.log -Tail 40; throw "$exe bitmedi" }
@@ -126,6 +140,9 @@ jobs:
       # Pardus 23.x Debian 12 tabanlıdır (glibc 2.36). Yayındaki *-pardus23-* dosyalarıyla aynı ortam.
       - name: Build and test in Debian 12 container, then install the setup
         run: |
+          # Yükseltme testi için 1.20.0 kaynağı (eski sürümler yayında değil, etiketleri duruyor).
+          git fetch --depth 1 origin refs/tags/v1.20.0:refs/tags/v1.20.0
+          mkdir -p eski && git archive v1.20.0 | tar -x -C eski
           bash .github/hata-notu.sh "Pardus 23" docker run --rm -v "$PWD":/src -w /src debian:bookworm bash -euxc '
             apt-get update
             apt-get install -y --no-install-recommends build-essential pkg-config cmake curl ca-certificates \
@@ -135,6 +152,17 @@ jobs:
             export KILITX_REQUIRE_FFMPEG=1
             cargo test --workspace
             cargo install cargo-deb --locked
+            # Eski kurulum, aynı target klasöründe önce derlenir; paketleri yenilerle karışmasın diye ayrılır.
+            export CARGO_TARGET_DIR=/src/target
+            (
+              cd eski
+              export LABKILIT_VARIANT=pardus23
+              cargo build --release --workspace
+              cargo deb -p lab-istemci --no-build --deb-revision 1pardus23
+              cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
+              mkdir -p /tmp/eski-debs && mv /src/target/debian/*.deb /tmp/eski-debs/
+              sh packaging/linux/run-olustur.sh 1.20.0 amd64 -pardus23 /tmp/eski-debs /tmp/eski.run
+            )
             export KILITX_VARIANT=pardus23
             cargo build --release --workspace
             cargo deb -p lab-istemci --no-build --deb-revision 1pardus23
@@ -142,7 +170,6 @@ jobs:
             mkdir -p /tmp/debs && cp target/debian/*pardus23*.deb /tmp/debs/
             sh packaging/linux/run-olustur.sh 0.0.0 amd64 -pardus23 /tmp/debs /tmp/kurulum.run
             # Eski adlı (lab-kilit) gerçek bir 1.20.0 kurulumunun üzerine: ayarlar ve anahtarlar yeni adlara taşınmalı.
-            curl -fsSL -o /tmp/eski.run https://github.com/volkansari/KilitX/releases/download/v1.20.0/LabKilit-Setup-1.20.0-pardus23-amd64.run
             sh /tmp/eski.run --tam --sunucu 10.0.0.9 --grup 9-B --sessiz
             /usr/bin/lab-istemci servis & svc=$!
             sleep 3; kill $svc; wait $svc || true

@@ -34,6 +34,9 @@ impl ClientConfig {
 
     pub fn load() -> Self {
         let mut c = Self::read(&Self::path());
+        if let Some(b) = &mut c.bundle {
+            b.drop_shared_cloud();
+        }
         if c.id.is_empty() {
             c.id = random_token(8);
             c.save();
