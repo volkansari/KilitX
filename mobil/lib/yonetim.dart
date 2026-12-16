@@ -19,6 +19,7 @@ import 'bulut_sifre.dart';
 import 'giris.dart';
 import 'i18n.dart';
 import 'main.dart' show MobileKey;
+import 'oynat.dart';
 import 'tahta.dart' show DosyaGonderPage;
 import 'totp.dart';
 
@@ -372,6 +373,11 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
     await _send(null, {'tur': 'uyandir', 'macs': macs}, tr('Uyandırma'));
   }
 
+  void _play(String? grup, List<Bilgisayar> pcs) {
+    final baslik = grup == null ? tr('tüm bilgisayarlar') : (grup.isEmpty ? tr('grupsuz') : grup);
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => OynatPage(okul: widget.okul, grup: grup, pcs: pcs, baslik: baslik)));
+  }
+
   Widget _actions(String? grup, List<Bilgisayar> pcs) {
     return Wrap(spacing: 8, runSpacing: 8, children: [
       FilledButton.icon(
@@ -389,6 +395,12 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
           onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, grup: grup))),
           icon: const Icon(Icons.upload_file),
           label: Text(tr('Dosya gönder')),
+        ),
+      if (admin || grup != null)
+        OutlinedButton.icon(
+          onPressed: () => _play(grup, pcs),
+          icon: const Icon(Icons.play_circle_outline),
+          label: Text(tr('Oynat')),
         ),
       if (admin)
         PopupMenuButton<String>(

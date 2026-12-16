@@ -9,7 +9,7 @@ use kilitx_common::{tr, SERVER_FILE_PORT, SERVER_PORT, VERSION};
 
 use crate::state::{lock, SharedRef};
 use crate::widgets::{dialog, tool_button, Target};
-use crate::{win_announce, win_control, win_drive, win_keys, win_notify, win_school, win_settings, win_setup, win_transfer};
+use crate::{win_announce, win_control, win_drive, win_keys, win_notify, win_oynat, win_school, win_settings, win_setup, win_transfer};
 
 struct CardInfo {
     id: String,
@@ -37,6 +37,7 @@ enum Action {
     Group(Vec<String>),
     Rename(String),
     SendFile(Vec<String>),
+    Play(Vec<String>),
     Power(PowerAction, Vec<String>),
     Uninstall(Vec<String>),
     Wake(Vec<String>),
@@ -80,6 +81,7 @@ pub struct App {
     textures: crate::win_desktop::ScreenTextures,
     control: win_control::ControlWin,
     transfer: win_transfer::TransferWin,
+    play: win_oynat::PlayWin,
     about: bool,
     group_dlg: Option<GroupDlg>,
     rename_dlg: Option<RenameDlg>,
@@ -119,6 +121,7 @@ impl App {
             textures: Default::default(),
             control: Default::default(),
             transfer: Default::default(),
+            play: Default::default(),
             about: false,
             group_dlg: None,
             rename_dlg: None,
@@ -146,6 +149,11 @@ impl App {
                         "guncelle" => app.client_update.open = true,
                         "kontrol" => app.control.open = true,
                         "transfer" => app.transfer.open = true,
+                        "oynat" => {
+                            app.play.open = true;
+                            app.play.target = Target::AllOnline;
+                            app.play.selected = Some(2);
+                        }
                         "medya" => app.media.open_win(),
                         "bulut" => {
                             app.settings.open_win(&app.sh);
@@ -228,6 +236,12 @@ impl App {
                     }
                     if tool_button(ui, "📁", tr!("Transfer"), Color32::from_rgb(90, 140, 200)).clicked() {
                         self.transfer.open = true;
+                    }
+                    if tool_button(ui, "🎵", tr!("Oynat"), Color32::from_rgb(200, 70, 120))
+                        .on_hover_text(tr!("Açık bilgisayarlarda müzik ve video oynatır"))
+                        .clicked()
+                    {
+                        self.play.open = true;
                     }
                     if tool_button(ui, "☁", "Drive", Color32::from_rgb(40, 150, 90)).clicked() {
                         self.drive.open_win(&self.sh);
@@ -355,6 +369,9 @@ impl App {
                         if ui.button(tr!("📁 Dosya Gönder")).clicked() {
                             actions.push(Action::SendFile(sel.clone()));
                         }
+                        if ui.button(tr!("🎵 Oynat")).clicked() {
+                            actions.push(Action::Play(sel.clone()));
+                        }
                         if ui.button(tr!("🏷 Grup Ata")).clicked() {
                             actions.push(Action::Group(sel.clone()));
                         }
@@ -443,6 +460,10 @@ impl App {
                                     actions.push(Action::SendFile(targets.clone()));
                                     ui.close_menu();
                                 }
+                                if ui.button(tr!("🎵 Müzik / Video Oynat…")).clicked() {
+                                    actions.push(Action::Play(targets.clone()));
+                                    ui.close_menu();
+                                }
                                 if ui.button(tr!("🏷 Grup Ata…")).clicked() {
                                     actions.push(Action::Group(targets.clone()));
                                     ui.close_menu();
@@ -518,6 +539,11 @@ impl App {
                 self.selected = ids.into_iter().collect();
                 self.transfer.target = Target::Selected;
                 self.transfer.open = true;
+            }
+            Action::Play(ids) => {
+                self.selected = ids.into_iter().collect();
+                self.play.target = Target::Selected;
+                self.play.open = true;
             }
             Action::Power(p, ids) => self.confirm = Some((p, ids)),
             Action::Uninstall(ids) => self.uninstall_confirm = Some(ids),
@@ -933,6 +959,7 @@ impl eframe::App for App {
             s.sync_screens(self.desktop.active(), thumbs);
         }
         self.transfer.show(ctx, &self.sh, &self.selected);
+        self.play.show(ctx, &self.sh, &self.selected);
         self.dialogs(ctx);
     }
 }

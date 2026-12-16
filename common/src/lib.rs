@@ -16,6 +16,7 @@ pub mod ikon;
 pub mod kurulum;
 pub mod models;
 pub mod net;
+pub mod oynat;
 pub mod protocol;
 pub mod release;
 pub mod sign;

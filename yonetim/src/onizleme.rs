@@ -6,10 +6,12 @@ use std::sync::{mpsc, Arc};
 use chrono::Local;
 use eframe::egui::ColorImage;
 use kilitx_common::models::{MediaItem, MediaKind};
+use kilitx_common::oynat::{OynatOge, OynatmaDurumu, OynatmaHali};
 use kilitx_common::protocol::ClientInfo;
 use kilitx_common::{CLIENT_FILE_PORT, VERSION};
 
 use crate::drive::{DriveFileEntry, DriveFolder};
+use crate::oynat::OynatmaDosyasi;
 use crate::state::{lock, ClientConn, ClientExt, ScreenImage, SharedRef};
 
 /// Örnek verileri yükler. `KILITX_ONIZLEME_EKRANLAR`: `;` ile ayrılmış örnek ekran resimleri.
@@ -39,7 +41,14 @@ pub fn load(sh: &SharedRef) {
             let (width, height) = (img.width() as u32, img.height() as u32);
             s.screens.insert(id.clone(), ScreenImage { image: Some(Arc::new(img.clone())), width, height, seq: 1, error: None });
         }
-        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, ..Default::default() };
+        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, oynatma: true, ffmpeg: true, ..Default::default() };
+        let oynatma = (online && !locked).then(|| OynatmaDurumu {
+            hal: OynatmaHali::Oynuyor,
+            ad: "belgesel.mp4".into(),
+            konum: 83,
+            sure: 1260,
+            ..Default::default()
+        });
         // Alıcısı hemen bırakılan kanal: komutlar hiçbir yere gitmez.
         let tx = online.then(|| mpsc::channel().0);
         s.clients.insert(
@@ -57,7 +66,7 @@ pub fn load(sh: &SharedRef) {
                 online,
                 tx,
                 conn_no: 0,
-                ext: ClientExt { info, ..Default::default() },
+                ext: ClientExt { info, oynatma, ..Default::default() },
             },
         );
     }
@@ -89,6 +98,11 @@ pub fn load(sh: &SharedRef) {
         media(1, "manzara.jpg", MediaKind::Image, 10, &[]),
         media(2, "okul-tanitim.mp4", MediaKind::Video, 10, &["9-A", "10-A"]),
     ];
+    let play = |no, ad: &str, boyut| OynatmaDosyasi {
+        oge: OynatOge { no, ad: ad.into(), boyut, etiket: String::new() },
+        yol: format!("D:\\Medya\\{ad}").into(),
+    };
+    s.data.oynatma = vec![play(1, "istiklal-marsi.mp3", 3_400_000), play(2, "belgesel.mp4", 182_000_000)];
     let t = Local::now().format("%H:%M:%S");
     s.log.extend([
         format!("{t}  🔓 Tahta 9-A kilidi açıldı — Ayşe Yılmaz"),

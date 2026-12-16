@@ -534,6 +534,8 @@ fn admin_state(s: &Shared) -> Value {
         "bildirimler": s.data.notifications,
         "onaylar": acks,
         "medya": s.data.media,
+        // Yalnızca dosya adı ve numarası; bilgisayardaki yolu gönderilmez.
+        "oynatma": s.data.oynatma.iter().filter(|d| d.oge.boyut > 0).map(|d| &d.oge).collect::<Vec<_>>(),
         "anahtarlar": keys,
     })
 }

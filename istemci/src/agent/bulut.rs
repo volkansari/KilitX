@@ -4,7 +4,7 @@
 //! - `olay` düğümü canlı dinlenir (SSE). Kayıtları KilitX servisi mobil anahtarlarla doğrular.
 //! - Panelin imzaladığı geçerli anahtar listesi (`olay/gecerli`) servise iletilir: panelde silinen
 //!   anahtarın komutları ve kodları, bilgisayar panele bağlı olmasa da hemen reddedilir.
-//! - Anlık komutlar (kilitle, kilidi aç, mesaj, zil, güç, uyandır) son birkaç dakikadansa uygulanır.
+//! - Anlık komutlar (kilitle, kilidi aç, mesaj, zil, güç, uyandır, müzik / video oynat) son birkaç dakikadansa uygulanır.
 //! - Yöneticinin kalıcı değişiklikleri (duyuru, medya, ayarlar…) paketin üzerine işlenir; panel
 //!   açılıp bunları kendi verisine aldığında (`bulut.son`) yeni paketle zaten gelirler.
 //! - Telefondan gönderilen dosyalar (öğretmen de gönderebilir) bu bilgisayarın sınıfını
@@ -243,12 +243,12 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
     let mut a = lock(me);
     if !admin && !komut.teacher_allowed() {
         a.log(tr!(
-            "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar)",
+            "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı kilitler / açar, orada müzik / video oynatır)",
             ogretmen = teacher
         ));
         return;
     }
-    if !komut.targets(&a.cfg.group) {
+    if !komut.targets(&a.cfg.group, &a.cfg.id) {
         return;
     }
     let who = tr!("{ogretmen} (telefon)", ogretmen = teacher);
@@ -282,6 +282,12 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
             crate::platform::power(islem);
         }
         Komut::Uyandir { macs } => wake(&a, &macs),
+        Komut::Oynat { oge, ayar, bulut, .. } => {
+            a.log(tr!("▶ {kim} oynatmak istedi: {dosya}", kim = who, dosya = oge.ad));
+            drop(a);
+            super::oynat::start(me, 0, oge, ayar, bulut, false);
+        }
+        Komut::Oynatici { islem, .. } => a.play_command(me, islem),
     }
 }
 

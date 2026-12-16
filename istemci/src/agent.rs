@@ -26,6 +26,7 @@ use crate::platform;
 use crate::servis::{self, SvcReq, SvcResp};
 
 mod bulut;
+mod oynat;
 
 pub struct Agent {
     cfg: ClientConfig,
@@ -77,6 +78,9 @@ pub struct Agent {
     /// Telefonlardan gelen, doğrulanmış yönetici değişiklikleri (kimlik sırasıyla); panelin henüz
     /// uygulamadıkları (`bulut.son` sonrası) paketin üzerine işlenir.
     cloud_ops: std::collections::BTreeMap<String, kilitx_common::bulut::Islem>,
+    /// Süren müzik / video oynatma (indirme dahil) ve sayacı
+    oynatma: Option<oynat::Oynatma>,
+    oynatma_gen: u64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -132,6 +136,7 @@ impl Agent {
             self.idle_action_done = false;
             self.last_spawn = None;
             self.kill_timer();
+            self.stop_play(tr!("Bilgisayar kilitlendi"));
             if self.settings().disable_task_manager {
                 platform::set_task_manager(false);
                 self.tm_disabled = true;
@@ -222,6 +227,8 @@ impl Agent {
             service_pub: self.svc.as_ref().map(|s| s.service_pub.clone()).unwrap_or_default(),
             nics: self.nics.clone(),
             wake: self.svc.as_ref().map(|s| s.wake.clone()).unwrap_or_default(),
+            oynatma: true,
+            ffmpeg: crate::media_player::ffmpeg_available(),
         }
     }
 
@@ -328,6 +335,7 @@ impl Agent {
     fn update_timer(&mut self) {
         let lessons = self.lessons();
         let want = !self.locked
+            && !self.video_fullscreen()
             && self.settings().show_lesson_timer
             && countdown(&lessons, kilitx_common::util::now_secs()).is_some();
         if !want {
@@ -601,6 +609,7 @@ fn restart_self(me: &AgentRef) {
         let mut a = lock(me);
         a.kill_lock_ui();
         a.kill_timer();
+        a.stop_play("");
     }
     #[cfg(unix)]
     {
@@ -769,6 +778,8 @@ pub fn run(server: Option<String>, group: Option<String>) {
         start_lock_pending: false,
         nics: Vec::new(),
         cloud_ops: Default::default(),
+        oynatma: None,
+        oynatma_gen: 0,
     }));
 
     // Ağ kartları (MAC adresleri): panel bilgisayar kapalıyken uyandırabilsin.
@@ -1321,6 +1332,11 @@ fn handle(me: &AgentRef, msg: ToClient) {
             start_update(me, version);
         }
         ToClient::Wake { macs } => wake(&a, &macs),
+        ToClient::Oynat { is_no, oge, ayar, bekle } => {
+            drop(a);
+            oynat::start(me, is_no, oge, ayar, None, bekle);
+        }
+        ToClient::Oynatici(k) => a.play_command(me, k),
     }
 }
 

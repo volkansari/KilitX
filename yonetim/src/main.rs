@@ -12,6 +12,7 @@ mod tablo;
 mod media;
 mod net;
 mod onizleme;
+mod oynat;
 mod state;
 mod update;
 mod widgets;
@@ -25,6 +26,7 @@ mod win_drive;
 mod win_keys;
 mod win_login;
 mod win_notify;
+mod win_oynat;
 mod win_school;
 mod win_settings;
 mod win_setup;
@@ -33,7 +35,7 @@ mod win_transfer;
 use eframe::egui;
 
 /// Geliştirme önizlemesi (yalnızca debug derlemede; sürümde derlenmez): `KILITX_PANEL_ONIZLEME=duyuru|liste|toplu|qr`
-/// ya da örnek bilgisayarlarla `ana|drive|guncelle|kontrol|transfer|medya|bulut|masaustu`.
+/// ya da örnek bilgisayarlarla `ana|drive|guncelle|kontrol|transfer|oynat|medya|bulut|masaustu`.
 /// Ağ başlatılmaz, giriş atlanır ve istenen pencere örnek verilerle açılır. `KILITX_DATA` ile boş bir
 /// veri klasörü verilmelidir; örnek veriler oraya yazılır.
 pub fn preview() -> Option<String> {

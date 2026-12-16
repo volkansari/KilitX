@@ -36,6 +36,9 @@ pub struct ServerData {
     pub drive: crate::drive::DriveConfig,
     /// Kilit ekranı medyası (sırası gösterim sırasıdır)
     pub media: Vec<MediaItem>,
+    /// Müzik / video oynatma listesi ve son kullanılan oynatma ayarları
+    pub oynatma: Vec<crate::oynat::OynatmaDosyasi>,
+    pub oynatma_ayar: kilitx_common::oynat::OynatmaAyari,
     /// Panel açılışında GitHub'da yeni sürüm denetlenmesin
     pub skip_update_check: bool,
     /// Bilgisayar kartlarında ekran önizlemesi gösterilmesin
@@ -120,6 +123,8 @@ pub struct ClientExt {
     pub screen_sent: Option<(u32, u32, u8)>,
     /// Uzaktan güncellemenin durumu
     pub update: Option<UpdateState>,
+    /// Müzik / video oynatmanın son durumu
+    pub oynatma: Option<kilitx_common::oynat::OynatmaDurumu>,
     /// İstemcinin bağlanırken bildirdiği ad (panelden verilen ad kaldırılınca eski istemcilerde kullanılır)
     pub reported_name: String,
 }
@@ -188,6 +193,8 @@ pub struct Shared {
     /// Panelin kalıcı imza kimliği (`panel.key`): öğrenci bilgisayarlarındaki servis yalnızca bu
     /// kimliğin imzaladığı anahtar paketlerini kabul eder.
     pub panel_id: Arc<kilitx_common::sign::Identity>,
+    /// Bilgisayarların dosyayı indirmesi beklenen oynatma
+    pub play_wait: Option<crate::oynat::PlayWait>,
     path: PathBuf,
     conn_counter: u64,
 }
@@ -201,6 +208,17 @@ pub fn lock(s: &SharedRef) -> MutexGuard<'_, Shared> {
 impl Shared {
     pub fn load() -> SharedRef {
         let path = data_dir().join("yonetim.json");
+        Self::load_from(path, load_panel_identity())
+    }
+
+    #[cfg(test)]
+    pub fn for_test(path: PathBuf) -> SharedRef {
+        use kilitx_common::sign::Identity;
+        let key = Identity::generate_pkcs8().unwrap();
+        Self::load_from(path, Identity::from_pkcs8(&key).unwrap())
+    }
+
+    fn load_from(path: PathBuf, panel_id: kilitx_common::sign::Identity) -> SharedRef {
         let mut data: ServerData = load_json(&path).unwrap_or_default();
         if data.lab_secret.is_empty() {
             data.lab_secret = random_token(16);
@@ -249,7 +267,8 @@ impl Shared {
             key_conflicts: BTreeMap::new(),
             mobile_fails: HashMap::new(),
             drive_status: Default::default(),
-            panel_id: Arc::new(load_panel_identity()),
+            panel_id: Arc::new(panel_id),
+            play_wait: None,
             path,
             conn_counter: 0,
         };
@@ -327,6 +346,7 @@ impl Shared {
             mobile_rev: self.mobile_rev(),
             drive_rev: Some(self.data.drive.direct_rev(group)),
             bulut: self.data.bulut.for_bundle(),
+            oynatma: true,
         }
     }
 

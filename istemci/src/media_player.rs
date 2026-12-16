@@ -22,7 +22,7 @@ use crate::ipc::LockMedia;
 
 /// Video karelerinin en büyük genişliği (zayıf laboratuvar bilgisayarlarında akıcı kalsın).
 const VIDEO_MAX_WIDTH: f32 = 1280.0;
-const VIDEO_FPS: u32 = 25;
+pub const VIDEO_FPS: u32 = 25;
 /// Bu sürede ilk kare gelmezse video atlanır.
 const VIDEO_START_TIMEOUT: Duration = Duration::from_secs(10);
 /// Hareketli GIF'te en fazla bu kadar kare tutulur (bellek sınırı).
@@ -46,17 +46,40 @@ pub fn ffmpeg_path() -> PathBuf {
     }
 }
 
+/// ffmpeg kurulu mu (program çalıştırılmadan bakılır)?
+pub fn ffmpeg_available() -> bool {
+    let p = ffmpeg_path();
+    p.is_absolute() || std::env::var_os("PATH").is_some_and(|v| std::env::split_paths(&v).any(|d| d.join(&p).is_file()))
+}
+
+/// Konsol penceresi açmadan çalışan ffmpeg komutu.
+pub fn ffmpeg_command() -> Command {
+    #[allow(unused_mut)]
+    let mut cmd = Command::new(ffmpeg_path());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
 /// Videoyu `w`x`h` boyutunda (oran korunur, kenarlar siyah) ham RGBA karelere çözen ffmpeg argümanları.
-pub fn ffmpeg_args(path: &Path, w: usize, h: usize) -> Vec<String> {
+/// `start`: bu saniyeden başlar ve olabildiğince hızlı çözer (zamanlamayı okuyan yapar); `None`: baştan, gerçek hızda.
+pub fn video_args(path: &Path, w: usize, h: usize, start: Option<f64>) -> Vec<String> {
     let vf = format!(
         "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,fps={VIDEO_FPS}"
     );
-    [
-        "-nostdin", "-hide_banner", "-loglevel", "error", "-re", "-i",
-    ]
+    let pace = match start {
+        Some(s) => vec!["-ss".to_string(), format!("{s:.3}")],
+        None => vec!["-re".to_string()],
+    };
+    ["-nostdin", "-hide_banner", "-loglevel", "error"]
     .iter()
     .map(|s| s.to_string())
-    .chain([path.to_string_lossy().to_string()])
+    .chain(pace)
+    .chain(["-i".to_string(), path.to_string_lossy().to_string()])
     .chain(["-an", "-sn", "-dn", "-vf", vf.as_str(), "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"].iter().map(|s| s.to_string()))
     .collect()
 }
@@ -79,15 +102,12 @@ pub struct VideoStream {
 
 impl VideoStream {
     pub fn spawn(path: &Path, w: usize, h: usize) -> io::Result<Self> {
-        let mut cmd = Command::new(ffmpeg_path());
-        cmd.args(ffmpeg_args(path, w, h)).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            cmd.creation_flags(CREATE_NO_WINDOW);
-        }
-        let mut child = cmd.spawn()?;
+        let mut child = ffmpeg_command()
+            .args(video_args(path, w, h, None))
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()?;
         let Some(mut out) = child.stdout.take() else {
             let _ = child.kill();
             return Err(io::Error::other("ffmpeg çıktısı alınamadı"));
@@ -354,12 +374,12 @@ impl MediaSlot {
     }
 }
 
-fn full_uv() -> Rect {
+pub fn full_uv() -> Rect {
     Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0))
 }
 
 /// `size` boyutundaki görüntüyü oranını koruyarak `rect` içine ortalar.
-fn fit(rect: Rect, size: [usize; 2]) -> Rect {
+pub fn fit(rect: Rect, size: [usize; 2]) -> Rect {
     let (w, h) = (size[0].max(1) as f32, size[1].max(1) as f32);
     let s = (rect.width() / w).min(rect.height() / h);
     Rect::from_center_size(rect.center(), vec2(w * s, h * s))
@@ -383,7 +403,7 @@ mod tests {
         assert_eq!(video_size(vec2(1367.0, 769.0)), (1280, 720));
         let r = fit(Rect::from_min_size(pos2(0.0, 0.0), vec2(1000.0, 500.0)), [200, 200]);
         assert_eq!(r, Rect::from_min_size(pos2(250.0, 0.0), vec2(500.0, 500.0)));
-        let a = ffmpeg_args(Path::new("/tmp/a b.mp4"), 640, 360);
+        let a = video_args(Path::new("/tmp/a b.mp4"), 640, 360, None);
         assert!(a.contains(&"/tmp/a b.mp4".to_string()));
         assert!(a.iter().any(|x| x.starts_with("scale=640:360:")));
         assert_eq!(a.last().unwrap(), "pipe:1");

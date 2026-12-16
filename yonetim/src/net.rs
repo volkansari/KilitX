@@ -34,6 +34,8 @@ pub fn start(shared: SharedRef) {
             crate::media::fetch_path(&sh, name)
         } else if folder == kilitx_common::release::UPDATE_FETCH_FOLDER {
             crate::update::dist_path(name)
+        } else if folder == kilitx_common::oynat::PLAY_FETCH_FOLDER {
+            crate::oynat::fetch_path(&sh, name)
         } else {
             crate::drive::fetch_path(&sh, folder, name)
         }
@@ -64,7 +66,9 @@ pub fn start(shared: SharedRef) {
     let sh = shared.clone();
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(10));
-        let s = lock(&sh);
+        crate::oynat::refresh(&sh);
+        let mut s = lock(&sh);
+        crate::oynat::advance(&mut s, false);
         for c in s.clients.values() {
             if let Some(tx) = &c.tx {
                 let _ = tx.send(ToClient::Ping);
@@ -263,6 +267,13 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 }
                 s.repaint();
             }
+            ToServer::Oynatma(durum) => {
+                if let Some(c) = s.clients.get_mut(&id) {
+                    c.ext.oynatma = Some(durum);
+                }
+                crate::oynat::advance(&mut s, false);
+                s.repaint();
+            }
             ToServer::MobileOffer(offer) => handle_mobile_offer(&mut s, &id, &hostname, offer),
             ToServer::DriveOffer(offer) => handle_drive_offer(&mut s, &id, &hostname, offer),
             ToServer::UpdateStatus { done, ok, message } => {
@@ -306,6 +317,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
         }
     }
     if gone {
+        crate::oynat::advance(&mut s, false);
         s.log(tr!("{bilgisayar} bağlantısı koptu", bilgisayar = hostname));
     }
 }

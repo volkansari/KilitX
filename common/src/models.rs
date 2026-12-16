@@ -356,6 +356,8 @@ pub struct ClientBundle {
     pub drive_rev: Option<String>,
     /// Mobil bulut köprüsü açıksa okul kimliği ve ortak anahtar (eski paneller göndermez).
     pub bulut: Option<BundleCloud>,
+    /// Panel `ToServer::Oynatma` mesajını anlıyor (eski paneller bilmedikleri mesajda bağlantıyı keser).
+    pub oynatma: bool,
 }
 
 /// Öğrenci bilgisayarının mobil bulut bilgisi (bkz. [`crate::bulut`]).

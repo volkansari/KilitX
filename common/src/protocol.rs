@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::models::{ClientBundle, PowerAction};
+use crate::oynat::{OynatOge, OynaticiKomutu, OynatmaAyari, OynatmaDurumu};
 
 /// Yeni mesajları (ekran önizlemesi, uzaktan kontrol, uzaktan güncelleme, çevrimdışı mobil kod)
 /// anlayan en eski sürüm. Eski sürümler bilmedikleri mesajı alınca bağlantıyı keser; bu yüzden
@@ -77,6 +78,9 @@ pub enum ToServer {
     // --- 1.11.0 ve sonrası (yalnızca `ToClient::SetName` yanıtı olarak gönderilir) ---
     /// Bilgisayarın geçerli adı (panelden verilen ad ya da boşsa sistemin adı).
     Name(String),
+    // --- Yalnızca paketteki `oynatma` doluysa gönderilir ---
+    /// Müzik / video oynatmanın durumu.
+    Oynatma(OynatmaDurumu),
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -96,6 +100,10 @@ pub struct ClientInfo {
     pub nics: Vec<crate::wol::NetIface>,
     /// Servisin ağ kartlarında uyandırmayı açma sonucu (boş: henüz denenmedi / servis yok)
     pub wake: String,
+    /// İstemci `ToClient::Oynat` / `ToClient::Oynatici` mesajlarını anlıyor
+    pub oynatma: bool,
+    /// ffmpeg bulundu (müzik ve video için gerekir)
+    pub ffmpeg: bool,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.
@@ -145,6 +153,11 @@ pub enum ToClient {
     /// Bilgisayarın KilitX'te görünen adı (boş: sistemin bilgisayar adı). İstemci
     /// `ToServer::Name` ile geçerli adını bildirir.
     SetName(String),
+    // --- Yalnızca istemci `ClientInfo::oynatma` bildirdiyse gönderilir ---
+    /// Dosyayı panelden indirip oynat. `bekle`: indirince `OynaticiKomutu::Baslat` gelene kadar bekle
+    /// (bilgisayarlar hep birlikte başlasın).
+    Oynat { is_no: u64, oge: OynatOge, ayar: OynatmaAyari, bekle: bool },
+    Oynatici(OynaticiKomutu),
 }
 
 /// Sınıfın kendi Google Drive hesabı: öğrenci bilgisayarındaki KilitX servisi bu klasörü

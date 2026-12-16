@@ -27,6 +27,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Announcement, ClientBundle, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
+use crate::oynat::{BulutYukleme, OynatOge, OynaticiKomutu, OynatmaAyari};
 use crate::wol::NetIface;
 
 /// 1.21 ve öncesinde tüm okulların paylaştığı veritabanı. Artık her okul kendi veritabanını kullanır; bu adres
@@ -251,23 +252,50 @@ pub enum Komut {
     Guc { grup: Option<String>, islem: PowerAction },
     /// Açık bilgisayarlar bu MAC adreslerine kendi ağlarından sihirli paket yayar.
     Uyandir { macs: Vec<String> },
+    // Öğretmen (yalnızca tek bir sınıfa) ve yönetici
+    /// Müzik / video oynat. `bilgisayarlar` boş değilse gruptaki yalnızca bu kimlikler. `bulut` yoksa
+    /// dosya yönetim panelinin oynatma listesinden (yerel ağdan) alınır.
+    Oynat {
+        grup: Option<String>,
+        #[serde(default)]
+        bilgisayarlar: Vec<String>,
+        oge: OynatOge,
+        #[serde(default)]
+        ayar: OynatmaAyari,
+        #[serde(default)]
+        bulut: Option<BulutYukleme>,
+    },
+    /// Oynatıcıyı yönet (duraklat, durdur, ses ...)
+    Oynatici {
+        grup: Option<String>,
+        #[serde(default)]
+        bilgisayarlar: Vec<String>,
+        islem: OynaticiKomutu,
+    },
 }
 
 impl Komut {
     /// Öğretmen anahtarının da gönderebildiği komut mu? Öğretmen yalnızca giriş yaptığı tahtanın
-    /// sınıfını kilitler / açar: "tüm bilgisayarlar" ve sınıfsız bilgisayarlar hedeflenemez.
+    /// sınıfını kilitler / açar ve orada müzik / video oynatır: "tüm bilgisayarlar" ve sınıfsız bilgisayarlar hedeflenemez.
     pub fn teacher_allowed(&self) -> bool {
         match self {
-            Komut::Kilitle { grup } | Komut::KilidiAc { grup } => grup.as_deref().is_some_and(|g| !g.trim().is_empty()),
+            Komut::Kilitle { grup } | Komut::KilidiAc { grup } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => {
+                grup.as_deref().is_some_and(|g| !g.trim().is_empty())
+            }
             _ => false,
         }
     }
 
-    /// Komut bu gruptaki bilgisayara mı?
-    pub fn targets(&self, group: &str) -> bool {
+    /// Komut bu gruptaki, bu kimlikteki bilgisayara mı?
+    pub fn targets(&self, group: &str, id: &str) -> bool {
+        if let Komut::Oynat { bilgisayarlar, .. } | Komut::Oynatici { bilgisayarlar, .. } = self {
+            if !bilgisayarlar.is_empty() && !bilgisayarlar.iter().any(|b| b == id) {
+                return false;
+            }
+        }
         let g = match self {
             Komut::Kilitle { grup } | Komut::KilidiAc { grup } | Komut::Zil { grup } => grup,
-            Komut::Mesaj { grup, .. } | Komut::Guc { grup, .. } => grup,
+            Komut::Mesaj { grup, .. } | Komut::Guc { grup, .. } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => grup,
             Komut::Uyandir { .. } => return true,
         };
         g.as_deref().is_none_or(|g| g.trim().eq_ignore_ascii_case(group.trim()))
@@ -674,15 +702,15 @@ mod tests {
     #[test]
     fn command_json_from_phone() {
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"kilidi_ac","grup":"10-a"}}"#).unwrap();
-        assert!(i.komut.targets("10-A") && !i.komut.targets("11-B") && i.komut.teacher_allowed());
+        assert!(i.komut.targets("10-A", "x") && !i.komut.targets("11-B", "x") && i.komut.teacher_allowed());
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"kilitle","grup":null}}"#).unwrap();
-        assert!(i.komut.targets("herhangi"));
+        assert!(i.komut.targets("herhangi", "x"));
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"guc","grup":"10-A","islem":"Shutdown"}}"#).unwrap();
         assert!(!i.komut.teacher_allowed());
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":null,"baslik":"B","metin":"M"}}"#).unwrap();
         assert!(matches!(i.komut, Komut::Mesaj { .. }));
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"uyandir","macs":["aa:bb:cc:dd:ee:ff"]}}"#).unwrap();
-        assert!(i.komut.targets("x") && !i.komut.teacher_allowed());
+        assert!(i.komut.targets("x", "x") && !i.komut.teacher_allowed());
     }
 
     #[test]
@@ -726,6 +754,21 @@ mod tests {
         let k: IslemKaydi = serde_json::from_str(&format!(r#"{{"t":1,"islem":{}}}"#, samples[3])).unwrap();
         let Islem::MedyaEkle { medya, .. } = k.islem else { panic!() };
         assert_eq!(Islem::media_item(&medya).file, "9-afiş.png");
+    }
+
+    /// Telefonun oynatma komutları (mobil/lib/oynat.dart): hedef, yetki ve bulut / panel kaynağı.
+    #[test]
+    fn play_commands_from_phone() {
+        let parse = |s: &str| serde_json::from_str::<Istek>(&format!(r#"{{"t":1,"komut":{s}}}"#)).unwrap().komut;
+        let k = parse(
+            r#"{"tur":"oynat","grup":"10-A","bilgisayarlar":["pc1"],"oge":{"no":0,"ad":"a.mp3","boyut":10,"etiket":""},"ayar":{"tam_ekran":true,"ses":80,"tekrar":false,"kapatilabilir":false},"bulut":{"yukleme":"1765180000000abcdef","parca":1,"ozet":"ab"}}"#,
+        );
+        assert!(k.teacher_allowed());
+        assert!(k.targets("10-A", "pc1") && !k.targets("10-A", "pc2") && !k.targets("11-B", "pc1"));
+        let k = parse(r#"{"tur":"oynat","grup":null,"bilgisayarlar":[],"oge":{"no":4,"ad":"a.mp4","boyut":10,"etiket":"x"},"ayar":{},"bulut":null}"#);
+        assert!(!k.teacher_allowed() && k.targets("11-B", "pc2"));
+        let k = parse(r#"{"tur":"oynatici","grup":"10-A","bilgisayarlar":[],"islem":{"ad":"ses","duzey":40}}"#);
+        assert!(matches!(k, Komut::Oynatici { islem: OynaticiKomutu::Ses { duzey: 40 }, .. }));
     }
 
     #[test]

@@ -20,11 +20,13 @@ mod lock_ui;
 mod media_player;
 mod media_sync;
 mod otomatik_giris;
+mod oynatici;
 mod pencere;
 mod platform;
 mod popup;
 mod servis;
 mod servis_drive;
+mod ses;
 #[cfg(not(target_os = "macos"))]
 mod tray;
 mod uyandirma;
@@ -60,6 +62,7 @@ fn main() {
         Some("lock-ui") => lock_ui::run(),
         Some("popup") => popup::run(),
         Some("sayac") => lesson_timer::run(),
+        Some("oynatici") => oynatici::run(),
         // "gonder": 1.19 ve öncesinin kısayolları. Öğrenci bilgisayarından dosya gönderilemez.
         Some("pencere") | Some("gonder") | Some("send") => pencere::run(),
         Some("kilitle") => pencere::run_lock(),

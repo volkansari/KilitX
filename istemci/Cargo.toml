@@ -36,6 +36,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",
     "Win32_System_LibraryLoader",
     "Win32_Graphics_Gdi",
+    # Müzik / video oynatıcısının ses çıkışı (waveOut)
+    "Win32_Media_Audio",
 ] }
 
 # Linux uzak masaüstü: X11 ekran görüntüsü ve XTEST ile fare/klavye (saf Rust, sistem kütüphanesi
@@ -53,9 +55,10 @@ maintainer = "KilitX <volkansari40@gmail.com>"
 copyright = "2026, KilitX"
 license-file = ["../LICENSE", "0"]
 depends = "$auto"
-# Kilit ekranında video oynatmak için (resimler ffmpeg olmadan da gösterilir);
+# Kilit ekranında video, kilit açıkken müzik / video oynatmak için (resimler ffmpeg olmadan da gösterilir);
+# pulseaudio-utils: oynatıcının ses çıkışı (pacat);
 # ethtool / iw: ağ kartlarında Wake on LAN / WLAN'ı açmak için.
-recommends = "ffmpeg, ethtool, iw"
+recommends = "ffmpeg, pulseaudio-utils, ethtool, iw"
 section = "admin"
 # KilitX servisini (systemd) etkinleştirir / kaldırır.
 maintainer-scripts = "../packaging/linux/istemci-deb"
