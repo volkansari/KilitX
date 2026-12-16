@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use kilitx_common::crypto::random_token;
 use kilitx_common::kurulum::load_kurulum;
@@ -33,7 +33,7 @@ impl ClientConfig {
     }
 
     pub fn load() -> Self {
-        let mut c: ClientConfig = load_json(&Self::path()).unwrap_or_default();
+        let mut c = Self::read(&Self::path());
         if c.id.is_empty() {
             c.id = random_token(8);
             c.save();
@@ -52,13 +52,58 @@ impl ClientConfig {
         c
     }
 
+    /// Dosya bozuksa ya da silinmişse yedeği okunur: ayarlar, ders saatleri ve bilgisayarın kimliği
+    /// yönetime bağlanmadan da korunur.
+    fn read(path: &Path) -> Self {
+        load_json(path).or_else(|| load_json(&backup_path(path))).unwrap_or_default()
+    }
+
+    fn write(&self, path: &Path) -> std::io::Result<()> {
+        save_json(path, self)?;
+        save_json(&backup_path(path), self)
+    }
+
     pub fn save(&self) {
-        if let Err(e) = save_json(&Self::path(), self) {
+        if let Err(e) = self.write(&Self::path()) {
             eprintln!("Yapılandırma kaydedilemedi: {e}");
         }
     }
 
     pub fn settings(&self) -> Settings {
         self.bundle.as_ref().map(|b| b.settings.clone()).unwrap_or_default()
+    }
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    path.with_extension("yedek.json")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kilitx_common::models::Lesson;
+
+    #[test]
+    fn settings_survive_without_panel() {
+        let dir = std::env::temp_dir().join(format!("kilitx-ayar-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("istemci.json");
+        let mut b = ClientBundle { lessons: vec![Lesson::new(470, 505)], ..Default::default() };
+        b.settings.lock_at_lesson_end = true;
+        let c = ClientConfig { id: "pc1".into(), bundle: Some(b), ..Default::default() };
+        c.write(&path).unwrap();
+        let check = || {
+            let r = ClientConfig::read(&path);
+            assert_eq!(r.id, "pc1");
+            assert!(r.settings().lock_at_lesson_end);
+            assert_eq!(r.bundle.unwrap().lessons, vec![Lesson::new(470, 505)]);
+        };
+        check();
+        // Elektrik kesintisinde yarım kalmış, sonra silinmiş dosya
+        std::fs::write(&path, "{\"id\": \"pc").unwrap();
+        check();
+        std::fs::remove_file(&path).unwrap();
+        check();
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

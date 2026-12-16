@@ -34,6 +34,9 @@ pub struct Agent {
     locked_since: Instant,
     unlocked_by: Option<String>,
     usb_unlocked_hash: Option<String>,
+    /// Kilitlenirken takılı olan USB anahtar: çıkarılıp yeniden takılmadan kilidi açmaz (yoksa ders
+    /// bitimindeki kilit, takılı unutulan bellekle hemen geri açılırdı).
+    usb_stale_hash: Option<String>,
     to_server: Option<mpsc::Sender<ToServer>>,
     server_ip: Option<IpAddr>,
     lock_child: Option<(Child, ChildStdin)>,
@@ -124,7 +127,8 @@ impl Agent {
         if locked {
             self.locked_since = Instant::now();
             self.unlocked_by = None;
-            self.usb_unlocked_hash = None;
+            self.usb_stale_hash = self.usb_unlocked_hash.take();
+            self.start_lock_pending = false;
             self.idle_action_done = false;
             self.last_spawn = None;
             self.kill_timer();
@@ -177,7 +181,8 @@ impl Agent {
         v
     }
 
-    /// Açılışta anahtar olmadığı için ertelenen kilit, anahtar gelince devreye girer.
+    /// Açılışta ya da ders bitiminde anahtar olmadığı için ertelenen kilit, anahtar gelince (servis
+    /// yanıt verince ya da panele bağlanınca) devreye girer.
     fn start_lock_if_keyed(&mut self, me: &AgentRef) {
         if self.start_lock_pending && self.has_unlock_key() {
             self.start_lock_pending = false;
@@ -736,6 +741,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         locked_since: Instant::now(),
         unlocked_by: None,
         usb_unlocked_hash: None,
+        usb_stale_hash: None,
         to_server: None,
         server_ip: None,
         lock_child: None,
@@ -1339,6 +1345,41 @@ fn wake(a: &Agent, macs: &[String]) {
     }
 }
 
+/// `from` (hariç) ile `to` (dahil) arasında bir ders bitti mi? Saat geri alındıysa hayır.
+fn lesson_ended_between(
+    lessons: &[kilitx_common::models::Lesson],
+    from: (NaiveDate, u32),
+    to: (NaiveDate, u32),
+) -> bool {
+    lessons.iter().any(|l| match to.0.cmp(&from.0) {
+        std::cmp::Ordering::Less => false,
+        std::cmp::Ordering::Equal => from.1 < l.end_min && l.end_min <= to.1,
+        std::cmp::Ordering::Greater => from.1 < l.end_min || l.end_min <= to.1,
+    })
+}
+
+#[cfg(test)]
+mod lesson_end_tests {
+    use super::*;
+    use kilitx_common::models::Lesson;
+
+    #[test]
+    fn missed_lesson_ends_still_lock() {
+        let l = [Lesson::new(470, 505), Lesson::new(515, 550)];
+        let d = NaiveDate::from_ymd_opt(2026, 12, 16).unwrap();
+        let next = d.succ_opt().unwrap();
+        assert!(lesson_ended_between(&l, (d, 504), (d, 505)));
+        assert!(!lesson_ended_between(&l, (d, 505), (d, 506))); // teneffüste açılan yeniden kilitlenmez
+        assert!(!lesson_ended_between(&l, (d, 480), (d, 504)));
+        assert!(lesson_ended_between(&l, (d, 500), (d, 530))); // uyku, 505 kaçırıldı
+        assert!(!lesson_ended_between(&l, (d, 510), (d, 500))); // saat geri alındı
+        assert!(lesson_ended_between(&l, (d, 520), (next, 480))); // gece uykuda kaldı
+        assert!(!lesson_ended_between(&l, (d, 600), (next, 480)));
+        assert!(!lesson_ended_between(&l, (next, 400), (d, 600)));
+        assert!(!lesson_ended_between(&[], (d, 0), (next, 1000)));
+    }
+}
+
 fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
     let now = Local::now();
     let today = now.date_naive();
@@ -1372,9 +1413,8 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
 
         // Dakikada bir yapılan kontroller
         if a.last_minute != Some((today, minute)) {
-            let first = a.last_minute.is_none();
-            a.last_minute = Some((today, minute));
-            if !first {
+            let previous = a.last_minute.replace((today, minute));
+            if let Some(previous) = previous {
                 for st in &settings.shutdown_times {
                     if st.enabled && st.hour * 60 + st.minute == minute {
                         a.log(tr!("Zamanlanmış kapanma başlatıldı"));
@@ -1393,11 +1433,14 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                 if (settings.bell_at_lesson_end && ends) || (settings.bell_at_lesson_start && starts) {
                     kilitx_common::bell::play();
                 }
-                if settings.lock_at_lesson_end && !a.locked && ends {
+                // Zil ve kapanmadan farklı olarak kaçırılan bitiş de sayılır: bilgisayar o dakikada
+                // uykudaysa ya da saati ileri alındıysa ilk fırsatta kilitlenir.
+                if settings.lock_at_lesson_end && !a.locked && lesson_ended_between(&lessons, previous, (today, minute)) {
                     if a.can_unlock_later() {
                         a.log(tr!("Ders bitti, bilgisayar kilitlendi"));
                         a.set_locked(me, true, None);
                     } else {
+                        a.start_lock_pending = true;
                         a.log(tr!("Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi"));
                     }
                 }
@@ -1460,8 +1503,12 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
     if counter.is_multiple_of(2) && !usb_keys.is_empty() && (locked || (usb_hash.is_some() && settings.lock_on_usb_removal)) {
         let found = platform::scan_usb_tokens();
         let mut a = lock(me);
+        if a.usb_stale_hash.as_ref().is_some_and(|h| !found.contains(h)) {
+            a.usb_stale_hash = None;
+        }
         if a.locked {
-            if let Some((h, teacher)) = usb_keys.iter().find(|(h, _)| found.contains(h)) {
+            let stale = a.usb_stale_hash.clone();
+            if let Some((h, teacher)) = usb_keys.iter().find(|(h, _)| found.contains(h) && stale.as_ref() != Some(h)) {
                 a.set_locked(me, false, Some(tr!("{ogretmen} (USB)", ogretmen = teacher)));
                 a.usb_unlocked_hash = Some(h.clone());
                 a.log(tr!("USB anahtar ile açıldı: {ogretmen}", ogretmen = teacher));

@@ -191,7 +191,11 @@ pub fn load_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
 pub fn save_json<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
     let text = serde_json::to_string_pretty(value).map_err(std::io::Error::other)?;
     let tmp = path.with_extension("tmp");
-    fs::write(&tmp, text)?;
+    let mut f = fs::File::create(&tmp)?;
+    std::io::Write::write_all(&mut f, text.as_bytes())?;
+    // Ad değişmeden önce içerik diske insin: elektrik kesilirse boş / bozuk dosya kalmasın.
+    f.sync_all()?;
+    drop(f);
     fs::rename(tmp, path)
 }
 
