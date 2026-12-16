@@ -16,6 +16,8 @@ rfd.workspace = true
 sysinfo.workspace = true
 image.workspace = true
 sha2.workspace = true
+# Firebase hizmet hesabı belirteci (RS256)
+ring.workspace = true
 # Google Drive API (HTTPS, rustls)
 ureq = { version = "2", features = ["json"] }
 # HTTPS: gömülü Mozilla köklerine ek olarak işletim sisteminin sertifika deposu (okul ağlarındaki

@@ -167,7 +167,7 @@ fn zip_file_name() -> String {
 }
 
 /// Mobil anahtarın QR kodu (bkz. [`totp::key_uri`]), altında öğretmenin adı: ekran görüntüsü ve PNG.
-fn qr_texture(ctx: &egui::Context, uri: &str, teacher: &str) -> Option<(egui::TextureHandle, Vec<u8>)> {
+pub(crate) fn qr_texture(ctx: &egui::Context, uri: &str, teacher: &str) -> Option<(egui::TextureHandle, Vec<u8>)> {
     let img = crate::qr_resim::card(uri, teacher)?;
     let png = crate::qr_resim::png_bytes(&img)?;
     let color = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());

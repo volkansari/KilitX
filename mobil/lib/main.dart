@@ -26,6 +26,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ayarlar.dart';
+import 'bulut.dart';
 import 'i18n.dart';
 import 'qr_resim.dart';
 import 'tahta.dart';
@@ -169,7 +171,7 @@ class MobileKey {
   final String secret;
   final String okul;
 
-  /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+  /// Okulun kendi Firebase veritabanı (sunucu adı); eski QR kodlarda boş
   final String vt;
   final int no;
   final bool yonetici;
@@ -207,6 +209,18 @@ class KeyStore {
     final p = await SharedPreferences.getInstance();
     await p.setString(_prefsKey, jsonEncode(keys.map((k) => k.toJson()).toList()));
   }
+
+  /// Bağlantı QR kodundan alınan bulut ayarları; sonradan elle eklenen anahtarlar da bununla bağlanır.
+  static Future<Baglanti?> loadBaglanti() async {
+    final p = await SharedPreferences.getInstance();
+    return gecerliBaglanti(p.getString('baglanti_okul') ?? '', p.getString('baglanti_vt') ?? '');
+  }
+
+  static Future<void> saveBaglanti(Baglanti b) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('baglanti_okul', b.okul);
+    await p.setString('baglanti_vt', b.vt);
+  }
 }
 
 class HomePage extends StatefulWidget {
@@ -238,6 +252,25 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
+  /// Okulun kayıtlarında bulunan anahtarları bu okula bağlar; bağlanan anahtar sayısını döner.
+  Future<int> _attach(Baglanti b) async {
+    final found = await findKeys(b, _keys.map((k) => k.secret).toList());
+    if (found.isEmpty || !mounted) return 0;
+    setState(() => _keys = [
+          for (final k in _keys)
+            if (found[k.secret] case final f?) MobileKey(k.name, k.secret, okul: b.okul, no: f.no, yonetici: f.yonetici, vt: b.vt) else k,
+        ]);
+    await KeyStore.save(_keys);
+    return found.length;
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => AyarlarPage(keyCount: _keys.length, onConnect: _attach)),
+    );
+  }
+
   Future<void> _addKey() async {
     final k = await showDialog<MobileKey>(context: context, builder: (_) => const AddKeyDialog());
     if (k == null || !mounted) return;
@@ -267,6 +300,15 @@ class _HomePageState extends State<HomePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(tr('"{ad}" anahtarı kaydedildi', {'ad': k.name})), duration: const Duration(seconds: 2)),
     );
+    if (k.cloud) return;
+    // Elle girilen anahtar okul bilgisi taşımaz; daha önce okutulan bağlantıyla okula bağlanır.
+    final b = await KeyStore.loadBaglanti();
+    if (b == null) return;
+    try {
+      await _attach(b);
+    } catch (_) {
+      // İnternet yoksa anahtar yine kod üretir; bağlantı Ayarlar'dan yinelenebilir.
+    }
   }
 
   /// Kilit ekranındaki tahta QR kodunu okutur: tahta bilgisi, kod ve dosya gönderme.
@@ -315,9 +357,9 @@ class _HomePageState extends State<HomePage> {
             onPressed: _scanBoard,
           ),
           IconButton(
-            tooltip: tr('Dil'),
-            icon: const Icon(Icons.language),
-            onPressed: () => showLanguageDialog(context),
+            tooltip: tr('Ayarlar'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: _openSettings,
           ),
           IconButton(
             tooltip: tr('Hakkında'),

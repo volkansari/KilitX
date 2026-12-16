@@ -108,13 +108,20 @@ pub fn key_uri(teacher: &str, secret: &str, cloud: Option<CloudRef<'_>>) -> Stri
     uri
 }
 
+/// Telefonlara yalnızca bulut ayarlarını taşıyan bağlantı QR kodu: `labkilit://baglanti?o=<okul kimliği>&d=<veritabanı>`.
+/// Anahtar içermez, tüm telefonlar aynı kodu okur; telefon kendi anahtarını okulun kayıtlarında bulur
+/// (`mobil/lib/totp.dart`: `parseBaglantiUri`).
+pub fn connection_uri(school_id: &str, db: &str) -> String {
+    format!("labkilit://baglanti?o={}&d={}", percent_encode(school_id), percent_encode(db))
+}
+
 /// QR bağlantısındaki bulut bilgisi.
 #[derive(Clone, Copy)]
 pub struct CloudRef<'a> {
     pub school_id: &'a str,
     pub key_id: u64,
     pub admin: bool,
-    /// Okulun kendi veritabanı (sunucu adı); boşsa varsayılan
+    /// Okulun veritabanı (sunucu adı)
     pub db: &'a str,
 }
 
@@ -184,6 +191,11 @@ mod tests {
     /// Mobil uygulamayla ortak QR bağlantısı vektörü (mobil/test/totp_test.dart).
     #[test]
     fn key_uri_vector() {
+        // mobil/test/bulut_test.dart aynı metni okur.
+        assert_eq!(
+            connection_uri("AbCdEfGhIjKlMnOpQrStUv", "okulum.firebaseio.com"),
+            "labkilit://baglanti?o=AbCdEfGhIjKlMnOpQrStUv&d=okulum.firebaseio.com"
+        );
         assert_eq!(
             key_uri(" Ayşe Öğretmen ", "abcdefghjklmnpqr", None),
             "labkilit://anahtar?ad=Ay%C5%9Fe%20%C3%96%C4%9Fretmen&k=ABCD-EFGH-JKLM-NPQR"

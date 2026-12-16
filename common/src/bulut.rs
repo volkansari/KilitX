@@ -29,12 +29,13 @@ use serde::{Deserialize, Serialize};
 use crate::models::{Announcement, ClientBundle, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
 use crate::wol::NetIface;
 
-/// Firebase projesi ve Realtime Database adresi (hosting `labkilit.web.app` ayrı projededir).
-pub const PROJECT_ID: &str = "labkilit-bulut";
-pub const DATABASE_URL: &str = "https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app";
+/// 1.21 ve öncesinde tüm okulların paylaştığı veritabanı. Artık her okul kendi veritabanını kullanır; bu adres
+/// yalnızca eski panellerin paketlerinde ve QR kodlarında adres bulunmadığı için ve oradaki eski verileri silmek
+/// için durur.
+pub const LEGACY_DATABASE_URL: &str = "https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app";
 
 /// Panelde yazılan Realtime Database adresini yalnızca sunucu adına indirger (QR kodda ve pakette böyle gider).
-/// Boş ya da varsayılan adres: `Some("")`. Firebase adresi değilse `None`: başka bir sunucuya veri gönderilmez.
+/// Boş adres: `Some("")`. Firebase adresi değilse `None`: başka bir sunucuya veri gönderilmez.
 /// Aynı denetim telefonda da vardır (`mobil/lib/totp.dart`).
 pub fn clean_db_host(input: &str) -> Option<String> {
     let s = input.trim().to_ascii_lowercase();
@@ -43,13 +44,15 @@ pub fn clean_db_host(input: &str) -> Option<String> {
     if host.is_empty() {
         return s.is_empty().then(String::new);
     }
-    if DATABASE_URL.strip_prefix("https://") == Some(host) {
-        return Some(String::new());
-    }
     let name = host.strip_suffix(".firebaseio.com").or_else(|| host.strip_suffix(".firebasedatabase.app"))?;
     let ok = host.len() <= 120
         && name.split('.').all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'));
     ok.then(|| host.to_string())
+}
+
+/// Veritabanının kök adresi; `host` boşsa (1.21 ve öncesi) eski ortak veritabanı.
+pub fn db_root(host: &str) -> String {
+    if host.is_empty() { LEGACY_DATABASE_URL.to_string() } else { format!("https://{host}") }
 }
 
 /// Telefondan gönderilebilecek en büyük resim / video ve parça boyutu (şifrelemeden önce).
@@ -515,7 +518,6 @@ mod rtdb {
     use serde::{de::DeserializeOwned, Serialize};
     use serde_json::Value;
 
-    use super::DATABASE_URL;
 
     fn err(e: ureq::Error) -> String {
         match e {
@@ -538,9 +540,9 @@ mod rtdb {
     }
 
     impl Rtdb {
-        /// `host`: okulun kendi veritabanı ([`super::clean_db_host`]); boşsa varsayılan.
+        /// `host`: okulun kendi veritabanı ([`super::clean_db_host`]).
         pub fn new(sid: &str, host: &str) -> Rtdb {
-            let root = if host.is_empty() { DATABASE_URL.to_string() } else { format!("https://{host}") };
+            let root = super::db_root(host);
             Rtdb {
                 agent: ureq::AgentBuilder::new()
                     .tls_config(crate::gdrive::tls_config())
@@ -645,7 +647,6 @@ mod tests {
     fn database_address() {
         let ok = |s: &str| clean_db_host(s);
         assert_eq!(ok("").as_deref(), Some(""));
-        assert_eq!(ok(DATABASE_URL).as_deref(), Some(""));
         let h = "okulum-default-rtdb.europe-west1.firebasedatabase.app";
         assert_eq!(ok(&format!(" https://{h}/ ")).as_deref(), Some(h));
         assert_eq!(ok("okulum.firebaseio.com").as_deref(), Some("okulum.firebaseio.com"));

@@ -16,6 +16,7 @@ mod state;
 mod update;
 mod widgets;
 mod win_announce;
+mod web_yayin;
 mod win_bulut;
 mod win_clientupdate;
 mod win_control;

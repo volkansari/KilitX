@@ -53,6 +53,28 @@ void main() {
     expect((b.okul, b.no), ('', 0));
   });
 
+  test('bağlantı QR kodu ve anahtarların bulunması', () async {
+    const sid = 'AbCdEfGhIjKlMnOpQrStUv';
+    const uri = 'labkilit://baglanti?o=$sid&d=okulum.firebaseio.com';
+    expect(parseBaglantiUri(uri), (okul: sid, vt: 'okulum.firebaseio.com'));
+    expect(parseBaglantiUri(uri.replaceFirst('okulum.firebaseio.com', 'kotu.com')), isNull);
+    expect(parseBaglantiUri('labkilit://baglanti?o=$sid'), isNull);
+    expect(parseBaglantiUri('labkilit://anahtar?ad=Ali&k=ABCD-EFGH-JKLM-NPQR'), isNull);
+    expect(parseKeyUri(uri), isNull);
+
+    const a = 'ABCD-EFGH-JKLM-NPQR', b = 'AAAA-BBBB-CCCC-DDDD', yok = 'EEEE-FFFF-GGGG-HHHH';
+    Future<Map<String, String>> rec(String secret, int no, bool y) async =>
+        (await Kayit.seal('$no', keyFromSecret(secret), aad('anahtar', sid, '$no'), {'t': '', 'y': y, 'ad': ''})).toJson();
+    final ra = await rec(a, 1, false), rb = await rec(b, 2, true);
+    const beklenen = {a: (no: 1, yonetici: false), b: (no: 2, yonetici: true)};
+    expect(await matchKeys({'1': ra, '2': rb}, sid, [a, b, yok]), beklenen);
+    // Firebase ardışık numaraları dizi olarak verir.
+    expect(await matchKeys([null, ra, rb], sid, [a, b, yok]), beklenen);
+    // Başka numaraya taşınmış kayıt kabul edilmez.
+    expect(await matchKeys({'7': ra}, sid, [a]), isEmpty);
+    expect(await matchKeys(null, sid, [a]), isEmpty);
+  });
+
   test('bekleyen değişiklikler görünüme eklenir', () {
     final st = <String, dynamic>{
       'duyurular': [

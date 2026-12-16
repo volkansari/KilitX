@@ -152,7 +152,7 @@ pub fn file_names(teachers: &[String], ext: &str) -> Vec<String> {
         .collect()
 }
 
-fn crc32(data: &[u8]) -> u32 {
+pub(crate) fn crc32(data: &[u8]) -> u32 {
     let mut crc = !0u32;
     for &b in data {
         crc ^= b as u32;

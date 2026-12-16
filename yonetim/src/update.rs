@@ -236,20 +236,30 @@ fn fetch_verified(rel: &GhRelease, files: &ClientFiles, dir: &Path, progress: &d
 /// indirir ve doğrular. İndirilenler saklanır; aynı dosya bir daha indirilmez.
 pub fn download_setup(platform: &str, progress: &dyn Fn(String)) -> Result<PathBuf, String> {
     let files = kilitx_common::release::setup_files(VERSION, platform).ok_or(tr!("Bu işletim sistemi için kurulum yok."))?;
+    download_own(&files, &["KilitX-Setup-", "LabKilit-Setup-"], progress)
+}
+
+/// Mobil web uygulamasının bu panelle aynı sürümünü indirir ve doğrular.
+pub fn download_web(progress: &dyn Fn(String)) -> Result<PathBuf, String> {
+    download_own(&kilitx_common::release::web_files(VERSION), &["KilitXMobil-web-"], progress)
+}
+
+/// Bu panelin sürümünden `files`; adı `prefixes` ile başlayan başka sürümler silinir.
+fn download_own(files: &ClientFiles, prefixes: &[&str], progress: &dyn Fn(String)) -> Result<PathBuf, String> {
     let dir = kilitx_common::util::data_dir().join("kurulum-indirilen");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Başka sürümlerin dosyaları silinir.
     if let Ok(entries) = fs::read_dir(&dir) {
         for e in entries.flatten() {
             let name = e.file_name().to_string_lossy().into_owned();
-            if (name.starts_with("KilitX-Setup-") || name.starts_with("LabKilit-Setup-")) && !name.contains(VERSION) {
+            if prefixes.iter().any(|p| name.starts_with(p)) && !name.contains(VERSION) {
                 let _ = fs::remove_file(e.path());
             }
         }
     }
     progress(tr!("GitHub'da v{surum} aranıyor…", surum = VERSION));
     let rel = fetch_release(&format!("{TAG_API_URL}{VERSION}"))?;
-    fetch_verified(&rel, &files, &dir, progress)
+    fetch_verified(&rel, files, &dir, progress)
 }
 
 /// GitHub'daki son sürümü denetler; bu sürümden yeniyse döndürür.

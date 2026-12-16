@@ -33,7 +33,6 @@ impl SettingsWin {
     /// Geliştirme önizlemesi: "📱 Mobil" sekmesi.
     pub fn preview_cloud(&mut self) {
         self.tab = 5;
-        self.cloud.preview();
     }
 
     pub fn show(&mut self, ctx: &egui::Context, sh: &SharedRef) {

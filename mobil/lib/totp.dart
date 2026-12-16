@@ -66,7 +66,7 @@ bool isValidSecret(String s) {
 
 /// QR koddan okunan anahtar. `okul` / `no` doluysa anahtar mobil buluta bağlıdır
 /// (internetten sınıf kilidi; `yonetici` ise yönetim de).
-/// `vt`: okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan.
+/// `vt`: okulun kendi Firebase veritabanı (sunucu adı); eski QR kodlarda boş.
 typedef KeyLink = ({String name, String secret, String okul, int no, bool yonetici, String vt});
 
 /// Yalnızca Firebase adresleri kabul edilir: sahte bir QR kod telefonu başka bir sunucuya yönlendiremez.
@@ -110,6 +110,26 @@ KeyLink? parseKeyUri(String raw) {
   }
   return null;
 }
+
+/// Okulun bulut ayarları: okul kimliği ve Firebase veritabanı (sunucu adı).
+typedef Baglanti = ({String okul, String vt});
+
+/// Panelin bağlantı QR kodu (bkz. `common/src/totp.rs`: `connection_uri`):
+/// `labkilit://baglanti?o=<okul>&d=<veritabanı>`. Geçersizse null.
+Baglanti? parseBaglantiUri(String raw) {
+  final u = Uri.tryParse(raw.trim());
+  if (u == null || u.scheme != 'labkilit' || u.host != 'baglanti') return null;
+  final Map<String, String> q;
+  try {
+    q = u.queryParameters;
+  } catch (_) {
+    return null;
+  }
+  return gecerliBaglanti(q['o'] ?? '', q['d'] ?? '');
+}
+
+Baglanti? gecerliBaglanti(String okul, String vt) =>
+    _schoolId.hasMatch(okul) && vt.length <= 120 && _dbHost.hasMatch(vt) ? (okul: okul, vt: vt) : null;
 
 /// Anahtarın QR bağlantısı (yönetim panelindeki `key_uri` ile aynı biçim).
 String keyUri(String teacher, String secret, {String okul = '', int no = 0, bool yonetici = false, String vt = ''}) {

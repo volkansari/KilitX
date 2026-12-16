@@ -42,11 +42,14 @@ pub struct BulutConfig {
     pub published: BTreeMap<u64, bool>,
     /// Panelin uyguladığı son işlem kimliği
     pub son: String,
-    /// Okulun kendi Firebase veritabanı (sunucu adı); boşsa varsayılan
+    /// Okulun kendi Firebase veritabanı (sunucu adı). Boşken köprü çalışmaz.
     pub db: String,
     /// İşlem günlüğünün ve telefondan gönderilen dosyaların bulutta saklandığı gün (0: varsayılan)
     pub log_days: i64,
     pub file_days: i64,
+    /// Web uygulamasının yayınlandığı kendi Firebase Hosting sitesi ve yayınlanan sürüm (bkz. `web_yayin`)
+    pub web_site: String,
+    pub web_version: String,
     /// Verisi silinecek yerler (adres ya da okul kimliği değişti, kullanıcı silmek istedi)
     pub to_wipe: Vec<CloudPlace>,
 }
@@ -88,8 +91,18 @@ impl BulutConfig {
         if self.file_days == 0 { *FILE_DAYS.end() } else { self.file_days.clamp(*FILE_DAYS.start(), *FILE_DAYS.end()) }
     }
 
+    /// Öğretmenlere verilecek web uygulaması adresi.
+    pub fn web_address(&self) -> String {
+        if self.web_site.is_empty() { "labkilit.web.app".into() } else { format!("{}.web.app", self.web_site) }
+    }
+
     pub fn place(&self) -> CloudPlace {
         CloudPlace { db: self.db.clone(), sid: self.school_id.clone() }
+    }
+
+    /// Köprü açık ve okulun veritabanı bağlı mı? (1.21'de ortak veritabanını kullanan okulda adres boştur.)
+    pub fn active(&self) -> bool {
+        self.enabled && !self.db.is_empty()
     }
 
     /// Şimdiki yerdeki verinin silinmesini ister (`Publisher` siler; olmazsa yeniden dener).
@@ -105,7 +118,10 @@ impl BulutConfig {
         if host == self.db {
             return;
         }
-        self.wipe_current();
+        // Adresi elle yazılan eski ortak veritabanı aynı yerdir; kullanılmakta olan veri silinmez.
+        if db_root(&host) != db_root(&self.db) {
+            self.wipe_current();
+        }
         self.db = host;
         self.after_move();
     }
@@ -122,7 +138,7 @@ impl BulutConfig {
 
     fn after_move(&mut self) {
         let p = self.place();
-        self.to_wipe.retain(|w| *w != p);
+        self.to_wipe.retain(|w| w.sid != p.sid || db_root(&w.db) != db_root(&p.db));
         if !self.enabled {
             // Yeni yerde henüz kayıt yok; kapalı köprü orada silecek bir şey aramasın.
             self.published.clear();
@@ -131,12 +147,17 @@ impl BulutConfig {
 
     /// QR koduna yazılacak bulut bilgisi.
     pub fn cloud_ref(&self, key_id: u64, admin: bool) -> Option<totp::CloudRef<'_>> {
-        (!self.school_id.is_empty()).then_some(totp::CloudRef { school_id: &self.school_id, key_id, admin, db: &self.db })
+        (!self.school_id.is_empty() && !self.db.is_empty()).then_some(totp::CloudRef { school_id: &self.school_id, key_id, admin, db: &self.db })
     }
 
-    /// Öğrenci bilgisayarına giden bulut bilgisi (köprü kapalıysa yok).
+    /// Telefonlara bulut ayarlarını veren QR bağlantısı (köprü çalışmıyorsa yok).
+    pub fn connection_uri(&self) -> Option<String> {
+        (self.active() && !self.school_id.is_empty()).then(|| totp::connection_uri(&self.school_id, &self.db))
+    }
+
+    /// Öğrenci bilgisayarına giden bulut bilgisi (köprü çalışmıyorsa yok).
     pub fn for_bundle(&self) -> Option<BundleCloud> {
-        (self.enabled && !self.school_id.is_empty()).then(|| BundleCloud {
+        (self.active() && !self.school_id.is_empty()).then(|| BundleCloud {
             sid: self.school_id.clone(),
             kt: self.teacher_key.clone(),
             son: self.son.clone(),
@@ -203,7 +224,7 @@ impl Publisher {
         self.wipe(sh);
         let (cfg, keys, admin_state, panel_id) = {
             let mut s = lock(sh);
-            if !s.data.bulut.enabled {
+            if !s.data.bulut.active() {
                 drop(s);
                 self.disable(sh);
                 return Duration::from_secs(10);
@@ -400,6 +421,7 @@ impl Publisher {
         if published.is_empty() || sid.is_empty() {
             return;
         }
+        // Adres boşsa 1.21 ve öncesinden kalan kayıtlar eski ortak veritabanındadır.
         let db = Rtdb::new(&sid, &host);
         let mut res = Ok(());
         for id in published.keys().chain(self.to_delete.iter()) {
@@ -414,6 +436,9 @@ impl Publisher {
                 // Yeniden açıldığında eski telefonlar eski ortak anahtarla okuyamasın.
                 s.data.bulut.teacher_key.clear();
                 s.data.bulut.admin_key.clear();
+                if host.is_empty() {
+                    s.data.bulut.wipe_current();
+                }
                 s.save();
                 s.push_bundles();
                 self.to_delete.clear();
@@ -520,7 +545,7 @@ fn listen_loop(sh: SharedRef) {
     loop {
         let (enabled, place) = {
             let s = lock(&sh);
-            (s.data.bulut.enabled, s.data.bulut.place())
+            (s.data.bulut.active(), s.data.bulut.place())
         };
         let sid = place.sid.clone();
         if !enabled || sid.is_empty() {
@@ -532,7 +557,7 @@ fn listen_loop(sh: SharedRef) {
         let res = db.stream("olay/islemler", |event, path, data| {
             let still = {
                 let s = lock(&sh);
-                s.data.bulut.enabled && s.data.bulut.place() == place
+                s.data.bulut.active() && s.data.bulut.place() == place
             };
             if still && event != "keep-alive" {
                 apply_event(&mut tree, event, path, data);
@@ -858,16 +883,26 @@ mod tests {
         let mut c = BulutConfig { enabled: true, ..Default::default() };
         c.ensure_ids();
         let first = c.place();
+        // Veritabanı bağlanmadan köprü çalışmaz: bilgisayarlara ve QR kodlara bulut bilgisi gitmez.
+        assert!(!c.active() && c.for_bundle().is_none() && c.cloud_ref(1, false).is_none() && c.connection_uri().is_none());
         c.move_to("okulum.firebaseio.com".into());
+        // 1.21'de ortak veritabanına yazılanlar silinir.
         assert_eq!(c.to_wipe, [first.clone()]);
         assert_eq!(c.for_bundle().unwrap().db, "okulum.firebaseio.com");
         // Geri dönülünce artık kullanılan yer silinmez.
-        c.move_to(String::new());
-        assert_eq!(c.to_wipe, [CloudPlace { db: "okulum.firebaseio.com".into(), sid: first.sid.clone() }]);
+        c.move_to("baska.firebaseio.com".into());
+        c.move_to("okulum.firebaseio.com".into());
+        assert_eq!(c.to_wipe, [first.clone(), CloudPlace { db: "baska.firebaseio.com".into(), sid: first.sid.clone() }]);
         let key = c.teacher_key.clone();
         c.renew_school();
         assert!(c.school_id != first.sid && c.teacher_key != key && c.to_wipe.contains(&first));
         assert_eq!((c.log_days(), c.file_days()), (30, 7));
+        // Eski ortak veritabanının sahibi adresi elle yazarsa aynı yerdeki veriler silinmez.
+        let mut c = BulutConfig { enabled: true, ..Default::default() };
+        c.ensure_ids();
+        c.wipe_current();
+        c.move_to(clean_db_host(LEGACY_DATABASE_URL).unwrap());
+        assert!(c.active() && c.to_wipe.is_empty());
     }
 
     #[test]

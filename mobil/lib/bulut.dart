@@ -11,7 +11,8 @@ import 'bulut_sifre.dart';
 import 'i18n.dart';
 import 'totp.dart';
 
-const databaseUrl = 'https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app';
+/// 1.21 ve öncesi panellerin QR kodlarında veritabanı adresi yoktur; onlar bu ortak veritabanını kullanırdı.
+const eskiVeritabani = 'https://labkilit-bulut-default-rtdb.europe-west1.firebasedatabase.app';
 const onlineSecs = 7 * 60;
 const partSize = 512 * 1024;
 const maxUpload = 25 * 1024 * 1024;
@@ -27,18 +28,19 @@ class BulutHatasi implements Exception {
 class AnahtarGecersiz extends BulutHatasi {
   AnahtarGecersiz()
       : super(tr('Bu anahtar yönetim panelinde silinmiş ya da henüz etkinleşmemiş. Sınıflara erişemez ve komut '
-            'gönderemezsiniz. (Telefondan yeni eklenen anahtarlar yönetim paneli bir kez açılınca etkinleşir.)'));
+            'gönderemezsiniz. (Telefondan yeni eklenen anahtarlar yönetim paneli bir kez açılınca etkinleşir.) '
+            'Okulun bulut veritabanı değiştiyse Ayarlar\'dan paneldeki bağlantı QR kodunu okutun.'));
 }
 
 /// Bir okulun düğümüne REST erişimi (`okullar/{sid}`).
 class Rtdb {
-  /// `vt`: okulun kendi veritabanı (sunucu adı, QR koddaki `d`); boşsa varsayılan.
+  /// `vt`: okulun kendi veritabanı (sunucu adı, QR koddaki `d`); eski QR kodlarda boş.
   Rtdb(this.sid, {this.vt = ''});
   final String sid;
   final String vt;
   final _client = http.Client();
 
-  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('${vt.isEmpty ? databaseUrl : 'https://$vt'}/okullar/$sid/$path.json').replace(queryParameters: q);
+  Uri _uri(String path, [Map<String, String>? q]) => Uri.parse('${vt.isEmpty ? eskiVeritabani : 'https://$vt'}/okullar/$sid/$path.json').replace(queryParameters: q);
 
   Never _fail(http.Response r) {
     String msg = r.body;
@@ -71,6 +73,34 @@ class Rtdb {
     final r = await _run(_client.delete(_uri(path, {'print': 'silent'})));
     if (r.statusCode != 200 && r.statusCode != 204) _fail(r);
   }
+}
+
+/// Anahtarın okuldaki numarası ve yetkisi.
+typedef AnahtarKimligi = ({int no, bool yonetici});
+
+/// Telefondaki anahtarları okulun kayıtlarında (`anahtarlar`) arar: her kayıt yalnızca kendi anahtarıyla açılır.
+/// Bulunanlar gizli anahtarla eşlenmiş olarak döner.
+Future<Map<String, AnahtarKimligi>> findKeys(Baglanti b, Iterable<String> secrets) async =>
+    matchKeys(await Rtdb(b.okul, vt: b.vt).get('anahtarlar'), b.okul, secrets);
+
+Future<Map<String, AnahtarKimligi>> matchKeys(dynamic raw, String sid, Iterable<String> secrets) async {
+  // Firebase ardışık küçük numaraları dizi olarak döndürür.
+  final Map<dynamic, dynamic> records = raw is List ? raw.asMap() : (raw is Map ? raw : const {});
+  final out = <String, AnahtarKimligi>{};
+  for (final secret in secrets) {
+    final own = keyFromSecret(secret);
+    for (final e in records.entries) {
+      final no = int.tryParse('${e.key}');
+      final rec = Kayit.fromJson(e.value);
+      if (no == null || rec == null) continue;
+      try {
+        final j = await rec.open(own, aad('anahtar', sid, '$no')) as Map;
+        out[secret] = (no: no, yonetici: j['y'] == true);
+        break;
+      } catch (_) {}
+    }
+  }
+  return out;
 }
 
 /// Bir öğrenci bilgisayarının son bildirdiği durum.

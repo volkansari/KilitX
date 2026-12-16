@@ -40,6 +40,18 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('ayarlarda bağlantı okutma ve dil', (tester) async {
+    SharedPreferences.setMockInitialValues({'baglanti_okul': 'AbCdEfGhIjKlMnOpQrStUv', 'baglanti_vt': 'okulum.firebaseio.com'});
+    await tester.pumpWidget(const KilitXApp());
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Bağlantı QR kodunu okut'), findsOneWidget);
+    expect(find.textContaining('okulum.firebaseio.com'), findsOneWidget);
+    expect(find.text('Dil'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('hakkında sayfası', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const KilitXApp());

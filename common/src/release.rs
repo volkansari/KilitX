@@ -99,6 +99,11 @@ pub fn setup_files(version: &str, platform: &str) -> Option<ClientFiles> {
     Some(ClientFiles { file, sums: sums.into() })
 }
 
+/// Mobil web uygulamasının yayın paketi (okul kendi sitesinde yayınlar).
+pub fn web_files(version: &str) -> ClientFiles {
+    ClientFiles { file: format!("KilitXMobil-web-{version}.zip"), sums: "WEB-SHA256SUMS.txt".into() }
+}
+
 /// Kurulum paketi penceresindeki uzun platform adı.
 pub fn package_label(platform: &str) -> &'static str {
     match platform {

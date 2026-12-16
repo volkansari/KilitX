@@ -106,7 +106,7 @@ fn u32_at(b: &[u8], i: usize) -> Option<usize> {
 }
 
 /// ZIP girdileri: (ad, açılmış içerik getirici)
-fn zip_entries(b: &[u8]) -> Result<Vec<(String, usize, usize, usize)>, String> {
+pub(crate) fn zip_entries(b: &[u8]) -> Result<Vec<(String, usize, usize, usize)>, String> {
     let bad = || tr!("Dosya bozuk ya da Excel dosyası değil.").to_string();
     // Merkezi dizinin sonu (sondaki açıklama en fazla 64 KB)
     let start = b.len().saturating_sub(22 + 65535);
@@ -129,7 +129,7 @@ fn zip_entries(b: &[u8]) -> Result<Vec<(String, usize, usize, usize)>, String> {
     Ok(out)
 }
 
-fn zip_read(b: &[u8], entry: &(String, usize, usize, usize)) -> Result<Vec<u8>, String> {
+pub(crate) fn zip_read(b: &[u8], entry: &(String, usize, usize, usize)) -> Result<Vec<u8>, String> {
     let bad = || tr!("Excel dosyasındaki {dosya} okunamadı.", dosya = entry.0);
     let (_, method, csize, local) = *entry;
     if b.get(local..local + 4) != Some(&[0x50, 0x4b, 0x03, 0x04]) {
