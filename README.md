@@ -124,7 +124,7 @@ Her sürümde 64 bit Windows için `KilitX-Setup-<sürüm>-x64.exe`, 32 bit Wind
 Bu ayarlar program klasöründeki `kurulum.json` dosyasına yazılır. Bu klasöre yalnızca yönetici yazabildiği için öğrenciler ayarları değiştiremez.
 Kaldırma işlemi güvenlik duvarı kurallarını ve otomatik başlatmayı da temizler.
 
-**Sessiz kurulum** (çok sayıda bilgisayar için, soru sormadan):
+**Sessiz kurulum** (çok sayıda bilgisayar için; yalnızca bilgisayarın hangi kullanıcıyla otomatik açılacağı sorulur, bkz. [Otomatik giriş](#otomatik-giriş-öğrenci-bilgisayarı-şifre-sormadan-açılır)):
 ```bat
 KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=istemci /SUNUCU=192.168.1.10 /GRUP=10-A
 KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=yonetim
@@ -158,8 +158,10 @@ Aynı pencerede sessiz kurulum komutu hazır olarak gösterilir; paket oluşturu
 
 Öğrenci kurulumunda işletim sistemi varsayılan olarak şifre sormadan oturum açacak şekilde ayarlanır; ekranı KilitX korur. KilitX kaldırılınca eski hâline döner.
 
-- **Windows kurulum programı:** "Otomatik giriş" sayfasında bilgisayarın hangi kullanıcıyla açılacağı listeden seçilir ve hesabın şifresi yazılır (PIN değil). Şifre "İleri"ye basınca doğrulanır ve kayıt defterine düz metin yazılmaz, Windows'un korumalı LSA deposunda saklanır. Sessiz kurulum: `/OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...` (kapatmak için `/OTOMATIKGIRIS=0`). Panelden yapılan uzaktan güncellemeler bu ayara dokunmaz. Elle: `kilitx-servis.exe otomatik-giris-kur <kullanıcı>` (şifre `KILITX_OTOMATIK_GIRIS_SIFRE` ortam değişkeninden), `otomatik-giris-kaldir`.
-- **Linux kurulum programı (.run):** LightDM, GDM ve SDDM desteklenir. Hesap kurulumda listeden seçilir; varsayılan, kurulumu `sudo` ile çalıştıran kullanıcıdır. `--otomatik-giris [kullanıcı]`, `--otomatik-giris-yok`, `--otomatik-giris-kaldir`.
+- **Windows kurulum programı:** "Otomatik giriş" sayfasında bilgisayarın hangi kullanıcıyla açılacağı listeden seçilir ve hesabın şifresi yazılır (PIN değil). Şifre "İleri"ye basınca doğrulanır ve kayıt defterine düz metin yazılmaz, Windows'un korumalı LSA deposunda saklanır. Sessiz kurulum: `/OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...` (ayarlamamak için `/OTOMATIKGIRIS=0`). Kullanıcı verilmezse ilk kurulumda ve paketteki `kur.bat` ile hesap ve şifresi bir konsol penceresinde sorulur. Panelden yapılan uzaktan güncellemeler bu ayara dokunmaz. Elle: `kilitx-servis.exe otomatik-giris-kur <kullanıcı>` (şifre `KILITX_OTOMATIK_GIRIS_SIFRE` ortam değişkeninden), `otomatik-giris-kaldir`.
+- **Linux kurulum programı (.run):** LightDM, GDM ve SDDM desteklenir. Hesap kurulumda listeden seçilir. `--sessiz` kurulumda da (paketteki `kur.sh` dahil) konsolda sorulur; kurulumu yapan hesap kendiliğinden seçilmez. Hiç soru sorulmasın istiyorsanız `--otomatik-giris <kullanıcı>` ya da `--otomatik-giris-yok` ekleyin. Kapatmak için `--otomatik-giris-kaldir`.
+
+Soru sorulabilecek bir konsol yoksa (ör. terminalsiz uzaktan dağıtım) kurulum beklemez. Windows'ta otomatik giriş ayarlanmaz. Linux'ta önceki seçim korunur; seçim yoksa ve bilgisayarda tek kullanıcı hesabı varsa o kullanılır, birden çok hesap varsa ayarlanmaz.
 
 Bilgisayar açılınca seçilen hesapta KilitX hemen başlar ve ekranı kilitler. Bunun için panelde "açılışta kilitle" ayarının açık ve bir kilit açma anahtarının tanımlı olması gerekir. Windows'ta başka biri kendi hesabıyla oturum açsa da sonraki açılışta yine seçilen hesap kullanılır. Hesabın şifresi sonradan değişirse kurulumu yeniden çalıştırıp yeni şifreyi yazın.
 

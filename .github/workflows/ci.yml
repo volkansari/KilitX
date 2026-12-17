@@ -187,7 +187,12 @@ jobs:
             /usr/bin/lab-istemci --help > /dev/null
             test "$(cat ~/.config/kilitx/panel.key)" = deneme
             test "$(cat ~/.config/lab-kilit/panel.key)" = deneme
-            sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
+            # Sessiz kurulum, otomatik açılacak hesabı konsolda sorar.
+            useradd -m -s /bin/bash yonetici; useradd -m -s /bin/bash ogrenci
+            mkdir -p /etc/X11; echo /usr/sbin/lightdm > /etc/X11/default-display-manager
+            echo ogrenci | script -qec "sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz" /dev/null
+            grep -qx "autologin-user=ogrenci" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+            rm /etc/X11/default-display-manager
             dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
             /usr/bin/lab-istemci --help | head -1
             # KilitX servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
@@ -254,9 +259,17 @@ jobs:
           sudo sh "$S" --otomatik-giris-kaldir --sessiz
           test ! -f /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
           grep -qx 'autologin-user=eski' /etc/lightdm/lightdm.conf
-          # Kullanıcı verilmezse kurulumu yapan (sudo) hesap kullanılır.
-          sudo sh "$S" --otomatik-giris --sessiz
-          grep -qx "autologin-user=$U" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+          # Kullanıcı verilmezse konsolda sorulur (script: gerçek terminal); kurulumu yapan hesap seçilmez.
+          sudo useradd -m -s /bin/bash ogrenci
+          printf 'yokboyle\nogrenci\n' | script -qec "sudo sh $S --otomatik-giris --sessiz" /dev/null
+          grep -qx "autologin-user=ogrenci" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+          # Konsol yoksa beklemez; önceki seçim korunur.
+          sudo setsid -w sh "$S" --otomatik-giris --sessiz < /dev/null
+          grep -qx "autologin-user=ogrenci" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+          sudo sh "$S" --otomatik-giris-kaldir --sessiz
+          # Önceki seçim yok, birden çok hesap var: tahmin edilmez.
+          if sudo setsid -w sh "$S" --otomatik-giris --sessiz < /dev/null; then exit 1; fi
+          test ! -f /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
           sudo sh "$S" --otomatik-giris-kaldir --sessiz
           # GDM
           echo /usr/sbin/gdm3 | sudo tee /etc/X11/default-display-manager

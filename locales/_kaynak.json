@@ -46,12 +46,17 @@
   },
   "'{kullanici}' hesabı doğrulanamadı (hata {kod})": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:185"
+      "istemci/src/otomatik_giris.rs:210"
+    ]
+  },
+  "'{kullanici}' hesabının şifresi (PIN değil; şifresizse boş bırakın): ": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:318"
     ]
   },
   "'{kullanici}' hesabının şifresi yanlış ya da böyle bir hesap yok": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:184"
+      "istemci/src/otomatik_giris.rs:209"
     ]
   },
   "(0 = yok)": {
@@ -596,6 +601,11 @@
       "yonetim/src/win_settings.rs:146"
     ]
   },
+  "Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:304"
+    ]
+  },
   "Bilgisayar kartlarında ekranlar birkaç saniyede bir yenilenir": {
     "yerler": [
       "yonetim/src/app.rs:400"
@@ -656,6 +666,16 @@
   "Bilgisayarın adı: {ad}": {
     "yerler": [
       "istemci/src/agent.rs:1497"
+    ]
+  },
+  "Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:302"
+    ]
+  },
+  "Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:300"
     ]
   },
   "Bilinmeyen komut: {komut}  (yardim yazın)": {
@@ -890,6 +910,11 @@
   "Buluttaki veriler birkaç saniye içinde silinecek.": {
     "yerler": [
       "yonetim/src/win_bulut.rs:340"
+    ]
+  },
+  "Böyle bir hesap yok. Listeden bir numara ya da hesap adı yazın.": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:315"
     ]
   },
   "Büyük dosya: {dosyalar}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.": {
@@ -1444,7 +1469,7 @@
   },
   "Gelen bağlantılar için güvenlik duvarında TCP {dosya_port}, {port} ve UDP {kesif_port} portlarına izin verilmelidir.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:342"
+      "yonetim/src/win_setup.rs:347"
     ]
   },
   "Geçerli bir Drive klasör bağlantısı girin.": {
@@ -1637,7 +1662,7 @@
   },
   "Grup: {grup}": {
     "yerler": [
-      "yonetim/src/win_setup.rs:434",
+      "yonetim/src/win_setup.rs:439",
       "istemci/src/agent.rs:857"
     ]
   },
@@ -1760,7 +1785,7 @@
   },
   "Güvenlik duvarı kurallarını ekle": {
     "yerler": [
-      "yonetim/src/win_setup.rs:349"
+      "yonetim/src/win_setup.rs:354"
     ]
   },
   "Güvenlik kuralları panoya kopyalandı.": {
@@ -1898,12 +1923,12 @@
   },
   "Her öğrenci bilgisayarında kur.bat dosyasına sağ tıklayıp \"Yönetici olarak çalıştır\" seçin.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:437"
+      "yonetim/src/win_setup.rs:442"
     ]
   },
   "Her öğrenci bilgisayarında: sudo sh kur.sh": {
     "yerler": [
-      "yonetim/src/win_setup.rs:440"
+      "yonetim/src/win_setup.rs:445"
     ]
   },
   "Her öğretmenin QR kodu, altında adı yazan ayrı bir resim; dosya adı öğretmenin adı": {
@@ -1965,12 +1990,12 @@
   },
   "Kaldırmak için kaldir.bat dosyasını aynı şekilde çalıştırın.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:438"
+      "yonetim/src/win_setup.rs:443"
     ]
   },
   "Kaldırmak için: sudo sh kaldir.sh": {
     "yerler": [
-      "yonetim/src/win_setup.rs:441"
+      "yonetim/src/win_setup.rs:446"
     ]
   },
   "Kaldırılamadı: beklenmeyen servis yanıtı": {
@@ -2175,6 +2200,11 @@
       "istemci/src/lesson_timer.rs:41"
     ]
   },
+  "KilitX - Otomatik giriş": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:301"
+    ]
+  },
   "KilitX - Süre Sayacı": {
     "yerler": [
       "istemci/src/geri_sayim.rs:244"
@@ -2187,7 +2217,7 @@
   },
   "KilitX - Öğrenci bilgisayarı kurulum paketi": {
     "yerler": [
-      "yonetim/src/win_setup.rs:429"
+      "yonetim/src/win_setup.rs:434"
     ]
   },
   "KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.": {
@@ -2222,7 +2252,7 @@
   },
   "KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:43"
+      "istemci/src/otomatik_giris.rs:68"
     ]
   },
   "KilitX servisi kurulamadı: {hata}": {
@@ -2376,7 +2406,7 @@
   },
   "Komut panoya kopyalandı.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:334"
+      "yonetim/src/win_setup.rs:339"
     ]
   },
   "Komut {n} bilgisayarda çalıştırıldı.": {
@@ -2422,7 +2452,7 @@
   },
   "Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:19"
+      "istemci/src/otomatik_giris.rs:20"
     ]
   },
   "Kurulu sürüm: v{surum}": {
@@ -2503,7 +2533,7 @@
   },
   "LSA açılamadı: hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:136"
+      "istemci/src/otomatik_giris.rs:161"
     ]
   },
   "Laboratuvar anahtarı": {
@@ -2533,12 +2563,13 @@
   },
   "Linux'ta elle ekleyin: sudo ufw allow {dosya_port}/tcp; sudo ufw allow {port}/tcp; sudo ufw allow {kesif_port}/udp": {
     "yerler": [
-      "yonetim/src/win_setup.rs:474"
+      "yonetim/src/win_setup.rs:479"
     ]
   },
   "Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:35"
+      "istemci/src/otomatik_giris.rs:36",
+      "istemci/src/otomatik_giris.rs:48"
     ]
   },
   "Linux'ta servis paketle gelir: systemctl enable --now kilitx-servis": {
@@ -2553,7 +2584,7 @@
   },
   "Linux'ta: sudo sh KilitX-Setup-*.run --otomatik-giris-kaldir": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:50"
+      "istemci/src/otomatik_giris.rs:75"
     ]
   },
   "Listeden bir disk seçin.": {
@@ -2838,7 +2869,13 @@
   },
   "Otomatik giriş ayarlanamadı: {hata}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:28"
+      "istemci/src/otomatik_giris.rs:29",
+      "istemci/src/otomatik_giris.rs:323"
+    ]
+  },
+  "Otomatik giriş ayarlanmasın": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:308"
     ]
   },
   "Otomatik giriş açıldı.": {
@@ -2848,17 +2885,17 @@
   },
   "Otomatik giriş açıldı: Windows '{kullanici}' hesabıyla şifre sormadan açılır.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:26"
+      "istemci/src/otomatik_giris.rs:27"
     ]
   },
   "Otomatik giriş kapatılamadı: {hata}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:45"
+      "istemci/src/otomatik_giris.rs:70"
     ]
   },
   "Otomatik giriş kapatıldı.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:42"
+      "istemci/src/otomatik_giris.rs:67"
     ]
   },
   "Otomatik giriş kapatıldı; panel açılırken şifre sorulur.": {
@@ -3033,7 +3070,7 @@
   "PowerShell çalıştırılamadı: {hata}": {
     "yerler": [
       "yonetim/src/update.rs:357",
-      "yonetim/src/win_setup.rs:470"
+      "yonetim/src/win_setup.rs:475"
     ]
   },
   "Program / Web Sayfası Aç": {
@@ -3234,6 +3271,11 @@
       "yonetim/src/widgets.rs:117"
     ]
   },
+  "Seçiminiz (numara ya da hesap adı): ": {
+    "yerler": [
+      "istemci/src/otomatik_giris.rs:310"
+    ]
+  },
   "Seçtiğiniz klasöre, seçilen işletim sistemine uygun istemci kurulumu, ayar dosyası ve kurulum betiği içeren bir paket oluşturur. Paketi USB belleğe kopyalayıp her öğrenci bilgisayarında çalıştırın (Windows: kur.bat, yönetici olarak; Linux: sudo sh kur.sh).": {
     "yerler": [
       "yonetim/src/win_setup.rs:102"
@@ -3327,7 +3369,7 @@
   },
   "Sunucu: {sunucu}": {
     "yerler": [
-      "yonetim/src/win_setup.rs:433"
+      "yonetim/src/win_setup.rs:438"
     ]
   },
   "Sunucudan ve öğrenci bilgisayarlarından kaldırır (Drive'da zaten yok)": {
@@ -3823,7 +3865,7 @@
   },
   "Windows'ta yönetici onayı (UAC) penceresi açılır. KilitX-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:356"
+      "yonetim/src/win_setup.rs:361"
     ]
   },
   "X11 ekranı bulunamadı.": {
@@ -3958,7 +4000,7 @@
   },
   "Yönetici onayı istendi; onaylandıysa kurallar eklendi.": {
     "yerler": [
-      "yonetim/src/win_setup.rs:351"
+      "yonetim/src/win_setup.rs:356"
     ]
   },
   "Yönetici şifresi": {
@@ -4140,7 +4182,7 @@
   },
   "ağda otomatik bulunur": {
     "yerler": [
-      "yonetim/src/win_setup.rs:427"
+      "yonetim/src/win_setup.rs:432"
     ]
   },
   "bildirim eklendi: {baslik}": {
@@ -4274,7 +4316,7 @@
   },
   "geçerli bir kullanıcı hesabı verilmedi": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:192"
+      "istemci/src/otomatik_giris.rs:217"
     ]
   },
   "geçersiz anahtar listesi: {hata}": {
@@ -4336,8 +4378,8 @@
   },
   "kayıt defteri yazılamadı ({anahtar}): hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:101",
-      "istemci/src/otomatik_giris.rs:108"
+      "istemci/src/otomatik_giris.rs:126",
+      "istemci/src/otomatik_giris.rs:133"
     ]
   },
   "kendi anahtarını silemez": {
@@ -4377,7 +4419,7 @@
   },
   "kurulum dosyasının adı okunamadı": {
     "yerler": [
-      "yonetim/src/win_setup.rs:409"
+      "yonetim/src/win_setup.rs:414"
     ]
   },
   "lab-istemci programını seçin": {
@@ -5414,7 +5456,7 @@
   },
   "İşletim sistemi: {os}": {
     "yerler": [
-      "yonetim/src/win_setup.rs:431"
+      "yonetim/src/win_setup.rs:436"
     ]
   },
   "Şifre": {
@@ -5507,7 +5549,7 @@
   },
   "şifre saklanamadı: hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:156"
+      "istemci/src/otomatik_giris.rs:181"
     ]
   },
   "… ve {n} dosya daha": {
@@ -6135,7 +6177,7 @@
     "yerler": [
       "yonetim/src/win_keys.rs:602",
       "yonetim/src/win_metin.rs:25",
-      "yonetim/src/win_setup.rs:332"
+      "yonetim/src/win_setup.rs:337"
     ]
   },
   "📋 Mevcut Bildirimler": {
@@ -6633,7 +6675,7 @@
   },
   "🛡 Bu bilgisayar (yönetim)": {
     "yerler": [
-      "yonetim/src/win_setup.rs:341"
+      "yonetim/src/win_setup.rs:346"
     ]
   },
   "🛡 Yönetici": {

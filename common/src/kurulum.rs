@@ -265,7 +265,8 @@ fn sh_value(s: &str) -> String {
 
 /// Windows: paketteki `KilitX-Setup-….exe` ile öğrenci kurulumu (yönetici onayı istenir).
 pub fn windows_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: &str) -> String {
-    let mut args = String::from("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS=istemci");
+    // OTOMATIKGIRIS=1: bilgisayarın hangi kullanıcıyla açılacağı kurulumun sonunda konsolda sorulur.
+    let mut args = String::from("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS=istemci /OTOMATIKGIRIS=1");
     let server = bat_value(&k.server);
     if !server.is_empty() {
         args.push_str(&format!(" /SUNUCU={server}"));
@@ -363,6 +364,7 @@ mod tests {
         let w = windows_setup_install_script("KilitX-Setup-1.10.0-x64.exe", &k, "anahtarlar.lkp");
         assert!(w.contains("\"%~dp0KilitX-Setup-1.10.0-x64.exe\" /VERYSILENT"));
         assert!(w.contains("/SUNUCU=192.168.7.252"));
+        assert!(w.contains("/OTOMATIKGIRIS=1"));
         // Tırnak ve & toplu iş dosyasını bozmasın diye atılır.
         assert!(w.contains("/GRUP=\"Bilişim 1  2\""));
         assert!(w.contains("/ANAHTARLAR=\"%~dp0anahtarlar.lkp\""));

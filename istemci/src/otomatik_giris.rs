@@ -2,6 +2,7 @@
 //! (ekranı KilitX korur). Kurulum programı yönetici yetkisiyle çağırır:
 //!
 //!   kilitx-servis.exe otomatik-giris-kur <kullanıcı>   şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
+//!   kilitx-servis.exe otomatik-giris-sor               hesabı ve şifreyi konsolda sorar (sessiz kurulum)
 //!   kilitx-servis.exe otomatik-giris-kaldir
 //!
 //! Şifre, kayıt defterine düz metin yazılmaz; Windows'un LSA gizli deposunda ("DefaultPassword")
@@ -33,6 +34,30 @@ pub fn install(args: &[String]) {
     {
         let _ = (user, password);
         println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris"));
+    }
+}
+
+/// Sessiz kurulumda hesap verilmediyse kurulum çağırır: hesap listesi bir konsol penceresinde gösterilir,
+/// seçilen hesabın şifresi sorulur. Hesap seçilmezse çıkış kodu 1.
+pub fn ask() {
+    #[cfg(windows)]
+    if !win::ask() {
+        std::process::exit(1);
+    }
+    #[cfg(not(windows))]
+    println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris"));
+}
+
+/// Konsolda yazılan yanıt: listedeki numara ya da hesap adı (`ALAN\hesap` da olur). Geçersizse `None`.
+#[cfg(any(windows, test))]
+fn pick(answer: &str, users: &[String]) -> Option<String> {
+    let a = answer.trim();
+    if let Some(u) = users.iter().find(|u| u.eq_ignore_ascii_case(a)) {
+        return Some(u.clone());
+    }
+    match a.parse::<usize>() {
+        Ok(n) => users.get(n.checked_sub(1)?).cloned(),
+        Err(_) => (!a.is_empty()).then(|| a.to_string()),
     }
 }
 
@@ -208,6 +233,98 @@ mod win {
         Ok(())
     }
 
+    /// Bu bilgisayardaki etkin yerel hesaplar.
+    fn accounts() -> Vec<String> {
+        use windows_sys::Win32::NetworkManagement::NetManagement::{
+            NetApiBufferFree, NetUserEnum, FILTER_NORMAL_ACCOUNT, MAX_PREFERRED_LENGTH, UF_ACCOUNTDISABLE, USER_INFO_1,
+        };
+        let mut out = Vec::new();
+        unsafe {
+            let mut buf: *mut u8 = null_mut();
+            let (mut read, mut total) = (0u32, 0u32);
+            let r = NetUserEnum(null(), 1, FILTER_NORMAL_ACCOUNT, &mut buf, MAX_PREFERRED_LENGTH, &mut read, &mut total, null_mut());
+            if r == 0 && !buf.is_null() {
+                for u in std::slice::from_raw_parts(buf.cast::<USER_INFO_1>(), read as usize) {
+                    if u.usri1_flags & UF_ACCOUNTDISABLE == 0 {
+                        let len = (0..).take_while(|&i| *u.usri1_name.add(i) != 0).count();
+                        out.push(String::from_utf16_lossy(std::slice::from_raw_parts(u.usri1_name, len)));
+                    }
+                }
+            }
+            if !buf.is_null() {
+                NetApiBufferFree(buf.cast());
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// Konsoldan bir satır okur; konsol kapandıysa `None`.
+    fn line(prompt: &str) -> Option<String> {
+        use std::io::Write;
+        print!("{prompt}");
+        let _ = std::io::stdout().flush();
+        let mut s = String::new();
+        match std::io::stdin().read_line(&mut s) {
+            Ok(n) if n > 0 => Some(s.trim_end_matches(['\r', '\n']).to_string()),
+            _ => None,
+        }
+    }
+
+    /// Yazılanı ekranda göstermeden okur.
+    fn password(prompt: &str) -> Option<String> {
+        use windows_sys::Win32::System::Console::{GetConsoleMode, GetStdHandle, SetConsoleMode, ENABLE_ECHO_INPUT, STD_INPUT_HANDLE};
+        unsafe {
+            let h = GetStdHandle(STD_INPUT_HANDLE);
+            let mut mode = 0u32;
+            let hidden = GetConsoleMode(h, &mut mode) != 0 && SetConsoleMode(h, mode & !ENABLE_ECHO_INPUT) != 0;
+            let s = line(prompt);
+            if hidden {
+                SetConsoleMode(h, mode);
+                println!();
+            }
+            s
+        }
+    }
+
+    pub fn ask() -> bool {
+        use kilitx_common::tr;
+        use windows_sys::Win32::System::Console::{AllocConsole, SetConsoleTitleW};
+        use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
+        // Oturum 0 (uzaktan dağıtım, SYSTEM): pencereyi kimse göremez, kurulum beklemede kalırdı.
+        let mut session = 0u32;
+        if unsafe { ProcessIdToSessionId(std::process::id(), &mut session) } == 0 || session == 0 {
+            return false;
+        }
+        unsafe {
+            AllocConsole();
+            SetConsoleTitleW(w(tr!("KilitX - Otomatik giriş")).as_ptr());
+        }
+        let users = accounts();
+        println!("{}\n", tr!("Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?"));
+        for (i, u) in users.iter().enumerate() {
+            println!("  {}) {u}", i + 1);
+        }
+        println!("  -) {}\n", tr!("Otomatik giriş ayarlanmasın"));
+        loop {
+            let Some(answer) = line(tr!("Seçiminiz (numara ya da hesap adı): ")) else { return false };
+            if answer.trim() == "-" {
+                return false;
+            }
+            let Some(user) = super::pick(&answer, &users) else {
+                println!("{}", tr!("Böyle bir hesap yok. Listeden bir numara ya da hesap adı yazın."));
+                continue;
+            };
+            let Some(pw) = password(&tr!("'{kullanici}' hesabının şifresi (PIN değil; şifresizse boş bırakın): ", kullanici = user)) else {
+                return false;
+            };
+            match enable(&user, &pw) {
+                Ok(()) => return true,
+                Err(e) => println!("{}\n", tr!("Otomatik giriş ayarlanamadı: {hata}", hata = e)),
+            }
+        }
+    }
+
     pub fn keep() {
         let Some(mark) = get_sz(MARK_KEY, MARK_VALUE) else { return };
         // Otomatik giriş sonradan kapatıldıysa (yönetici ya da Windows) karışılmaz.
@@ -238,7 +355,18 @@ mod win {
 
 #[cfg(test)]
 mod tests {
-    use super::split_user;
+    use super::{pick, split_user};
+
+    #[test]
+    fn picks_account() {
+        let users = ["Müdür".to_string(), "ogrenci".to_string()];
+        assert_eq!(pick(" 2 ", &users).as_deref(), Some("ogrenci"));
+        assert_eq!(pick("OGRENCI", &users).as_deref(), Some("ogrenci"));
+        assert_eq!(pick(r"OKUL\ali", &users).as_deref(), Some(r"OKUL\ali"));
+        for bad in ["0", "3", "", "  "] {
+            assert_eq!(pick(bad, &users), None);
+        }
+    }
 
     #[test]
     fn splits_domain() {

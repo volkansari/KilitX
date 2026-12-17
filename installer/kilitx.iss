@@ -16,6 +16,8 @@
 ; Otomatik giriş (öğrenci bilgisayarı Windows şifresi sormadan açılır; ilk kurulumda varsayılan açık):
 ;   /OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...   ayarla
 ;   /OTOMATIKGIRIS=0                                                         dokunma
+;   /OTOMATIKGIRISKULLANICI verilmezse hesap ve şifre bir konsol penceresinde sorulur (ekransız uzak
+;   dağıtımda sorulamaz: otomatik giriş ayarlanmaz).
 ; Sessiz güncellemelerde (önceki kurulum varsa) parametre verilmezse ayar değişmez.
 ;
 ; Anahtarlar (panelin Kurulum penceresinin oluşturduğu paketteki dosya; ağ yokken de açılabilsin):
@@ -440,6 +442,13 @@ var
   User: String;
   Code: Integer;
 begin
+  { Sessiz kurulumda hesap verilmediyse kurulumu yapan hesap varsayılmaz: konsolda sorulur. }
+  if WizardSilent and (ExpandConstant('{param:OTOMATIKGIRISKULLANICI|}') = '') then
+  begin
+    if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), 'otomatik-giris-sor', '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) or (Code <> 0) then
+      Log(Format('Otomatik giriş hesabı seçilmedi (çıkış kodu %d).', [Code]));
+    exit;
+  end;
   User := Trim(AutoLoginUser.Text);
   if (User = '') or (CompareText(User, 'SYSTEM') = 0) then
   begin

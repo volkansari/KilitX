@@ -78,6 +78,7 @@ fn main() {
         Some("anahtar-yukle") => servis::import_package(&args[1..]),
         Some("panel-sifirla") => servis::reset_panel(),
         Some("otomatik-giris-kur") => otomatik_giris::install(&args[1..]),
+        Some("otomatik-giris-sor") => otomatik_giris::ask(),
         Some("otomatik-giris-kaldir") => otomatik_giris::uninstall(),
         Some("-h") | Some("--help") | Some("yardim") => println!("{}", kilitx_common::i18n::t(HELP)),
         _ => {

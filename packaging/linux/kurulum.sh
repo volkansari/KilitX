@@ -15,15 +15,16 @@
 #   --tam              ikisini birden kurar
 #   --sunucu <adres>   öğrenci bilgisayarı için yönetim bilgisayarının adresi (boş: ağda otomatik bul)
 #   --grup <ad>        öğrenci bilgisayarının sınıfı / grubu
-#   --sessiz           soru sormaz
+#   --sessiz           soru sormaz; yalnızca bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur.
+#                      Onu da sormasın diye --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.
 #   --cikar <klasör>   yalnızca .deb paketlerini klasöre çıkarır
 #   --kaldir           KilitX'i kaldırır
 #   --x11              giriş ekranını ve masaüstünü X11'e geçirir (tek başına da kullanılabilir)
 #   --x11-yok          öğrenci kurulumunda X11 önerisini sorma
 #   --wayland          --x11 ile yapılan değişikliği geri alır
 #   --otomatik-giris [kullanıcı]
-#                      bilgisayar şifre sormadan bu hesapla açılsın (öğrenci kurulumunda varsayılan;
-#                      kullanıcı verilmezse kurulumu yapan hesap). Tek başına da kullanılabilir.
+#                      bilgisayar şifre sormadan bu hesapla açılsın (kullanıcı verilmezse konsolda
+#                      sorulur). Tek başına da kullanılabilir.
 #   --otomatik-giris-yok    öğrenci kurulumunda otomatik giriş ayarlama
 #   --otomatik-giris-kaldir otomatik girişi kapatır (giriş ekranı yeniden şifre sorar)
 #   --anahtarlar <dosya>    panelin Kurulum penceresinin oluşturduğu anahtarlar.lkp (panel anahtarı
@@ -48,6 +49,7 @@ EXTRACT=""
 X11=""   # "" = sor, evet, hayir, geri
 AUTOLOGIN=""        # "" = varsayılan (açık; etkileşimli kurulumda hesap sorulur), evet, hayir, kaldir
 AUTOLOGIN_USER=""
+AUTOLOGIN_NONE=0    # 1: "otomatik giriş olmasın" seçildi
 KEYS=""             # --anahtarlar dosyası
 
 say() { printf '%s\n' "$*"; }
@@ -473,6 +475,25 @@ login_users() {
     END { if (first != "" && !seen) print first "\t" first }'
 }
 
+# KilitX'in daha önce otomatik girişe ayarladığı hesap (yoksa boş).
+configured_login_user() {
+  for f in "$AUTOLOGIN_LIGHTDM" "$AUTOLOGIN_SDDM" /etc/gdm3/daemon.conf /etc/gdm3/custom.conf /etc/gdm/custom.conf; do
+    [ -f "$f" ] || continue
+    case "$f" in
+      "$AUTOLOGIN_LIGHTDM") u=$(sed -n 's/^autologin-user=//p' "$f") ;;
+      "$AUTOLOGIN_SDDM") u=$(sed -n 's/^User=//p' "$f") ;;
+      *) u=$(sed -n "/^${AUTOLOGIN_MARK}\$/,+2s/^AutomaticLogin=//p" "$f") ;;
+    esac
+    if [ -n "$u" ]; then printf '%s' "$u"; return 0; fi
+  done
+  return 0
+}
+
+# Soru sorulabilecek bir konsol var mı? (uzaktan, terminalsiz dağıtımda yoktur)
+has_console() {
+  ( : < /dev/tty ) 2>/dev/null
+}
+
 # Otomatik açılacak hesabı listeden seçtirir; sonucu AUTOLOGIN_USER'a yazar (boş: otomatik giriş yok).
 choose_login_user() {
   list=$(login_users "$AUTOLOGIN_USER")
@@ -491,24 +512,50 @@ EOF
     say "Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?"
     printf '%s\n' "$list" | awk -F'\t' 'NF { printf "  %d) %s (%s)\n", NR, $1, $2 }'
     say "  -) Otomatik giriş olmasın"
-    printf 'Seçiminiz (numara ya da hesap adı) [%s]: ' "${AUTOLOGIN_USER:--}"
-    read -r ans || ans=""
-    case "$ans" in
-      "") ;;
-      *[!0-9]*) AUTOLOGIN_USER="$ans" ;;
-      *) AUTOLOGIN_USER=$(printf '%s\n' "$list" | awk -F'\t' -v n="$ans" 'NR == n { print $1 }') ;;
-    esac
+    while :; do
+      printf 'Seçiminiz (numara ya da hesap adı)%s: ' "${AUTOLOGIN_USER:+ [$AUTOLOGIN_USER]}"
+      read -r ans || break
+      case "$ans" in
+        "") pick="$AUTOLOGIN_USER" ;;
+        *[!0-9]*) pick="$ans" ;;
+        *) pick=$(printf '%s\n' "$list" | awk -F'\t' -v n="$ans" 'NR == n { print $1 }') ;;
+      esac
+      if [ "$pick" = "-" ] || { [ -n "$pick" ] && [ "$pick" != "root" ] && id "$pick" >/dev/null 2>&1; }; then
+        AUTOLOGIN_USER="$pick"
+        break
+      fi
+      say "Böyle bir hesap yok. Listeden bir numara ya da hesap adı yazın."
+    done
   fi
-  [ "$AUTOLOGIN_USER" = "-" ] && AUTOLOGIN_USER=""
+  if [ "$AUTOLOGIN_USER" = "-" ]; then AUTOLOGIN_USER=""; AUTOLOGIN_NONE=1; fi
   return 0
 }
 
-# Öğrenci kurulumunda otomatik giriş (varsayılan: açık, kurulumu yapan hesapla).
+# Otomatik açılacak hesabı belirler. Sessiz kurulumda da konsolda sorulur: kurulumu yapan hesap (çoğunlukla
+# yönetici) öğrencinin kullanacağı hesap olmayabilir.
+pick_login_user() {
+  if [ "$AUTOLOGIN" = "hayir" ] || [ -n "$AUTOLOGIN_USER" ]; then return 0; fi
+  AUTOLOGIN_USER=$(configured_login_user)
+  if [ "$SILENT" -eq 0 ]; then
+    [ -n "$AUTOLOGIN_USER" ] || AUTOLOGIN_USER=$(detect_login_user)
+    choose_login_user
+  elif has_console; then
+    choose_login_user < /dev/tty > /dev/tty
+  elif [ -z "$AUTOLOGIN_USER" ]; then
+    # Soracak konsol yok: tek hesap varsa odur, birden çoksa tahmin edilmez.
+    list=$(login_users "")
+    [ "$(printf '%s\n' "$list" | grep -c .)" -ne 1 ] || AUTOLOGIN_USER=$(printf '%s\n' "$list" | cut -f1)
+  fi
+  return 0
+}
+
+# Seçilen hesapla otomatik girişi ayarlar.
 autologin_wizard() {
   [ "$AUTOLOGIN" = "hayir" ] && return 0
-  [ -n "$AUTOLOGIN_USER" ] || AUTOLOGIN_USER=$(detect_login_user)
-  if [ "$SILENT" -eq 0 ] && [ "$AUTOLOGIN" != "evet" ]; then
-    choose_login_user
+  if [ "$AUTOLOGIN_NONE" -eq 1 ]; then
+    autologin_off
+    say "Otomatik giriş kapalı: bilgisayar açılınca giriş ekranı şifre sorar."
+    return 0
   fi
   if [ -z "$AUTOLOGIN_USER" ]; then
     say "Otomatik giriş ayarlanmadı (hesap seçilmedi). Ayarlamak için: sudo sh $(basename "$0") --otomatik-giris <kullanıcı>"
@@ -546,9 +593,9 @@ if [ -n "$KEYS" ] && [ ! -f "$KEYS" ]; then die "Anahtar dosyası bulunamadı: $
 # Yalnızca otomatik giriş ayarı istendiyse paket kurmadan çık.
 if [ "$AUTOLOGIN" = "kaldir" ]; then autologin_off; say "Otomatik giriş kapatıldı; giriş ekranı yeniden şifre sorar."; exit 0; fi
 if [ -z "$ROLE" ] && [ "$AUTOLOGIN" = "evet" ]; then
-  [ -n "$AUTOLOGIN_USER" ] || AUTOLOGIN_USER=$(detect_login_user)
-  [ -n "$AUTOLOGIN_USER" ] || die "Hesap belirlenemedi: --otomatik-giris <kullanıcı>"
-  autologin_on "$AUTOLOGIN_USER"; exit 0
+  pick_login_user
+  [ -n "$AUTOLOGIN_USER" ] || [ "$AUTOLOGIN_NONE" -eq 1 ] || die "Hesap belirlenemedi: --otomatik-giris <kullanıcı>"
+  autologin_wizard; exit 0
 fi
 
 # Yalnızca X11 / Wayland ayarı istendiyse paket kurmadan çık.
@@ -575,6 +622,8 @@ fi
 if [ "$ROLE" != "ogretmen" ] && [ "$SILENT" -eq 0 ]; then
   ask_client_settings
 fi
+# Sorular kurulumdan önce biter; gerisi beklemeden sürer.
+if [ "$ROLE" != "ogretmen" ]; then pick_login_user; fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT

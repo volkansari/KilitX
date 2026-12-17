@@ -296,6 +296,11 @@ impl SetupWin {
                  Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve \
                  kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):"
             ));
+            ui.weak(if self.platform.starts_with("windows") {
+                tr!("Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin.")
+            } else {
+                tr!("Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.")
+            });
             let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
                 .unwrap_or_else(|| "KilitX-Setup.exe".into());

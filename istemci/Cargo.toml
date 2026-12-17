@@ -30,6 +30,9 @@ windows-sys = { version = "0.59", features = [
     # Otomatik giriş: Winlogon kayıt değerleri ve LSA gizli deposundaki şifre
     "Win32_System_Registry",
     "Win32_Security_Authentication_Identity",
+    # Sessiz kurulumda otomatik giriş hesabının konsolda sorulması ve yerel hesap listesi
+    "Win32_System_Console",
+    "Win32_NetworkManagement_NetManagement",
     # Servis klasörünün sahibi (eski adlı klasörü taşırken)
     "Win32_Security_Authorization",
     # Bildirim alanı (sağ alt) simgesi
