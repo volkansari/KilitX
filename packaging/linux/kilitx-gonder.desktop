@@ -2,7 +2,7 @@
 Type=Application
 Name=KilitX
 Comment=Bilgisayarı kilitle, öğretmenin gönderdiği dosyaları aç
-Exec=/usr/bin/lab-istemci pencere
+Exec=/usr/bin/kilitx-istemci pencere
 Icon=kilitx
 Terminal=false
 Categories=Education;
@@ -12,9 +12,9 @@ Actions=Kilitle;Dosyalar;
 [Desktop Action Kilitle]
 Name=Kilitle
 Name[en]=Lock
-Exec=/usr/bin/lab-istemci kilitle
+Exec=/usr/bin/kilitx-istemci kilitle
 
 [Desktop Action Dosyalar]
 Name=Dosyalar
 Name[en]=Files
-Exec=/usr/bin/lab-istemci dosyalar
+Exec=/usr/bin/kilitx-istemci dosyalar

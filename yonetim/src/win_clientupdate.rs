@@ -94,13 +94,14 @@ impl ClientUpdateWin {
     }
 
     /// Dosyaları hazırlar, sonra seçilen bilgisayarlara güncelleme komutunu gönderir.
-    fn start(&self, ctx: &egui::Context, sh: &SharedRef, targets: Vec<(String, String)>) {
+    /// `targets`: (kimlik, (platform, şimdiki sürüm))
+    fn start(&self, ctx: &egui::Context, sh: &SharedRef, targets: Vec<(String, (String, String))>) {
         let prep = self.prep.clone();
         let ctx = ctx.clone();
         let sh = sh.clone();
         Self::set(&prep, Prep::Running(tr!("Hazırlanıyor…").into()));
         std::thread::spawn(move || {
-            let platforms: Vec<String> = targets.iter().map(|(_, p)| p.clone()).collect();
+            let platforms: Vec<(String, String)> = targets.iter().map(|(_, p)| p.clone()).collect();
             let progress = |m: String| {
                 Self::set(&prep, Prep::Running(m));
                 ctx.request_repaint();
@@ -195,10 +196,10 @@ impl ClientUpdateWin {
                 });
             });
             ui.separator();
-            let targets: Vec<(String, String)> = rows
+            let targets: Vec<(String, (String, String))> = rows
                 .iter()
                 .filter(|r| self.selected.contains(&r.id) && r.blocker().is_none())
-                .map(|r| (r.id.clone(), r.platform.clone()))
+                .map(|r| (r.id.clone(), (r.platform.clone(), r.version.clone())))
                 .collect();
             match &prep {
                 Prep::Running(m) => {

@@ -166,7 +166,7 @@ impl Agent {
 }
 
 fn spawn_process(open: &Acilis) -> std::io::Result<(Child, ChildStdin, ChildStdout)> {
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
     let mut child = Command::new(exe).arg("oynatici").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();

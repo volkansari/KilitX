@@ -14,6 +14,17 @@ if [ "$1" = "configure" ]; then
     fi
     rm -f /etc/xdg/autostart/lab-kilit.desktop /etc/systemd/system/lab-kilit-servis.service \
         /etc/systemd/system/multi-user.target.wants/lab-kilit-servis.service
+    # Programın adı 1.25'te lab-istemci -> kilitx-istemci oldu. Yükseltilen bilgisayarda eski yol yeni programa
+    # bağlantı olarak kalır: çalışan eski istemci güncellemeden sonra kendini o yoldan yeniden başlatır, kullanıcıların
+    # kendi otomatik başlatma kayıtları da onu gösteriyor olabilir.
+    if [ "$DPKG_MAINTSCRIPT_PACKAGE" = "lab-istemci" ] || [ -e /usr/bin/lab-istemci ] \
+        || dpkg-query -W -f='${Status}' lab-istemci 2>/dev/null | grep -q config-files; then
+        ln -sf kilitx-istemci /usr/bin/lab-istemci
+    fi
+    # 1.24 ve öncesinin paketinden kalan kayıt sonradan temizlenirse (purge) betiği yeni paketin anahtarlarını silerdi.
+    if [ "$DPKG_MAINTSCRIPT_PACKAGE" = "kilitx-istemci" ]; then
+        rm -f /var/lib/dpkg/info/lab-istemci.postrm
+    fi
 fi
 if [ "$1" = "configure" ] && command -v systemctl >/dev/null 2>&1; then
     systemctl enable kilitx-servis.service >/dev/null 2>&1 || true

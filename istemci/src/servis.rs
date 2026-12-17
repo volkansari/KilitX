@@ -411,12 +411,12 @@ fn check_panel(pinned: Option<&[u8]>, service_eph: &[u8], sealed: &SealedKeys) -
     }
 }
 
-/// `lab-istemci anahtar-yukle <dosya>`: kurulum paketindeki `anahtarlar.lkp` dosyasını (yönetici
+/// `kilitx-istemci anahtar-yukle <dosya>`: kurulum paketindeki `anahtarlar.lkp` dosyasını (yönetici
 /// yetkisiyle) servisin korumalı klasörüne aktarır. Panel anahtarı her zaman sabitlenir; kilit açma
 /// anahtarları varsa saklanır ve bilgisayar yönetime hiç bağlanmadan da açılabilir.
 pub fn import_package(args: &[String]) {
     let Some(path) = args.first() else {
-        eprintln!("{}", tr!("Kullanım: lab-istemci anahtar-yukle <anahtarlar.lkp>"));
+        eprintln!("{}", tr!("Kullanım: kilitx-istemci anahtar-yukle <anahtarlar.lkp>"));
         std::process::exit(2);
     };
     let run = || -> Result<String, String> {
@@ -456,7 +456,7 @@ pub fn import_package(args: &[String]) {
     }
 }
 
-/// `lab-istemci panel-sifirla`: sabitlenmiş yönetim paneli anahtarını siler (yönetici). Panel başka bir
+/// `kilitx-istemci panel-sifirla`: sabitlenmiş yönetim paneli anahtarını siler (yönetici). Panel başka bir
 /// bilgisayara taşındıysa kullanılır; bir sonraki imzalı paketin anahtarı sabitlenir.
 pub fn reset_panel() {
     adopt_old_dirs();
@@ -840,12 +840,17 @@ fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), St
 #[cfg(not(windows))]
 fn uninstall() -> Result<(), String> {
     use std::process::{Command, Stdio};
-    let deb = Command::new("dpkg-query")
-        .args(["-W", "-f=${Status}", "lab-istemci"])
-        .output()
-        .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("install ok installed"));
-    let script = if deb {
-        "sleep 3; DEBIAN_FRONTEND=noninteractive apt-get purge -y lab-istemci || dpkg --purge lab-istemci".to_string()
+    // lab-istemci: 1.24 ve öncesinden güncellenmiş bilgisayarda paketin adı (ya da ondan kalan kayıt).
+    let status = |name: &str| {
+        let out = Command::new("dpkg-query").args(["-W", "-f=${Status}", name]).output();
+        out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default()
+    };
+    let found = ["kilitx-istemci", "lab-istemci"].map(|n| (n, status(n)));
+    let script = if found.iter().any(|(_, s)| s.contains("ok installed")) {
+        let names: Vec<&str> =
+            found.iter().filter(|(_, s)| s.contains("ok installed") || s.contains("ok config-files")).map(|(n, _)| *n).collect();
+        let names = names.join(" ");
+        format!("sleep 3; DEBIAN_FRONTEND=noninteractive apt-get purge -y {names} || dpkg --purge {names}")
     } else {
         // kur.sh ile kurulmuş: paketteki kaldir.sh'nin adımları
         let path = Path::new("/var/tmp/kilitx-kaldir.sh");
@@ -1072,7 +1077,7 @@ mod win {
         if (totp::unix_now() - m.unix).abs() > 30 * 60 {
             return;
         }
-        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-istemci.exe"))) else { return };
+        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("kilitx-istemci.exe"))) else { return };
         thread::spawn(move || {
             // Kurulum programının bitmesi için kısa bir bekleme.
             thread::sleep(Duration::from_secs(5));
@@ -1084,7 +1089,7 @@ mod win {
     /// başlatır: otomatik başlatma kaydı onlarda ancak yeniden oturum açılınca işlerdi. İstemci, oturumu ekrana
     /// gelene kadar bekler; orada zaten çalışıyorsa ikincisi kendiliğinden kapanır.
     pub fn cover_background_sessions() {
-        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-istemci.exe"))) else { return };
+        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("kilitx-istemci.exe"))) else { return };
         thread::spawn(move || {
             // Kurulum, ayar dosyasını ve anahtarları servis başladıktan sonra yazar.
             thread::sleep(Duration::from_secs(15));
@@ -1099,7 +1104,7 @@ mod win {
         if sysinfo::System::uptime() > 5 * 60 {
             return;
         }
-        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-istemci.exe"))) else { return };
+        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("kilitx-istemci.exe"))) else { return };
         thread::spawn(move || {
             let mut sys = sysinfo::System::new();
             let mut done = HashSet::new();
@@ -1257,10 +1262,10 @@ mod tests {
     fn rejects_unsigned_download() {
         let dir = std::env::temp_dir().join(format!("kilitx-servis-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("lab-istemci_9.9.9-1_amd64.deb");
+        let file = dir.join("kilitx-istemci_9.9.9-1_amd64.deb");
         fs::write(&file, b"paket").unwrap();
-        let sums = format!("{}  lab-istemci_9.9.9-1_amd64.deb\n", kilitx_common::crypto::sha256_hex(b"paket"));
-        let err = verify_download(sums.as_bytes(), &[0u8; 64], "lab-istemci_9.9.9-1_amd64.deb", &file).unwrap_err();
+        let sums = format!("{}  kilitx-istemci_9.9.9-1_amd64.deb\n", kilitx_common::crypto::sha256_hex(b"paket"));
+        let err = verify_download(sums.as_bytes(), &[0u8; 64], "kilitx-istemci_9.9.9-1_amd64.deb", &file).unwrap_err();
         assert!(err.contains("İmza geçersiz"), "{err}");
         let _ = fs::remove_dir_all(&dir);
     }

@@ -75,7 +75,8 @@ pub fn plan_for(version: &str, os: &str, arch: &str, variant: Option<&str>, with
             };
             let mut files = vec![format!("lab-yonetim_{version}-{rev}_{deb_arch}.deb")];
             if with_client {
-                files.push(format!("lab-istemci_{version}-{rev}_{deb_arch}.deb"));
+                let client = kilitx_common::release::client_package(version);
+                files.push(format!("{client}_{version}-{rev}_{deb_arch}.deb"));
             }
             Some(Plan { files, sums: sums.into() })
         }
@@ -84,7 +85,7 @@ pub fn plan_for(version: &str, os: &str, arch: &str, variant: Option<&str>, with
 }
 
 fn this_plan(version: &str) -> Option<Plan> {
-    let with_client = cfg!(target_os = "linux") && Path::new("/usr/bin/lab-istemci").exists();
+    let with_client = cfg!(target_os = "linux") && ["/usr/bin/kilitx-istemci", "/usr/bin/lab-istemci"].iter().any(|p| Path::new(p).exists());
     plan_for(version, std::env::consts::OS, std::env::consts::ARCH, VARIANT, with_client)
 }
 
@@ -178,7 +179,8 @@ fn download_small(asset: &GhAsset) -> Result<Vec<u8>, String> {
 
 /// `version` sürümünün öğrenci bilgisayarı dosyalarını (verilen platformlar için) GitHub'dan
 /// indirir ve imzasıyla doğrular. Dosyalar istemcilere bu panelin dosya portundan verilir.
-pub fn prepare_client_files(version: &str, platforms: &[String], progress: &dyn Fn(String)) -> Result<(), String> {
+/// `targets`: istemcilerin (platformu, şimdiki sürümü).
+pub fn prepare_client_files(version: &str, targets: &[(String, String)], progress: &dyn Fn(String)) -> Result<(), String> {
     progress(tr!("GitHub'da v{surum} aranıyor…", surum = version));
     let rel = fetch_release(&format!("{TAG_API_URL}{version}"))?;
     let dir = dist_dir();
@@ -192,8 +194,11 @@ pub fn prepare_client_files(version: &str, platforms: &[String], progress: &dyn 
         }
     }
     let mut seen = std::collections::BTreeSet::new();
-    for platform in platforms {
-        let Some(files) = kilitx_common::release::client_files(version, platform) else { continue };
+    for (platform, current) in targets {
+        // İstemci dosyayı kendi sürümünün bildiği adla ister.
+        let old = kilitx_common::release::client_package(current) != kilitx_common::release::client_package(version);
+        let files = if old { kilitx_common::release::old_client_files(version, platform) } else { None };
+        let Some(files) = files.or_else(|| kilitx_common::release::client_files(version, platform)) else { continue };
         if seen.insert(files.file.clone()) {
             fetch_verified(&rel, &files, &dir, progress)?;
         }
@@ -616,6 +621,8 @@ mod tests {
         assert_eq!(plan_for("1.5.0", "windows", "x86", None, false).unwrap().files, ["KilitX-Setup-1.5.0-x86.exe"]);
         let p = plan_for("1.5.0", "linux", "x86_64", None, true).unwrap();
         assert_eq!(p.files, ["lab-yonetim_1.5.0-1_amd64.deb", "lab-istemci_1.5.0-1_amd64.deb"]);
+        let p = plan_for("1.25.0", "linux", "x86_64", None, true).unwrap();
+        assert_eq!(p.files, ["lab-yonetim_1.25.0-1_amd64.deb", "kilitx-istemci_1.25.0-1_amd64.deb"]);
         assert_eq!(p.sums, "LINUX-SHA256SUMS.txt");
         let p = plan_for("1.5.0", "linux", "x86_64", Some("pardus23"), false).unwrap();
         assert_eq!(p.files, ["lab-yonetim_1.5.0-1pardus23_amd64.deb"]);
@@ -632,7 +639,7 @@ mod tests {
         let list = format!("{h}  dist/lab-yonetim_1.5.0-1_amd64.deb\n{}  KilitX-Setup-1.5.0-x64.exe\n", "B".repeat(64));
         assert_eq!(sum_for(&list, "lab-yonetim_1.5.0-1_amd64.deb"), Some(h));
         assert_eq!(sum_for(&list, "KilitX-Setup-1.5.0-x64.exe"), Some("b".repeat(64)));
-        assert_eq!(sum_for(&list, "lab-istemci_1.5.0-1_amd64.deb"), None);
+        assert_eq!(sum_for(&list, "kilitx-istemci_1.5.0-1_amd64.deb"), None);
     }
 
     /// Gerçek GitHub sürümünün beklenen dosyaları içerdiğini denetler (ağ gerekir; CI'da çalışır).

@@ -2,13 +2,13 @@
 //! KilitX - Öğrenci bilgisayarı istemcisi
 //!
 //! Kullanım:
-//!   lab-istemci                       arka plan ajanını başlatır (sunucuyu otomatik bulur)
-//!   lab-istemci --sunucu 192.168.1.10 sunucu adresini belirler (kaydedilir)
-//!   lab-istemci --grup 10-A           bu bilgisayarın grubunu belirler (kaydedilir)
-//!   lab-istemci pencere               KilitX penceresi (eski kısayollardaki "gonder" de bunu açar)
-//!   lab-istemci kilitle               bilgisayarı hemen kilitler
-//!   lab-istemci dosyalar              KilitX klasörünü (Gelen, Drive) açar
-//!   lab-istemci kur | kaldir          oturum açılışında otomatik başlatmayı ekler/kaldırır
+//!   kilitx-istemci                       arka plan ajanını başlatır (sunucuyu otomatik bulur)
+//!   kilitx-istemci --sunucu 192.168.1.10 sunucu adresini belirler (kaydedilir)
+//!   kilitx-istemci --grup 10-A           bu bilgisayarın grubunu belirler (kaydedilir)
+//!   kilitx-istemci pencere               KilitX penceresi (eski kısayollardaki "gonder" de bunu açar)
+//!   kilitx-istemci kilitle               bilgisayarı hemen kilitler
+//!   kilitx-istemci dosyalar              KilitX klasörünü (Gelen, Drive) açar
+//!   kilitx-istemci kur | kaldir          oturum açılışında otomatik başlatmayı ekler/kaldırır
 
 mod agent;
 mod config;
@@ -38,20 +38,20 @@ mod yayin;
 const HELP: &str = kilitx_common::tr_noop!("KilitX İstemci
 
 Kullanım:
-  lab-istemci                         arka plan ajanını başlatır
-  lab-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)
-  lab-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu
-  lab-istemci pencere                 KilitX penceresini açar
-  lab-istemci kilitle                 bilgisayarı hemen kilitler
-  lab-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar
-  lab-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)
-  lab-istemci kaldir                  otomatik başlatmayı kaldır
-  lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
-  lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
-  lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
-  lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;
-                                      şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)
-  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır");
+  kilitx-istemci                         arka plan ajanını başlatır
+  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)
+  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu
+  kilitx-istemci pencere                 KilitX penceresini açar
+  kilitx-istemci kilitle                 bilgisayarı hemen kilitler
+  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar
+  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)
+  kilitx-istemci kaldir                  otomatik başlatmayı kaldır
+  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
+  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
+  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
+  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;
+                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)
+  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır");
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

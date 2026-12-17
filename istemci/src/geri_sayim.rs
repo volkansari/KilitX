@@ -1,7 +1,7 @@
 //! Geriye sayan süre sayacı. Kilit açıkken bildirim alanındaki simgenin menüsünden ayrı bir pencerede
-//! (`lab-istemci geri-sayim`), kilitliyken kilit ekranının içinde kurulur ve izlenir. Süreyi ajan tutar:
+//! (`kilitx-istemci geri-sayim`), kilitliyken kilit ekranının içinde kurulur ve izlenir. Süreyi ajan tutar:
 //! bilgisayar kilitlense ya da kilidi açılsa da sayaç sürer. Süre dolunca ajan sesi çalar; animasyon kilit
-//! ekranında ya da tam ekran ayrı bir pencerede (`lab-istemci geri-sayim bitti`) gösterilir.
+//! ekranında ya da tam ekran ayrı bir pencerede (`kilitx-istemci geri-sayim bitti`) gösterilir.
 
 use std::io::{self, BufRead, Write};
 use std::sync::{Arc, Mutex};
@@ -238,7 +238,7 @@ struct FinishedApp {
     since: Instant,
 }
 
-/// `lab-istemci geri-sayim [bitti]`: ajan başlatır. Durum stdin'den JSON satırlarıyla gelir, komutlar stdout'a yazılır.
+/// `kilitx-istemci geri-sayim [bitti]`: ajan başlatır. Durum stdin'den JSON satırlarıyla gelir, komutlar stdout'a yazılır.
 pub fn run(args: &[String]) {
     let finished = args.first().is_some_and(|a| a == "bitti");
     let vb = egui::ViewportBuilder::default().with_title(tr!("KilitX - Süre Sayacı")).with_icon(crate::app_icon()).with_always_on_top();
@@ -273,7 +273,7 @@ pub fn run(args: &[String]) {
         }),
     );
     if let Err(e) = res {
-        eprintln!("[lab-istemci] Süre sayacı açılamadı: {e}");
+        eprintln!("[kilitx-istemci] Süre sayacı açılamadı: {e}");
     }
 }
 

@@ -242,7 +242,7 @@ pub struct SealedKeys {
 }
 
 /// Kurulum paketindeki `anahtarlar.lkp`: panelin açık anahtarı ve (istenirse) kilit açma anahtarları.
-/// Kurulum yönetici yetkisiyle KilitX servisine aktarır (`lab-istemci anahtar-yukle`); böylece
+/// Kurulum yönetici yetkisiyle KilitX servisine aktarır (`kilitx-istemci anahtar-yukle`); böylece
 /// bilgisayar yönetime hiç bağlanmadan da açılabilir. İlk bağlantıda güncel anahtarlar panelden gelir.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default)]

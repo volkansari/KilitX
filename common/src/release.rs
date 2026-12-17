@@ -63,14 +63,29 @@ impl ClientFiles {
     }
 }
 
+/// İstemci .deb paketinin `version` sürümündeki adı (1.24 ve öncesinde `lab-istemci`).
+pub fn client_package(version: &str) -> &'static str {
+    if at_least(version, "1.25.0") { "kilitx-istemci" } else { "lab-istemci" }
+}
+
+/// 1.24 ve öncesi Linux istemcileri güncellemeyi `lab-istemci_…deb` adıyla ister. Sürümde bu adla bir geçiş
+/// paketi de yayımlanır; kurulunca istemci `kilitx-istemci` olur, sonraki güncellemede paketin adı da değişir.
+/// (Paket doğrudan değiştirilemez: eskisinin kaldırma betiği, güncellemeyi yürüten servisi durdurur.)
+pub fn old_client_files(version: &str, platform: &str) -> Option<ClientFiles> {
+    let f = client_files(version, platform)?;
+    let rest = f.file.strip_prefix("kilitx-istemci_")?;
+    Some(ClientFiles { file: format!("lab-istemci_{rest}"), sums: f.sums })
+}
+
 /// `platform` için `version` sürümünün istemci dosyaları.
 pub fn client_files(version: &str, platform: &str) -> Option<ClientFiles> {
+    let deb = client_package(version);
     let (file, sums) = match platform {
         "windows-x86_64" => (format!("KilitX-Setup-{version}-x64.exe"), "WINDOWS-SHA256SUMS.txt"),
         "windows-x86" => (format!("KilitX-Setup-{version}-x86.exe"), "WINDOWS-X86-SHA256SUMS.txt"),
-        "linux-x86_64" => (format!("lab-istemci_{version}-1_amd64.deb"), "LINUX-SHA256SUMS.txt"),
-        "linux-x86" => (format!("lab-istemci_{version}-1_i386.deb"), "LINUX-I386-SHA256SUMS.txt"),
-        "linux-x86_64-pardus23" => (format!("lab-istemci_{version}-1pardus23_amd64.deb"), "LINUX-PARDUS23-SHA256SUMS.txt"),
+        "linux-x86_64" => (format!("{deb}_{version}-1_amd64.deb"), "LINUX-SHA256SUMS.txt"),
+        "linux-x86" => (format!("{deb}_{version}-1_i386.deb"), "LINUX-I386-SHA256SUMS.txt"),
+        "linux-x86_64-pardus23" => (format!("{deb}_{version}-1pardus23_amd64.deb"), "LINUX-PARDUS23-SHA256SUMS.txt"),
         _ => return None,
     };
     Some(ClientFiles { file, sums: sums.into() })
@@ -150,10 +165,17 @@ mod tests {
         assert_eq!(platform_of("linux", "x86_64", Some("")), "linux-x86_64");
         let f = client_files("1.6.0", "linux-x86_64-pardus23").unwrap();
         assert_eq!(f.file, "lab-istemci_1.6.0-1pardus23_amd64.deb");
+        let f = client_files("1.25.0", "linux-x86_64-pardus23").unwrap();
+        assert_eq!(f.file, "kilitx-istemci_1.25.0-1pardus23_amd64.deb");
+        let old = old_client_files("1.25.0", "linux-x86_64-pardus23").unwrap();
+        assert_eq!(old.file, "lab-istemci_1.25.0-1pardus23_amd64.deb");
+        assert_eq!(old.sums, f.sums);
+        assert!(old_client_files("1.25.0", "windows-x86_64").is_none());
+        assert!(old_client_files("1.24.0", "linux-x86_64").is_none());
         assert_eq!(f.sig(), "LINUX-PARDUS23-SHA256SUMS.txt.sig");
         assert_eq!(client_files("1.6.0", "windows-x86").unwrap().file, "KilitX-Setup-1.6.0-x86.exe");
         assert_eq!(current_setup_name("LabKilit-Setup-1.21.0-x86.exe").as_deref(), Some("KilitX-Setup-1.21.0-x86.exe"));
-        assert_eq!(current_setup_name("lab-istemci_1.21.0-1_i386.deb"), None);
+        assert_eq!(current_setup_name("kilitx-istemci_1.21.0-1_i386.deb"), None);
         assert_eq!(client_files("1.6.0", "linux-x86").unwrap().file, "lab-istemci_1.6.0-1_i386.deb");
         assert!(client_files("1.6.0", "macos-aarch64").is_none());
         assert!(client_files("1.6.0", &platform()).is_some() || !cfg!(any(windows, target_os = "linux")));
@@ -161,8 +183,8 @@ mod tests {
 
     #[test]
     fn sums() {
-        let list = format!("{}  dist/lab-istemci_1.6.0-1_amd64.deb\n{}  b.txt\n", "A".repeat(64), "b".repeat(64));
-        assert_eq!(sum_for(&list, "lab-istemci_1.6.0-1_amd64.deb"), Some("a".repeat(64)));
+        let list = format!("{}  dist/kilitx-istemci_1.6.0-1_amd64.deb\n{}  b.txt\n", "A".repeat(64), "b".repeat(64));
+        assert_eq!(sum_for(&list, "kilitx-istemci_1.6.0-1_amd64.deb"), Some("a".repeat(64)));
         assert_eq!(sum_for(&list, "b.txt"), Some("b".repeat(64)));
         assert_eq!(sum_for(&list, "c.txt"), None);
     }

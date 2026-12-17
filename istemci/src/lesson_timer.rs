@@ -1,7 +1,7 @@
 //! Ders sayacı: kilit açıkken ekranın sağ üst köşesinde dersin bitimine
 //! (teneffüste sonraki derse) kalan süreyi gösteren küçük, her zaman üstte pencere.
 //!
-//! Ajan bu süreci `lab-istemci sayac` ile başlatır ve ders programını stdin'den
+//! Ajan bu süreci `kilitx-istemci sayac` ile başlatır ve ders programını stdin'den
 //! JSON satırları olarak gönderir. stdin kapanırsa (ajan kapandıysa) pencere de kapanır.
 
 use std::io::{self, BufRead};

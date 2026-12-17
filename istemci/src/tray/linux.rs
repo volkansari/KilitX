@@ -255,7 +255,7 @@ fn serve(tray: &Arc<Tray>) -> zbus::Result<()> {
         if owner != registered_at {
             registered_at = owner.filter(|_| {
                 conn.call_method(Some(WATCHER), "/StatusNotifierWatcher", Some(WATCHER), "RegisterStatusNotifierItem", &(ITEM_PATH,))
-                    .inspect_err(|e| eprintln!("[lab-istemci] Bildirim alanı simgesi kaydedilemedi: {e}"))
+                    .inspect_err(|e| eprintln!("[kilitx-istemci] Bildirim alanı simgesi kaydedilemedi: {e}"))
                     .is_ok()
             });
         }
@@ -283,7 +283,7 @@ pub fn start(tray: Tray) {
         loop {
             if let Err(e) = serve(&tray) {
                 if !reported {
-                    eprintln!("[lab-istemci] Bildirim alanı simgesi gösterilemiyor (D-Bus): {e}");
+                    eprintln!("[kilitx-istemci] Bildirim alanı simgesi gösterilemiyor (D-Bus): {e}");
                     reported = true;
                 }
             }

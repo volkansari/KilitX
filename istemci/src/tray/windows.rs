@@ -138,7 +138,7 @@ pub fn start(tray: Tray) {
             std::ptr::null(),
         );
         if hwnd.is_null() {
-            eprintln!("[lab-istemci] Bildirim alanı simgesi oluşturulamadı");
+            eprintln!("[kilitx-istemci] Bildirim alanı simgesi oluşturulamadı");
             return;
         }
         // Oturum açılırken görev çubuğu henüz hazır olmayabilir: birkaç kez denenir.

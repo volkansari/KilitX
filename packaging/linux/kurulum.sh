@@ -1,7 +1,7 @@
 #!/bin/sh
 # KilitX @VERSION@ - Debian / Ubuntu / Pardus kurulum programı
 #
-# Bu dosya kendi içinde lab-yonetim ve lab-istemci .deb paketlerini taşır.
+# Bu dosya kendi içinde lab-yonetim ve kilitx-istemci .deb paketlerini taşır.
 #
 # Kullanım:
 #   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run                 (soru sorarak kurar)
@@ -11,7 +11,7 @@
 #
 # Seçenekler:
 #   --ogretmen         yönetim panelini kurar (lab-yonetim)
-#   --ogrenci          öğrenci istemcisini kurar (lab-istemci)
+#   --ogrenci          öğrenci istemcisini kurar (kilitx-istemci)
 #   --tam              ikisini birden kurar
 #   --sunucu <adres>   öğrenci bilgisayarı için yönetim bilgisayarının adresi (boş: ağda otomatik bul)
 #   --grup <ad>        öğrenci bilgisayarının sınıfı / grubu
@@ -205,9 +205,11 @@ do_uninstall() {
     read -r ans || ans=""
     case "$ans" in e|E|evet|Evet) ;; *) say "Vazgeçildi."; exit 0 ;; esac
   fi
+  pkill -x kilitx-istemci 2>/dev/null || true
   pkill -x lab-istemci 2>/dev/null || true
   pkill -x lab-yonetim 2>/dev/null || true
-  for p in lab-istemci lab-yonetim; do
+  # lab-istemci: istemci paketinin 1.24 ve öncesindeki adı
+  for p in kilitx-istemci lab-istemci lab-yonetim; do
     if dpkg -s "$p" >/dev/null 2>&1; then
       # purge: /etc altındaki autostart dosyası da silinsin
       apt-get purge -y "$p" 2>/dev/null || dpkg -P "$p"
@@ -581,7 +583,7 @@ ask_in_window() {
   want_account=1
   if [ "$AUTOLOGIN" = "hayir" ] || [ -n "$AUTOLOGIN_USER" ]; then want_account=0; fi
   if [ "$SILENT" -eq 1 ] && [ "$want_account" -eq 0 ]; then return 0; fi
-  set -- /usr/bin/lab-istemci kurulum-sor
+  set -- /usr/bin/kilitx-istemci kurulum-sor
   [ -n "$NAME_GIVEN" ] || set -- "$@" ad
   if [ "$want_account" -eq 1 ]; then
     old=$(configured_login_user)
@@ -695,8 +697,8 @@ extract_payload "$TMP"
 PKGS=""
 case "$ROLE" in
   ogretmen) PKGS="$(ls "$TMP"/lab-yonetim_*.deb)" ;;
-  ogrenci) PKGS="$(ls "$TMP"/lab-istemci_*.deb)" ;;
-  tam) PKGS="$(ls "$TMP"/lab-yonetim_*.deb) $(ls "$TMP"/lab-istemci_*.deb)" ;;
+  ogrenci) PKGS="$(ls "$TMP"/kilitx-istemci_*.deb)" ;;
+  tam) PKGS="$(ls "$TMP"/lab-yonetim_*.deb) $(ls "$TMP"/kilitx-istemci_*.deb)" ;;
   *) die "Geçersiz kurulum türü: $ROLE" ;;
 esac
 
@@ -717,13 +719,13 @@ if [ "$ROLE" != "ogretmen" ]; then
 EOF
   chmod 644 /etc/kilitx/kurulum.json
   if [ -n "$NAME" ]; then
-    /usr/bin/lab-istemci kurulum-adi "$NAME" || say "UYARI: bilgisayarın adı kaydedilemedi."
+    /usr/bin/kilitx-istemci kurulum-adi "$NAME" || say "UYARI: bilgisayarın adı kaydedilemedi."
   fi
   rm -f /etc/lab-kilit/kurulum.json
   rmdir /etc/lab-kilit 2>/dev/null || true
   # Panel anahtarı ve kilit açma anahtarları servisin korumalı klasörüne (/var/lib/kilitx).
   if [ -n "$KEYS" ]; then
-    /usr/bin/lab-istemci anahtar-yukle "$KEYS" || say "UYARI: anahtarlar aktarılamadı ($KEYS)."
+    /usr/bin/kilitx-istemci anahtar-yukle "$KEYS" || say "UYARI: anahtarlar aktarılamadı ($KEYS)."
   fi
 fi
 

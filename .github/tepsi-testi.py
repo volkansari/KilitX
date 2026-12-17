@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bildirim alanı simgesini Cinnamon'un kendi bileşeniyle (xapp-sn-watcher) dener.
 
-Kurulu lab-istemci'yi çalıştırır ve şunları denetler: simge bildirim alanı sonradan açılsa da ve
+Kurulu kilitx-istemci'yi çalıştırır ve şunları denetler: simge bildirim alanı sonradan açılsa da ve
 yeniden başlasa da görünür; menü libdbusmenu ile okunur; "Dosyalar" KilitX klasörünü açar;
 kilidi açacak bir yol yokken "Kilitle" etkin değildir.
 
@@ -56,7 +56,7 @@ def main():
     env = {**os.environ, "HOME": home, "PATH": tmp + ":" + os.environ["PATH"], "KILITX_DIL": "tr"}
 
     # İstemci, bildirim alanından önce başlar (oturum açılışındaki gibi).
-    client = subprocess.Popen(["/usr/bin/lab-istemci", "--sunucu", "127.0.0.1"], env=env)
+    client = subprocess.Popen(["/usr/bin/kilitx-istemci", "--sunucu", "127.0.0.1"], env=env)
     time.sleep(3)
     if client.poll() is not None:
         fail(f"istemci kapandı ({client.returncode})")
@@ -115,7 +115,7 @@ def main():
         fail("eski klasörün dosyaları taşınmadı")
 
     # Pencere görev çubuğunda görünmemeli: Cinnamon (muffin) "Utility" türünü çubukta göstermez.
-    window = subprocess.Popen(["/usr/bin/lab-istemci", "pencere"], env=env)
+    window = subprocess.Popen(["/usr/bin/kilitx-istemci", "pencere"], env=env)
     prop = lambda: subprocess.run(  # noqa: E731
         ["xprop", "-name", "KilitX", "_NET_WM_WINDOW_TYPE"], capture_output=True, text=True, check=False
     ).stdout

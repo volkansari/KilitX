@@ -593,7 +593,7 @@
   },
   "Bilgisayar": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:166"
+      "yonetim/src/win_clientupdate.rs:167"
     ]
   },
   "Bilgisayar açıldığında kilitli başlasın": {
@@ -831,7 +831,7 @@
   },
   "Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.": {
     "yerler": [
-      "istemci/src/servis.rs:1033"
+      "istemci/src/servis.rs:1038"
     ]
   },
   "Bu bilgisayarda zaten {surum} sürümü var.": {
@@ -871,12 +871,12 @@
   },
   "Bu işletim sistemi için kurulum yok.": {
     "yerler": [
-      "yonetim/src/update.rs:238"
+      "yonetim/src/update.rs:243"
     ]
   },
   "Bu işletim sistemi için otomatik güncelleme yok.": {
     "yerler": [
-      "yonetim/src/update.rs:285"
+      "yonetim/src/update.rs:290"
     ]
   },
   "Bu işletim sisteminde uzak masaüstü desteklenmiyor.": {
@@ -901,7 +901,7 @@
   },
   "Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin.": {
     "yerler": [
-      "yonetim/src/update.rs:545"
+      "yonetim/src/update.rs:550"
     ]
   },
   "Bu platform için güncelleme yok": {
@@ -911,7 +911,7 @@
   },
   "Bu sürüm GitHub'da bulunamadı.": {
     "yerler": [
-      "yonetim/src/update.rs:126"
+      "yonetim/src/update.rs:127"
     ]
   },
   "Bu öğretmen zaten ekli.": {
@@ -1051,8 +1051,8 @@
   },
   "Diğer": {
     "yerler": [
-      "common/src/release.rs:115",
-      "common/src/release.rs:128"
+      "common/src/release.rs:130",
+      "common/src/release.rs:143"
     ]
   },
   "Dosya": {
@@ -1178,12 +1178,12 @@
   },
   "Doğrulama listesi indirilemedi: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:294"
+      "yonetim/src/update.rs:299"
     ]
   },
   "Doğrulama listesi okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:298"
+      "yonetim/src/update.rs:303"
     ]
   },
   "Doğrulanıyor…": {
@@ -1237,7 +1237,7 @@
     "yerler": [
       "yonetim/src/win_announce.rs:461",
       "yonetim/src/win_bulut.rs:592",
-      "yonetim/src/win_clientupdate.rs:170"
+      "yonetim/src/win_clientupdate.rs:171"
     ]
   },
   "Duyuru başlığı": {
@@ -1543,33 +1543,33 @@
   },
   "GitHub istek sınırı aşıldı, daha sonra tekrar deneyin.": {
     "yerler": [
-      "yonetim/src/update.rs:125"
+      "yonetim/src/update.rs:126"
     ]
   },
   "GitHub yanıtı okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:130"
+      "yonetim/src/update.rs:131"
     ]
   },
   "GitHub yanıtı: {kod}": {
     "yerler": [
-      "yonetim/src/update.rs:127"
+      "yonetim/src/update.rs:128"
     ]
   },
   "GitHub'a bağlanılamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:128"
+      "yonetim/src/update.rs:129"
     ]
   },
   "GitHub'da v{surum} aranıyor…": {
     "yerler": [
-      "yonetim/src/update.rs:182",
-      "yonetim/src/update.rs:260"
+      "yonetim/src/update.rs:184",
+      "yonetim/src/update.rs:265"
     ]
   },
   "GitHub'da yeni sürüm denetleniyor…": {
     "yerler": [
-      "yonetim/src/update.rs:510"
+      "yonetim/src/update.rs:515"
     ]
   },
   "Gizli anahtar (Client secret):": {
@@ -1777,7 +1777,7 @@
   },
   "Güncelleme": {
     "yerler": [
-      "yonetim/src/update.rs:503"
+      "yonetim/src/update.rs:508"
     ]
   },
   "Güncelleme zaten sürüyor.": {
@@ -1787,7 +1787,7 @@
   },
   "Güncellenebilir": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:191"
+      "yonetim/src/win_clientupdate.rs:192"
     ]
   },
   "Günün son dersi bitince": {
@@ -1864,7 +1864,7 @@
   "Hazırlanıyor…": {
     "yerler": [
       "yonetim/src/win_bulut.rs:546",
-      "yonetim/src/win_clientupdate.rs:101",
+      "yonetim/src/win_clientupdate.rs:102",
       "yonetim/src/win_setup.rs:272"
     ]
   },
@@ -1995,14 +1995,14 @@
   },
   "Kaldırma başlatılamadı: {hata}": {
     "yerler": [
-      "istemci/src/servis.rs:871",
-      "istemci/src/servis.rs:1062"
+      "istemci/src/servis.rs:876",
+      "istemci/src/servis.rs:1067"
     ]
   },
   "Kaldırma betiği yazılamadı: {hata}": {
     "yerler": [
-      "istemci/src/servis.rs:852",
-      "istemci/src/servis.rs:1053"
+      "istemci/src/servis.rs:857",
+      "istemci/src/servis.rs:1058"
     ]
   },
   "Kaldırma komutu bu bilgisayarın yönetim panelince imzalanmamış; reddedildi.": {
@@ -2268,7 +2268,7 @@
       "istemci/src/agent.rs:936"
     ]
   },
-  "KilitX istemcisi çalışmıyor. Önce lab-istemci programını başlatın.": {
+  "KilitX istemcisi çalışmıyor. Önce kilitx-istemci programını başlatın.": {
     "yerler": [
       "istemci/src/pencere.rs:37"
     ]
@@ -2286,12 +2286,12 @@
   },
   "KilitX servisi kurulamadı: {hata}": {
     "yerler": [
-      "istemci/src/servis.rs:892"
+      "istemci/src/servis.rs:897"
     ]
   },
   "KilitX servisi kuruldu ve başlatıldı.": {
     "yerler": [
-      "istemci/src/servis.rs:890"
+      "istemci/src/servis.rs:895"
     ]
   },
   "KilitX servisi çalışmıyor": {
@@ -2306,7 +2306,7 @@
       "yonetim/src/app.rs:695"
     ]
   },
-  "KilitX İstemci\n\nKullanım:\n  lab-istemci                         arka plan ajanını başlatır\n  lab-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  lab-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  lab-istemci pencere                 KilitX penceresini açar\n  lab-istemci kilitle                 bilgisayarı hemen kilitler\n  lab-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  lab-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  lab-istemci kaldir                  otomatik başlatmayı kaldır\n  lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                      şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
+  "KilitX İstemci\n\nKullanım:\n  kilitx-istemci                         arka plan ajanını başlatır\n  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  kilitx-istemci pencere                 KilitX penceresini açar\n  kilitx-istemci kilitle                 bilgisayarı hemen kilitler\n  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  kilitx-istemci kaldir                  otomatik başlatmayı kaldır\n  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
       "istemci/src/main.rs:38"
     ]
@@ -2430,7 +2430,7 @@
   },
   "Komut gönderildi": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:117"
+      "yonetim/src/win_clientupdate.rs:118"
     ]
   },
   "Komut panoya kopyalandı.": {
@@ -2474,19 +2474,19 @@
       "yonetim/src/win_bulut.rs:138"
     ]
   },
-  "Kullanım: lab-istemci anahtar-yukle <anahtarlar.lkp>": {
+  "Kullanım: kilitx-istemci anahtar-yukle <anahtarlar.lkp>": {
     "yerler": [
       "istemci/src/servis.rs:419"
     ]
   },
-  "Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})": {
+  "Kullanım: kilitx-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})": {
     "yerler": [
       "istemci/src/otomatik_giris.rs:19"
     ]
   },
   "Kurulu sürüm: v{surum}": {
     "yerler": [
-      "yonetim/src/update.rs:504"
+      "yonetim/src/update.rs:509"
     ]
   },
   "Kurulum": {
@@ -2502,12 +2502,12 @@
   },
   "Kurulum başlatılamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:359"
+      "yonetim/src/update.rs:364"
     ]
   },
   "Kurulum dosyası yok.": {
     "yerler": [
-      "yonetim/src/update.rs:339"
+      "yonetim/src/update.rs:344"
     ]
   },
   "Kurulum programı ({ad}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir).": {
@@ -2517,7 +2517,7 @@
   },
   "Kurulum programı başlatılamadı: {hata}": {
     "yerler": [
-      "istemci/src/servis.rs:1023"
+      "istemci/src/servis.rs:1028"
     ]
   },
   "Kurulum programıyla çok sayıda bilgisayara soru sormadan kurulum yapılabilir (ör. ağ paylaşımından veya bir dağıtım aracıyla). Yukarıdaki adres ve grup seçimine göre komutlar. Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):": {
@@ -2527,17 +2527,17 @@
   },
   "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {kod}).": {
     "yerler": [
-      "yonetim/src/update.rs:364"
+      "yonetim/src/update.rs:369"
     ]
   },
   "Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
     "yerler": [
-      "yonetim/src/update.rs:538"
+      "yonetim/src/update.rs:543"
     ]
   },
   "Kuruluyor… Panel birazdan kapanıp yeniden açılacak.": {
     "yerler": [
-      "yonetim/src/update.rs:557"
+      "yonetim/src/update.rs:562"
     ]
   },
   "Köprü kapalı.": {
@@ -2572,22 +2572,22 @@
   },
   "Linux 32 bit": {
     "yerler": [
-      "common/src/release.rs:125"
+      "common/src/release.rs:140"
     ]
   },
   "Linux 32 bit: Debian 12 ve sonrası": {
     "yerler": [
-      "common/src/release.rs:113"
+      "common/src/release.rs:128"
     ]
   },
   "Linux 64 bit": {
     "yerler": [
-      "common/src/release.rs:124"
+      "common/src/release.rs:139"
     ]
   },
   "Linux 64 bit: Ubuntu 24.04, Debian 13 ve sonrası": {
     "yerler": [
-      "common/src/release.rs:112"
+      "common/src/release.rs:127"
     ]
   },
   "Linux'ta elle ekleyin: sudo ufw allow {dosya_port}/tcp; sudo ufw allow {port}/tcp; sudo ufw allow {kesif_port}/udp": {
@@ -2602,12 +2602,12 @@
   },
   "Linux'ta servis paketle gelir: systemctl enable --now kilitx-servis": {
     "yerler": [
-      "istemci/src/servis.rs:898"
+      "istemci/src/servis.rs:903"
     ]
   },
   "Linux'ta servis paketle kaldırılır.": {
     "yerler": [
-      "istemci/src/servis.rs:905"
+      "istemci/src/servis.rs:910"
     ]
   },
   "Linux'ta: sudo sh KilitX-Setup-*.run --otomatik-giris-kaldir": {
@@ -3019,12 +3019,12 @@
   },
   "Paketler kurulamadı (yetki verilmemiş olabilir). {elle}": {
     "yerler": [
-      "yonetim/src/update.rs:382"
+      "yonetim/src/update.rs:387"
     ]
   },
   "Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
     "yerler": [
-      "yonetim/src/update.rs:541"
+      "yonetim/src/update.rs:546"
     ]
   },
   "Panel anahtarı kaydedilemedi: {hata}": {
@@ -3039,7 +3039,7 @@
   },
   "Panel açılışında güncellemeleri denetle": {
     "yerler": [
-      "yonetim/src/update.rs:574"
+      "yonetim/src/update.rs:579"
     ]
   },
   "Panel her açılışta bu şifreyi sorar. Daha sonra Ayarlar'daki Panel sekmesinden değiştirebilirsiniz.": {
@@ -3054,7 +3054,7 @@
   },
   "Pardus 23 / Debian 12 (64 bit)": {
     "yerler": [
-      "common/src/release.rs:114"
+      "common/src/release.rs:129"
     ]
   },
   "Parola:": {
@@ -3084,7 +3084,7 @@
   },
   "Platform": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:168"
+      "yonetim/src/win_clientupdate.rs:169"
     ]
   },
   "PlaySound başarısız (ses aygıtı yok olabilir)": {
@@ -3104,7 +3104,7 @@
   },
   "PowerShell çalıştırılamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:357",
+      "yonetim/src/update.rs:362",
       "yonetim/src/win_setup.rs:475"
     ]
   },
@@ -3115,7 +3115,7 @@
   },
   "Program klasörü bulunamadı": {
     "yerler": [
-      "istemci/src/servis.rs:1030"
+      "istemci/src/servis.rs:1035"
     ]
   },
   "Programı kaldır": {
@@ -3243,7 +3243,7 @@
   },
   "Servis": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:169"
+      "yonetim/src/win_clientupdate.rs:170"
     ]
   },
   "Servis bağlantısı koptu: {hata}": {
@@ -3298,7 +3298,7 @@
   },
   "Seçilen öğrenci bilgisayarları bu yönetim panelinin sürümüne (v{surum}) güncellenir. Dosyalar GitHub'dan bir kez indirilir, resmi imzayla doğrulanır ve yerel ağdan dağıtılır.": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:145"
+      "yonetim/src/win_clientupdate.rs:146"
     ]
   },
   "Seçili bilgisayarlar ({n})": {
@@ -3461,13 +3461,13 @@
   },
   "Sürüm": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:167"
+      "yonetim/src/win_clientupdate.rs:168"
     ]
   },
   "Sürümde {dosya} dosyası yok.": {
     "yerler": [
-      "yonetim/src/update.rs:207",
-      "yonetim/src/update.rs:287"
+      "yonetim/src/update.rs:212",
+      "yonetim/src/update.rs:292"
     ]
   },
   "Sınıf hesabı bağlanıyor (tarayıcıda giriş yapın)…": {
@@ -3645,7 +3645,7 @@
   },
   "Terminalde elle kurabilirsiniz: {komut}": {
     "yerler": [
-      "yonetim/src/update.rs:372"
+      "yonetim/src/update.rs:377"
     ]
   },
   "Transfer": {
@@ -3776,7 +3776,7 @@
   },
   "Uzaktan güncelleme için öğrenci bilgisayarında 1.6.0 veya sonrası (KilitX servisiyle) kurulu olmalıdır. Daha eski bilgisayarlara yeni sürümü bir kez elle kurun. Önce paneli güncelleyin: istemciler panelden yeni olamaz.": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:150"
+      "yonetim/src/win_clientupdate.rs:151"
     ]
   },
   "Var olan bir Drive klasörünü ekle:": {
@@ -3880,22 +3880,22 @@
   },
   "Windows (32 bit)": {
     "yerler": [
-      "common/src/release.rs:111"
+      "common/src/release.rs:126"
     ]
   },
   "Windows (64 bit)": {
     "yerler": [
-      "common/src/release.rs:110"
+      "common/src/release.rs:125"
     ]
   },
   "Windows 32 bit": {
     "yerler": [
-      "common/src/release.rs:123"
+      "common/src/release.rs:138"
     ]
   },
   "Windows 64 bit": {
     "yerler": [
-      "common/src/release.rs:122"
+      "common/src/release.rs:137"
     ]
   },
   "Windows'ta yönetici onayı (UAC) penceresi açılır. KilitX-Setup.exe ile kurulduysa bu kurallar zaten eklenmiştir.": {
@@ -4442,6 +4442,11 @@
       "istemci/src/agent/bulut.rs:234"
     ]
   },
+  "kilitx-istemci programını seçin": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:152"
+    ]
+  },
   "kopyalanamadı: {hata}": {
     "yerler": [
       "istemci/src/drive_sync.rs:183"
@@ -4455,11 +4460,6 @@
   "kurulum dosyasının adı okunamadı": {
     "yerler": [
       "yonetim/src/win_setup.rs:414"
-    ]
-  },
-  "lab-istemci programını seçin": {
-    "yerler": [
-      "yonetim/src/win_setup.rs:152"
     ]
   },
   "listede birden çok (aynı adlı iki öğretmen değilse birini kaldırın)": {
@@ -4525,7 +4525,7 @@
   },
   "pkexec çalıştırılamadı: {hata}. {elle}": {
     "yerler": [
-      "yonetim/src/update.rs:380"
+      "yonetim/src/update.rs:385"
     ]
   },
   "servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)": {
@@ -4570,7 +4570,7 @@
   },
   "v{surum} indiriliyor…": {
     "yerler": [
-      "yonetim/src/update.rs:549"
+      "yonetim/src/update.rs:554"
     ]
   },
   "ya da her satıra bir ad yazın / Excel'den kopyalayıp yapıştırın:": {
@@ -4641,18 +4641,18 @@
   },
   "{dosya} doğrulama listesinde yok.": {
     "yerler": [
-      "yonetim/src/update.rs:213",
-      "yonetim/src/update.rs:306"
+      "yonetim/src/update.rs:218",
+      "yonetim/src/update.rs:311"
     ]
   },
   "{dosya} doğrulanamadı (SHA-256 uyuşmuyor).": {
     "yerler": [
-      "yonetim/src/update.rs:226"
+      "yonetim/src/update.rs:231"
     ]
   },
   "{dosya} doğrulanamadı (SHA-256 uyuşmuyor). Dosya silindi.": {
     "yerler": [
-      "yonetim/src/update.rs:328"
+      "yonetim/src/update.rs:333"
     ]
   },
   "{dosya} imzalı listede yok.": {
@@ -4662,31 +4662,31 @@
   },
   "{dosya} imzası doğrulanamadı.": {
     "yerler": [
-      "yonetim/src/update.rs:211"
+      "yonetim/src/update.rs:216"
     ]
   },
   "{dosya} indirilemedi: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:171",
-      "yonetim/src/update.rs:218",
-      "yonetim/src/update.rs:308",
+      "yonetim/src/update.rs:172",
+      "yonetim/src/update.rs:223",
+      "yonetim/src/update.rs:313",
       "istemci/src/servis.rs:801"
     ]
   },
   "{dosya} indirilirken bağlantı kesildi: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:221",
-      "yonetim/src/update.rs:314"
+      "yonetim/src/update.rs:226",
+      "yonetim/src/update.rs:319"
     ]
   },
   "{dosya} indiriliyor ({boyut})…": {
     "yerler": [
-      "yonetim/src/update.rs:217"
+      "yonetim/src/update.rs:222"
     ]
   },
   "{dosya} okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:175",
+      "yonetim/src/update.rs:176",
       "istemci/src/servis.rs:423"
     ]
   },
@@ -4769,7 +4769,7 @@
   },
   "{hata} (imzalı sürümler 1.6.0 ile başlar)": {
     "yerler": [
-      "yonetim/src/update.rs:209"
+      "yonetim/src/update.rs:214"
     ]
   },
   "{kim} bu bilgisayara dosya gönderdi:\n\n• {dosya}\n\nKlasör: {klasor}": {
@@ -5114,7 +5114,7 @@
   },
   "{surum} kurulumu başladı; bilgisayar kısa süre içinde yeni sürümle yeniden bağlanacak.": {
     "yerler": [
-      "istemci/src/servis.rs:882"
+      "istemci/src/servis.rs:887"
     ]
   },
   "{surum} sürümü kuruldu.": {
@@ -5201,7 +5201,7 @@
   },
   "Öğrenci Bilgisayarlarını Güncelle": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:144"
+      "yonetim/src/win_clientupdate.rs:145"
     ]
   },
   "Öğrenci Bilgisayarındaki Klasör": {
@@ -5214,7 +5214,7 @@
       "yonetim/src/win_bulut.rs:584"
     ]
   },
-  "Öğrenci bilgisayarlarında lab-istemci programını çalıştırın. İstemciler bu bilgisayarı\nağda otomatik bulur; bulamazsa:  lab-istemci --sunucu {ip}": {
+  "Öğrenci bilgisayarlarında kilitx-istemci programını çalıştırın. İstemciler bu bilgisayarı\nağda otomatik bulur; bulamazsa:  kilitx-istemci --sunucu {ip}": {
     "yerler": [
       "yonetim/src/app.rs:413"
     ]
@@ -5766,12 +5766,12 @@
   },
   "☐ Seçimi temizle": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:159"
+      "yonetim/src/win_clientupdate.rs:160"
     ]
   },
   "☑ Güncellenebilenleri seç": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:156"
+      "yonetim/src/win_clientupdate.rs:157"
     ]
   },
   "☑ Tümünü Seç": {
@@ -5892,7 +5892,7 @@
   },
   "✔ Güncel": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:186"
+      "yonetim/src/win_clientupdate.rs:187"
     ]
   },
   "✔ Kilit açılıyor…": {
@@ -5902,7 +5902,7 @@
   },
   "✔ KilitX güncel.": {
     "yerler": [
-      "yonetim/src/update.rs:514"
+      "yonetim/src/update.rs:519"
     ]
   },
   "✔ Okudum, onaylıyorum": {
@@ -5985,17 +5985,17 @@
   },
   "⬆ KilitX {surum} kuruluyor, panel yeniden başlatılacak": {
     "yerler": [
-      "yonetim/src/update.rs:474"
+      "yonetim/src/update.rs:479"
     ]
   },
   "⬆ {n} bilgisayara v{surum} güncellemesi gönderildi": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:122"
+      "yonetim/src/win_clientupdate.rs:123"
     ]
   },
   "⬆ {n} bilgisayarı güncelle": {
     "yerler": [
-      "yonetim/src/win_clientupdate.rs:217"
+      "yonetim/src/win_clientupdate.rs:218"
     ]
   },
   "⬆ {surum} sürümüne güncelleniyor": {
@@ -6005,13 +6005,13 @@
   },
   "⬇ İndir ve Kur": {
     "yerler": [
-      "yonetim/src/update.rs:529"
+      "yonetim/src/update.rs:534"
     ]
   },
   "🆕 Yeni sürüm: v{surum}": {
     "yerler": [
-      "yonetim/src/update.rs:490",
-      "yonetim/src/update.rs:520"
+      "yonetim/src/update.rs:495",
+      "yonetim/src/update.rs:525"
     ]
   },
   "🌐 Ana klasörü Drive'da aç": {
@@ -6038,8 +6038,8 @@
   },
   "🌐 Sürüm sayfasını aç": {
     "yerler": [
-      "yonetim/src/update.rs:532",
-      "yonetim/src/update.rs:566"
+      "yonetim/src/update.rs:537",
+      "yonetim/src/update.rs:571"
     ]
   },
   "🌐 Web uygulamasını yayınla": {
@@ -6412,12 +6412,12 @@
   },
   "🔄 Yeniden dene": {
     "yerler": [
-      "yonetim/src/update.rs:563"
+      "yonetim/src/update.rs:568"
     ]
   },
   "🔄 Yeniden denetle": {
     "yerler": [
-      "yonetim/src/update.rs:515"
+      "yonetim/src/update.rs:520"
     ]
   },
   "🔄 Şimdi eşitle": {

@@ -85,15 +85,15 @@ jobs:
           $arch = "${{ matrix.arch }}"
           $bin = "target/${{ matrix.target }}/release"
           New-Item -ItemType Directory -Force dist, pkg | Out-Null
-          Copy-Item "$bin/lab-istemci.exe", "$bin/lab-yonetim.exe" pkg/
-          $files = @("pkg/lab-istemci.exe", "pkg/lab-yonetim.exe")
+          Copy-Item "$bin/kilitx-istemci.exe", "$bin/lab-yonetim.exe" pkg/
+          $files = @("pkg/kilitx-istemci.exe", "pkg/lab-yonetim.exe")
           if (Test-Path "$bin/ffmpeg.exe") {
             Copy-Item "$bin/ffmpeg.exe", "$bin/ffmpeg-LICENSE.txt" pkg/
             $files += @("pkg/ffmpeg.exe", "pkg/ffmpeg-LICENSE.txt")
           }
           Compress-Archive -Path $files -DestinationPath "dist/kilitx-windows-$arch.zip"
           # x64 için ayrı .exe dosyaları da yayınlanır (önceki sürümlerle aynı adlar); x86 yalnızca zip ve kurulum.
-          if ($arch -eq "x64") { Copy-Item pkg/lab-istemci.exe, pkg/lab-yonetim.exe dist/ }
+          if ($arch -eq "x64") { Copy-Item pkg/kilitx-istemci.exe, pkg/lab-yonetim.exe dist/ }
           $sums = if ($arch -eq "x64") { "dist/WINDOWS-SHA256SUMS.txt" } else { "dist/WINDOWS-X86-SHA256SUMS.txt" }
           Get-ChildItem dist -File -Include *.exe, *.zip -Recurse | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } | Set-Content $sums
           Get-Content $sums
@@ -132,12 +132,13 @@ jobs:
 
       - name: Build Debian packages
         run: |
-          cargo deb -p lab-istemci --no-build
+          cargo deb -p kilitx-istemci --no-build
+          cargo deb -p kilitx-istemci --variant lab-istemci --no-build
           cargo deb -p lab-yonetim --no-build
           mkdir -p dist
           cp target/debian/*.deb dist/
           mkdir -p dist/kilitx-linux-amd64
-          cp target/release/lab-istemci target/release/lab-yonetim dist/kilitx-linux-amd64/
+          cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-amd64/
           tar -C dist -czf dist/kilitx-linux-amd64.tar.gz kilitx-linux-amd64
           ls -lh dist
 
@@ -152,14 +153,14 @@ jobs:
         run: |
           RUN=$(ls dist/KilitX-Setup-*-amd64.run)
           sudo sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
-          dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version)"
+          dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version)"
           grep -q '"server": "10.0.0.5"' /etc/kilitx/kurulum.json
           grep -q '"group": "10-A"' /etc/kilitx/kurulum.json
           test -f /etc/xdg/autostart/kilitx.desktop
-          test -x /usr/bin/lab-istemci && test -x /usr/bin/lab-yonetim
+          test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
           test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
           sudo sh "$RUN" --kaldir --sessiz
-          if dpkg -s lab-istemci >/dev/null 2>&1; then echo "lab-istemci kaldırılmadı"; exit 1; fi
+          if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi
           test ! -f /etc/kilitx/kurulum.json
           test ! -f /etc/xdg/autostart/kilitx.desktop
           echo "Debian kurulum testi başarılı"
@@ -204,18 +205,19 @@ jobs:
             rustc -vV
             cargo install cargo-deb --locked
             cargo build --release --workspace
-            cargo deb -p lab-istemci --no-build
+            cargo deb -p kilitx-istemci --no-build
+            cargo deb -p kilitx-istemci --variant lab-istemci --no-build
             cargo deb -p lab-yonetim --no-build
 
             VERSION="${TAG#v}"
             mkdir -p dist dist/kilitx-linux-i386 setup-payload
             cp target/debian/*.deb dist/
-            cp target/release/lab-istemci target/release/lab-yonetim dist/kilitx-linux-i386/
+            cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-i386/
             tar -C dist -czf dist/kilitx-linux-i386.tar.gz kilitx-linux-i386
             rm -rf dist/kilitx-linux-i386
             sh packaging/linux/run-olustur.sh "$VERSION" i386 "" target/debian "dist/KilitX-Setup-$VERSION-i386.run"
-            file target/release/lab-istemci || true
-            dpkg-deb -f dist/lab-istemci_*.deb Architecture | grep -qx i386
+            file target/release/kilitx-istemci || true
+            dpkg-deb -f dist/kilitx-istemci_*.deb Architecture | grep -qx i386
           '
           sudo chown -R "$(id -u):$(id -g)" .
           ls -lh dist
@@ -226,14 +228,14 @@ jobs:
             apt-get update
             RUN=$(ls /dist/KilitX-Setup-*-i386.run)
             sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
-            dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
+            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
             grep -q "\"server\": \"10.0.0.5\"" /etc/kilitx/kurulum.json
             test -f /etc/xdg/autostart/kilitx.desktop
-            test -x /usr/bin/lab-istemci && test -x /usr/bin/lab-yonetim
+            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
             test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
-            /usr/bin/lab-istemci --help | head -1
+            /usr/bin/kilitx-istemci --help | head -1
             sh "$RUN" --kaldir --sessiz
-            if dpkg -s lab-istemci >/dev/null 2>&1; then echo "lab-istemci kaldırılmadı"; exit 1; fi
+            if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi
             echo "i386 Debian kurulum testi başarılı"
           '
 
@@ -278,13 +280,14 @@ jobs:
             # Panel güncellemesi Pardus 23 paketlerini seçsin (update.rs: KILITX_VARIANT).
             export KILITX_VARIANT=pardus23
             cargo build --release --workspace
-            cargo deb -p lab-istemci --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-istemci --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-istemci --variant lab-istemci --no-build --deb-revision 1pardus23
             cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
 
             VERSION="${TAG#v}"
             mkdir -p dist/kilitx-linux-pardus23-amd64
             cp target/debian/*pardus23*.deb dist/
-            cp target/release/lab-istemci target/release/lab-yonetim dist/kilitx-linux-pardus23-amd64/
+            cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-pardus23-amd64/
             tar -C dist -czf dist/kilitx-linux-pardus23-amd64.tar.gz kilitx-linux-pardus23-amd64
             rm -rf dist/kilitx-linux-pardus23-amd64
             mkdir -p pardus-debs
@@ -308,15 +311,15 @@ jobs:
             RUN=$(ls /dist/KilitX-Setup-*-pardus23-amd64.run)
             sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
             command -v ffmpeg || { echo "ffmpeg (Recommends) kurulmadı"; exit 1; }
-            dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
+            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
             grep -q "\"server\": \"10.0.0.5\"" /etc/kilitx/kurulum.json
             grep -q "\"group\": \"10-A\"" /etc/kilitx/kurulum.json
             test -f /etc/xdg/autostart/kilitx.desktop
-            test -x /usr/bin/lab-istemci && test -x /usr/bin/lab-yonetim
+            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
             test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
-            /usr/bin/lab-istemci --help | head -1
+            /usr/bin/kilitx-istemci --help | head -1
             sh "$RUN" --kaldir --sessiz
-            if dpkg -s lab-istemci >/dev/null 2>&1; then echo "lab-istemci kaldırılmadı"; exit 1; fi
+            if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi
             test ! -f /etc/kilitx/kurulum.json
 
             # Genel (glibc 2.39) kurulum bu sistemde Pardus dosyasını önermeli.
@@ -343,7 +346,7 @@ jobs:
             dpkg-query -W libc6
             RUN=$(ls /dist/KilitX-Setup-*-pardus23-amd64.run)
             sh "$RUN" --tam --sessiz
-            /usr/bin/lab-istemci --help | head -1
+            /usr/bin/kilitx-istemci --help | head -1
             sh "$RUN" --kaldir --sessiz
             echo "Pardus 23 deposu testi başarılı"
           ' || { echo "::warning title=Pardus deposu testi::Pardus 23 deposunda deneme başarısız oldu (depoya ulaşılamamış olabilir)."; exit 1; }
@@ -559,6 +562,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.tag || github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "KilitX $TAG" --notes "Windows x64 and 32-bit (x86) installers (KilitX-Setup; LabKilit-Setup is the same file, kept for updates from 1.20 and earlier), Windows zips, Linux amd64 and i386 (32-bit), Pardus 23 / Debian 12 (amd64, *-pardus23-*), Debian packages and Debian setups (.run), KilitX Mobil (Android APK, unsigned iOS IPA, web zip)"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "KilitX $TAG" --notes "Windows x64 and 32-bit (x86) installers (KilitX-Setup; LabKilit-Setup is the same file, kept for updates from 1.20 and earlier; lab-istemci_*.deb is the transitional client package for updates from 1.24 and earlier), Windows zips, Linux amd64 and i386 (32-bit), Pardus 23 / Debian 12 (amd64, *-pardus23-*), Debian packages and Debian setups (.run), KilitX Mobil (Android APK, unsigned iOS IPA, web zip)"
           gh release upload "$TAG" release/windows/* release/windows-x86/* release/linux/*.deb release/linux/*.run release/linux/*.tar.gz release/linux/LINUX-SHA256SUMS.txt release/linux/LINUX-SHA256SUMS.txt.sig release/linux-i386/* release/pardus23/* release/android/* release/web/* --clobber
           if [ -d release/ios ]; then gh release upload "$TAG" release/ios/* --clobber; fi

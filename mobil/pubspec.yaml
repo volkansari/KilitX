@@ -1,7 +1,7 @@
 name: lab_kilit_mobil
 description: "KilitX Mobil - öğretmen telefonu için 5 haneli kilit açma kodu üretici."
 publish_to: "none"
-version: 1.24.3+35
+version: 1.25.0+36
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

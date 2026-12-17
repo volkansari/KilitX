@@ -2,6 +2,6 @@
 Type=Application
 Name=KilitX
 Comment=KilitX öğrenci istemcisi
-Exec=/usr/bin/lab-istemci
+Exec=/usr/bin/kilitx-istemci
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

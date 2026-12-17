@@ -74,7 +74,7 @@ Name: "ozel"; Description: "Özel kurulum"; Flags: iscustom
 
 [Components]
 Name: "yonetim"; Description: "Yönetim paneli (lab-yonetim)"; Types: ogretmen tam
-Name: "istemci"; Description: "Öğrenci istemcisi (lab-istemci, kilit ekranı)"; Types: ogrenci tam
+Name: "istemci"; Description: "Öğrenci istemcisi (kilitx-istemci, kilit ekranı)"; Types: ogrenci tam
 
 [Tasks]
 Name: "guvenlikduvari"; Description: "Güvenlik duvarında gerekli portlara izin ver"; GroupDescription: "Ağ:"
@@ -83,12 +83,12 @@ Name: "masaustu"; Description: "Masaüstüne yönetim paneli kısayolu koy"; Gro
 
 [Files]
 Source: "{#BinDir}\lab-yonetim.exe"; DestDir: "{app}"; Components: yonetim; Flags: ignoreversion
-Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
+Source: "{#BinDir}\kilitx-istemci.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
 ; KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): SYSTEM olarak ayrı adlı kopyadan çalışır,
-; böylece güncelleme sırasında lab-istemci.exe kilitli kalmaz.
-Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}"; DestName: "kilitx-servis.exe"; Components: istemci; Flags: ignoreversion
+; böylece güncelleme sırasında kilitx-istemci.exe kilitli kalmaz.
+Source: "{#BinDir}\kilitx-istemci.exe"; DestDir: "{app}"; DestName: "kilitx-servis.exe"; Components: istemci; Flags: ignoreversion
 ; Yönetim panelindeki "Kurulum" penceresinin öğrenci paketi oluşturabilmesi için istemcinin bir kopyası
-Source: "{#BinDir}\lab-istemci.exe"; DestDir: "{app}\dagitim"; Components: yonetim and not istemci; Flags: ignoreversion
+Source: "{#BinDir}\kilitx-istemci.exe"; DestDir: "{app}\dagitim"; Components: yonetim and not istemci; Flags: ignoreversion
 ; Kilit ekranında video oynatmak için ffmpeg (derleme klasöründe varsa eklenir; CI x64 için indirir).
 #define FfmpegExe AddBackslash(SourcePath) + BinDir + "\ffmpeg.exe"
 #if FileExists(FfmpegExe)
@@ -100,6 +100,9 @@ Source: "..\README.md"; DestDir: "{app}"; DestName: "BENIOKU.md"; Flags: ignorev
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
+; 1.24 ve öncesi: istemcinin eski adı
+Type: files; Name: "{app}\lab-istemci.exe"
+Type: files; Name: "{app}\dagitim\lab-istemci.exe"
 ; Proje adı Lab Kilit -> KilitX: eski adlı kısayolları temizle
 Type: files; Name: "{autodesktop}\Lab Kilit Yönetim.lnk"
 Type: files; Name: "{commondesktop}\Lab Kilit Dosya Gönder.lnk"
@@ -117,14 +120,14 @@ Type: files; Name: "{group}\KilitX Dosya Gönder.lnk"
 Name: "{group}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim
 Name: "{group}\KilitX Yönetim (konsol)"; Filename: "{app}\lab-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
 Name: "{autodesktop}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim; Tasks: masaustu
-Name: "{group}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "pencere"; Components: istemci
-Name: "{commondesktop}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "pencere"; Components: istemci; Tasks: gonderkisayol
+Name: "{group}\KilitX"; Filename: "{app}\kilitx-istemci.exe"; Parameters: "pencere"; Components: istemci
+Name: "{commondesktop}\KilitX"; Filename: "{app}\kilitx-istemci.exe"; Parameters: "pencere"; Components: istemci; Tasks: gonderkisayol
 Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
 
 [Registry]
 ; İstemci her kullanıcının oturumunda başlar; bu bir seçenek değildir (yoksa diğer hesaplar kilitsiz kalır).
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "LabKilit"; Flags: deletevalue; Components: istemci
-Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KilitX"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KilitX"; ValueData: """{app}\kilitx-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci
 
 [Run]
 ; Güvenlik duvarı: önce eski kurallar (1.20 ve öncesinde "LabKilit ...") silinir, sonra eklenir (yeniden kurulumda çift kural oluşmaz).
@@ -143,14 +146,15 @@ Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kur"; Flags: runhidden;
 Filename: "{app}\lab-yonetim.exe"; Description: "KilitX Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
 ; Panelden yapılan güncellemede (/PANELIBASLAT=1) kurulum bitince panel yeniden açılır.
 Filename: "{app}\lab-yonetim.exe"; Flags: nowait runasoriginaluser; Components: yonetim; Check: PanelBaslat
-Filename: "{app}\lab-istemci.exe"; Description: "KilitX istemcisini şimdi başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Components: istemci
+Filename: "{app}\kilitx-istemci.exe"; Description: "KilitX istemcisini şimdi başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Components: istemci
 
 [UninstallRun]
 ; Yalnızca KilitX'in açtığı otomatik girişi kapatır.
 Filename: "{app}\kilitx-servis.exe"; Parameters: "otomatik-giris-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "OtomatikGiris"
 Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kaldir"; Flags: runhidden skipifdoesntexist; RunOnceId: "Servis"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-servis.exe"; Flags: runhidden; RunOnceId: "KillServis"
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-istemci.exe"; Flags: runhidden; RunOnceId: "KillIstemci"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-istemci.exe"; Flags: runhidden; RunOnceId: "KillIstemci"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-istemci.exe"; Flags: runhidden; RunOnceId: "KillEskiIstemci"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-yonetim.exe"; Flags: runhidden; RunOnceId: "KillYonetim"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
@@ -513,6 +517,8 @@ begin
   { Servis istemciden önce kapanır: arka plandaki oturumlarda istemciyi o başlatır. Servis, uzaktan güncellemede bu kurulumu başlatan süreçtir; kurulum ondan bağımsız sürer. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-kilit-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { 1.24 ve öncesindeki adı }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-yonetim.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';

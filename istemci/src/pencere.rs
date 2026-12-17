@@ -1,5 +1,5 @@
 //! Öğrenci bilgisayarındaki KilitX penceresi: kilitleme ve gelen dosyalar.
-//! Çalıştırma: lab-istemci pencere
+//! Çalıştırma: kilitx-istemci pencere
 //!
 //! Öğrenci bilgisayarından dosya gönderilemez (bilerek): zararlı yazılım öğretmen bilgisayarına ya da
 //! diğer bilgisayarlara bu yolla taşınmasın.
@@ -34,7 +34,7 @@ pub fn about_text() -> String {
 /// Ajana yerel kontrol portundan istek gönderir.
 fn ask(req: CtrlReq) -> Result<CtrlResp, String> {
     let mut s = connect(&format!("127.0.0.1:{LOCAL_CTRL_PORT}"), LOCAL_CTRL_PORT, Duration::from_secs(2))
-        .map_err(|_| tr!("KilitX istemcisi çalışmıyor. Önce lab-istemci programını başlatın.").to_string())?;
+        .map_err(|_| tr!("KilitX istemcisi çalışmıyor. Önce kilitx-istemci programını başlatın.").to_string())?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
     write_frame(&mut s, &req).map_err(|e| e.to_string())?;
     read_frame(&mut s).map_err(|e| e.to_string())
@@ -52,12 +52,12 @@ fn lock_now() -> (Result<CtrlResp, String>, Option<String>) {
     }
 }
 
-/// `lab-istemci pencere`
+/// `kilitx-istemci pencere`
 pub fn run() {
     show(ClientApp { info: ask(CtrlReq::Info), lock_error: None });
 }
 
-/// `lab-istemci kilitle`: sormadan kilitler. Pencere yalnızca kilitlenemezse, nedenini göstermek için açılır.
+/// `kilitx-istemci kilitle`: sormadan kilitler. Pencere yalnızca kilitlenemezse, nedenini göstermek için açılır.
 pub fn run_lock() {
     let (info, lock_error) = lock_now();
     if lock_error.is_some() {

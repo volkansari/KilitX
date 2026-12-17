@@ -28,7 +28,7 @@ const VIDEO_START_TIMEOUT: Duration = Duration::from_secs(10);
 /// Hareketli GIF'te en fazla bu kadar kare tutulur (bellek sınırı).
 const GIF_MAX_FRAMES: usize = 300;
 
-/// ffmpeg programı: Windows'ta önce lab-istemci.exe'nin yanındaki ffmpeg.exe, sonra PATH.
+/// ffmpeg programı: Windows'ta önce kilitx-istemci.exe'nin yanındaki ffmpeg.exe, sonra PATH.
 pub fn ffmpeg_path() -> PathBuf {
     #[cfg(windows)]
     {
@@ -250,7 +250,7 @@ impl MediaSlot {
 
     fn fail(&mut self, why: impl Into<String>) {
         let why = why.into();
-        eprintln!("[lab-istemci] Medya gösterilemedi ({}): {why}", self.item.path.display());
+        eprintln!("[kilitx-istemci] Medya gösterilemedi ({}): {why}", self.item.path.display());
         self.current = None;
         self.pending = None;
         self.state = SlotState::Failed(why);

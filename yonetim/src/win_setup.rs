@@ -149,7 +149,7 @@ impl SetupWin {
                         None => ui.colored_label(egui::Color32::from_rgb(190, 40, 40), tr!("bulunamadı")),
                     };
                     if ui.button(tr!("Seç…")).clicked() {
-                        if let Some(p) = rfd::FileDialog::new().set_title(tr!("lab-istemci programını seçin")).pick_file() {
+                        if let Some(p) = rfd::FileDialog::new().set_title(tr!("kilitx-istemci programını seçin")).pick_file() {
                             self.client_exe = Some(p);
                         }
                     }
@@ -366,7 +366,7 @@ impl SetupWin {
 /// Yönetim programının yanında (veya `dagitim` alt klasöründe) istemci programını arar.
 fn find_client_exe() -> Option<PathBuf> {
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let names = ["lab-istemci.exe", "lab-istemci"];
+    let names = ["kilitx-istemci.exe", "kilitx-istemci"];
     [dir.clone(), dir.join("dagitim")]
         .iter()
         .flat_map(|d| names.iter().map(move |n| d.join(n)))
@@ -385,7 +385,7 @@ fn safe_name(s: &str) -> String {
 pub fn build_package(dir: &Path, client_exe: &Path, k: &KurulumAyarlari, keys: &KeyPackage) -> io::Result<PathBuf> {
     fs::create_dir_all(dir)?;
     let windows = client_exe.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"));
-    let exe_name = if windows { "lab-istemci.exe" } else { "lab-istemci" };
+    let exe_name = if windows { "kilitx-istemci.exe" } else { "kilitx-istemci" };
     fs::copy(client_exe, dir.join(exe_name))?;
     save_json(&dir.join(KURULUM_FILE), k)?;
     // Panelin açık anahtarı (her zaman) ve istenirse kilit açma anahtarları; kurulum servise aktarır.
@@ -503,7 +503,7 @@ mod tests {
         assert!(!String::from_utf8_lossy(&raw).contains("panel_pub"));
         let back_keys = KeyPackage::open(&raw).unwrap();
         assert_eq!(back_keys, keys);
-        assert_eq!(fs::read(out.join("lab-istemci.exe")).unwrap(), b"MZ-test");
+        assert_eq!(fs::read(out.join("kilitx-istemci.exe")).unwrap(), b"MZ-test");
         assert!(!out.join("ffmpeg.exe").exists());
         // İstemcinin yanında ffmpeg.exe varsa pakete eklenir (kilit ekranı videoları için).
         fs::write(base.join("ffmpeg.exe"), b"MZ-ffmpeg").unwrap();
@@ -535,7 +535,7 @@ mod tests {
         fs::write(&exe, b"MZ").unwrap();
         let out = build_installer_package(&base.join("win"), "windows-x86", &exe, &k, &keys).unwrap();
         assert!(fs::read_to_string(out.join("kur.bat")).unwrap().contains("KilitX-Setup-1.10.0-x86.exe\" /VERYSILENT"));
-        assert!(out.join("kaldir.bat").is_file() && !out.join("lab-istemci.exe").exists());
+        assert!(out.join("kaldir.bat").is_file() && !out.join("kilitx-istemci.exe").exists());
         let _ = fs::remove_dir_all(&base);
     }
 

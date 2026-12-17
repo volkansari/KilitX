@@ -222,7 +222,7 @@ pub fn run() {
                             }
                         }
                         Ok(LockIn::CountdownFinished) => sh3.lock().unwrap().finished = Some(Instant::now()),
-                        Err(e) => eprintln!("[lab-istemci] Kilit ekranı durumu okunamadı: {e}"),
+                        Err(e) => eprintln!("[kilitx-istemci] Kilit ekranı durumu okunamadı: {e}"),
                     }
                     ctx.request_repaint();
                 }

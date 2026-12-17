@@ -411,8 +411,8 @@ impl App {
                         ui.label(RichText::new("🖥").size(64.0).color(Color32::from_gray(170)));
                         ui.label(RichText::new(tr!("Henüz bağlı bilgisayar yok")).size(20.0));
                         ui.label(tr!(
-                            "Öğrenci bilgisayarlarında lab-istemci programını çalıştırın. İstemciler bu bilgisayarı\n\
-                             ağda otomatik bulur; bulamazsa:  lab-istemci --sunucu {ip}",
+                            "Öğrenci bilgisayarlarında kilitx-istemci programını çalıştırın. İstemciler bu bilgisayarı\n\
+                             ağda otomatik bulur; bulamazsa:  kilitx-istemci --sunucu {ip}",
                             ip = self.local_ip
                         ));
                     });

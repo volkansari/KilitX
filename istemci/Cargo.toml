@@ -1,5 +1,5 @@
 [package]
-name = "lab-istemci"
+name = "kilitx-istemci"
 version.workspace = true
 edition.workspace = true
 description = "KilitX - Öğrenci bilgisayarı istemcisi (kilit ekranı, dosya transferi)"
@@ -65,6 +65,9 @@ recommends = "ffmpeg, pulseaudio-utils, ethtool, iw"
 section = "admin"
 # KilitX servisini (systemd) etkinleştirir / kaldırır.
 maintainer-scripts = "../packaging/linux/istemci-deb"
+# 1.24 ve öncesinde paketin adı lab-istemci idi; onun yerine geçer.
+conflicts = "lab-istemci"
+replaces = "lab-istemci"
 priority = "optional"
 extended-description = """
 KilitX öğrenci bilgisayarları için arka plan istemcisidir.
@@ -72,7 +75,7 @@ Kilit ekranı, uzak masaüstü (izleme ve kontrol), dosya transferi, uzaktan kom
 ve imzalı sürümlerle uzaktan güncellemeyi destekler.
 """
 assets = [
-    ["target/release/lab-istemci", "/usr/bin/lab-istemci", "755"],
+    ["target/release/kilitx-istemci", "/usr/bin/kilitx-istemci", "755"],
     ["../packaging/linux/kilitx-autostart.desktop", "/etc/xdg/autostart/kilitx.desktop", "644"],
     ["../packaging/linux/kilitx-servis.service", "/lib/systemd/system/kilitx-servis.service", "644"],
     ["../packaging/linux/kilitx-gonder.desktop", "/usr/share/applications/kilitx-gonder.desktop", "644"],
@@ -83,3 +86,10 @@ assets = [
     ["../assets/ikon/kilitx-256.png", "/usr/share/icons/hicolor/256x256/apps/kilitx.png", "644"],
     ["../assets/ikon/kilitx-512.png", "/usr/share/icons/hicolor/512x512/apps/kilitx.png", "644"],
 ]
+
+# Geçiş paketi (cargo deb --variant lab-istemci): 1.24 ve öncesi istemciler uzaktan güncellemede bu adı arar.
+# İçeriği aynıdır. Kaldırılırsa o sürümler uzaktan güncellenemez.
+[package.metadata.deb.variants.lab-istemci]
+name = "lab-istemci"
+conflicts = "kilitx-istemci"
+replaces = "kilitx-istemci"

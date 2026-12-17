@@ -283,7 +283,7 @@ impl SettingsWin {
             let ip = kilitx_common::net::local_ip().map(|i| i.to_string()).unwrap_or_else(|| tr!("bilinmiyor").into());
             ui.label(tr!("Bu bilgisayarın IP adresi: {ip}", ip = ip));
             ui.weak(tr!("İstemciler sunucuyu ağda otomatik bulur. Farklı bir alt ağdaysalar istemciyi şu şekilde başlatın:"));
-            ui.monospace(format!("lab-istemci --sunucu {ip}"));
+            ui.monospace(format!("kilitx-istemci --sunucu {ip}"));
         });
         section(ui, tr!("Kullanılan portlar (güvenlik duvarında izin verin)"), |ui| {
             egui::Grid::new("ports").num_columns(2).show(ui, |ui| {

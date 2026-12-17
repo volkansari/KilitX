@@ -78,7 +78,7 @@ fn listen_loop(me: AgentRef) {
             true
         });
         if let Err(e) = res {
-            eprintln!("[lab-istemci] Mobil bulut bağlantısı: {e}");
+            eprintln!("[kilitx-istemci] Mobil bulut bağlantısı: {e}");
             thread::sleep(Duration::from_secs(20));
         }
     }
@@ -98,7 +98,7 @@ fn forward_keylist(sid: &str, tree: &Value, last: &mut Option<Value>) {
     match servis::call(&SvcReq::CloudKeys { sid: sid.into(), list }) {
         Ok(SvcResp::Ok) => *last = Some(v.clone()),
         Ok(SvcResp::Error(e)) => {
-            eprintln!("[lab-istemci] Buluttaki anahtar listesi reddedildi: {e}");
+            eprintln!("[kilitx-istemci] Buluttaki anahtar listesi reddedildi: {e}");
             *last = Some(v.clone());
         }
         // Servise ulaşılamadı: sonraki olayda yeniden denenir.
@@ -144,7 +144,7 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
                 match serde_json::from_slice::<Istek>(&plain) {
                     Ok(istek) if (now - istek.t).abs() <= COMMAND_WINDOW_SECS => run_command(me, &teacher, admin, istek.komut),
                     Ok(_) => {}
-                    Err(e) => eprintln!("[lab-istemci] Telefon komutu anlaşılamadı ({teacher}): {e}"),
+                    Err(e) => eprintln!("[kilitx-istemci] Telefon komutu anlaşılamadı ({teacher}): {e}"),
                 }
             }
             Opened::Rejected(e) => {
@@ -175,7 +175,7 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
                 let k = match serde_json::from_slice::<IslemKaydi>(&plain) {
                     Ok(k) => k,
                     Err(e) => {
-                        eprintln!("[lab-istemci] Telefon değişikliği anlaşılamadı ({teacher}): {e}");
+                        eprintln!("[kilitx-istemci] Telefon değişikliği anlaşılamadı ({teacher}): {e}");
                         continue;
                     }
                 };
@@ -196,7 +196,7 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
             }
             Opened::Rejected(e) => {
                 seen.insert(id.clone());
-                eprintln!("[lab-istemci] Telefon değişikliği reddedildi: {e}");
+                eprintln!("[kilitx-istemci] Telefon değişikliği reddedildi: {e}");
             }
             Opened::NoService => {}
         }
@@ -500,7 +500,7 @@ fn status_loop(me: AgentRef) {
         match Rtdb::new(&c.sid, &c.db).put(&format!("bilgisayarlar/{cid}"), &kayit) {
             Ok(()) => last = Some((c.sid, c.kt, durum, Instant::now())),
             Err(e) => {
-                eprintln!("[lab-istemci] Mobil bulut durumu yazılamadı: {e}");
+                eprintln!("[kilitx-istemci] Mobil bulut durumu yazılamadı: {e}");
                 thread::sleep(Duration::from_secs(30));
             }
         }

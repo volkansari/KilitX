@@ -1,8 +1,14 @@
 #!/bin/sh
 set -e
-if [ "$1" = "purge" ]; then
-    # Servisin sakladığı mobil kod anahtarları ve kimliği
-    rm -rf /var/lib/kilitx /var/lib/kilitx-drive /var/lib/lab-kilit /var/lib/lab-kilit-drive
+# kilitx-istemci duruyorsa yalnızca eski adlı (lab-istemci) paket kalkıyordur: ayarlar ve anahtarlar onundur.
+if [ ! -e /usr/bin/kilitx-istemci ]; then
+    if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+        rm -f /usr/bin/lab-istemci
+    fi
+    if [ "$1" = "purge" ]; then
+        # Servisin sakladığı mobil kod anahtarları ve kimliği
+        rm -rf /var/lib/kilitx /var/lib/kilitx-drive /var/lib/lab-kilit /var/lib/lab-kilit-drive
+    fi
 fi
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload >/dev/null 2>&1 || true

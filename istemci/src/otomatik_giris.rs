@@ -16,7 +16,7 @@ use kilitx_common::tr;
 
 pub fn install(args: &[String]) {
     let Some(user) = args.first().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()) else {
-        eprintln!("{}", tr!("Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})", degisken = PASSWORD_ENV));
+        eprintln!("{}", tr!("Kullanım: kilitx-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})", degisken = PASSWORD_ENV));
         std::process::exit(2);
     };
     // Eski ad: 1.20 ve öncesine göre yazılmış dağıtım betikleri.

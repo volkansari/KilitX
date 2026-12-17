@@ -10,7 +10,7 @@ Okul bilgisayar laboratuvarları ve akıllı tahtalar için kilit ve uzaktan yö
 | Program | Nerede çalışır | Görevi |
 |---|---|---|
 | `lab-yonetim` | Öğretmen / yönetim bilgisayarı | Bilgisayarları listeler, kilitler, açar, mesaj, dosya ve komut gönderir; anahtar, duyuru, bildirim ve ayarları yönetir |
-| `lab-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, gönderilen dosyaları alır |
+| `kilitx-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, gönderilen dosyaları alır |
 
 Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 
@@ -103,7 +103,7 @@ Gerekenler: [Rust](https://rustup.rs) 1.87 veya üzeri.
 cargo build --release
 ```
 
-Çıktılar `target/release/` altında oluşur: `lab-yonetim(.exe)` ve `lab-istemci(.exe)`.
+Çıktılar `target/release/` altında oluşur: `lab-yonetim(.exe)` ve `kilitx-istemci(.exe)`.
 
 - **Windows:** Ek bir şey gerekmez (MSVC araç zinciri). Release derlemesinde konsol penceresi açılmaz.
 - **Linux:** Grafik arayüz için X11/Wayland ve OpenGL kütüphaneleri gerekir (masaüstü dağıtımlarında hazır gelir).
@@ -117,7 +117,7 @@ Her sürümde 64 bit Windows için `KilitX-Setup-<sürüm>-x64.exe`, 32 bit Wind
 | Kurulum türü | Kurulanlar |
 |---|---|
 | Öğretmen / yönetim bilgisayarı | `lab-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, UDP 7879) |
-| Öğrenci bilgisayarı | `lab-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "KilitX" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
+| Öğrenci bilgisayarı | `kilitx-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "KilitX" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
 | Tam kurulum | İkisi birden |
 
 Öğrenci kurulumunda yönetim bilgisayarının adresi ve grup (sınıf) sorulur. Adres boş bırakılırsa istemci sunucuyu ağda kendisi bulur.
@@ -142,12 +142,12 @@ iscc /DAppVersion=1.0.0 installer\kilitx.iss
 
 Yönetim panelindeki **📦 Kurulum** düğmesi, öğrenci bilgisayarlarına USB bellekle taşınabilecek bir klasör hazırlar. Önce öğrenci bilgisayarlarının **işletim sistemi** seçilir: Windows 64/32 bit, Linux 64 bit (Ubuntu 24.04, Debian 13 ve sonrası), Linux 32 bit, Pardus 23 / Debian 12.
 
-- **Panelle aynı işletim sistemi:** `lab-istemci.exe`, seçilen sunucu adresi ve grupla `kurulum.json`, `anahtarlar.lkp` (şifreli), `kur.bat` / `kaldir.bat` (Linux'ta `kur.sh` / `kaldir.sh`) ve `BENIOKU.txt`. İnternet gerekmez.
+- **Panelle aynı işletim sistemi:** `kilitx-istemci.exe`, seçilen sunucu adresi ve grupla `kurulum.json`, `anahtarlar.lkp` (şifreli), `kur.bat` / `kaldir.bat` (Linux'ta `kur.sh` / `kaldir.sh`) ve `BENIOKU.txt`. İnternet gerekmez.
 - **Başka işletim sistemi** (ör. Windows panelden Pardus tahtalar için): panelin sürümündeki resmi kurulum programı (`KilitX-Setup-….exe` ya da `.run`) GitHub'dan indirilir ve imzalı SHA-256 listesiyle doğrulanır. Pakete kurulum programı, `anahtarlar.lkp`, `kurulum.json`, onu sessiz kurulumla çalıştıran `kur.bat` / `kur.sh` ve `kaldir.bat` / `kaldir.sh` konur. İndirilen dosya saklanır; aynı sürüm bir daha indirilmez.
 
 Öğrenci bilgisayarında `kur.bat` yönetici olarak çalıştırılınca programı `C:\Program Files\KilitX` klasörüne kurar. Ayrıca KilitX servisini, güvenlik duvarı kuralını, tüm kullanıcılar için otomatik başlatmayı ve masaüstü kısayolunu ekler. Linux'ta `sudo sh kur.sh` KilitX servisini de kurar.
 
-**Anahtarlar pakette.** `anahtarlar.lkp` her zaman yönetim panelinin açık imza anahtarını içerir. **Kilit açma anahtarlarını pakete ekle** seçiliyse (varsayılan) tüm mobil ve USB anahtarlar da eklenir. Kurulum bunları yönetici yetkisiyle KilitX servisinin korumalı klasörüne aktarır (`lab-istemci anahtar-yukle`). Böylece bilgisayar yönetime hiç bağlanmadan da mobil kodla ya da USB anahtarla açılabilir. Bilgisayar yönetime ilk bağlandığında güncel anahtarlar panelden gelir ve paketten gelenlerin yerini alır. Dosya şifrelidir: bilgisayarda ya da tahtada açılınca içindeki anahtarlar okunmaz. Şifre programın içinde olduğundan bu, kaynak kodu inceleyen kararlı birine karşı tam koruma değildir; paketi yine de öğrencilerin erişemeyeceği yerde saklayın. Eski panellerin ürettiği düz `anahtarlar.json` dosyaları da kabul edilir.
+**Anahtarlar pakette.** `anahtarlar.lkp` her zaman yönetim panelinin açık imza anahtarını içerir. **Kilit açma anahtarlarını pakete ekle** seçiliyse (varsayılan) tüm mobil ve USB anahtarlar da eklenir. Kurulum bunları yönetici yetkisiyle KilitX servisinin korumalı klasörüne aktarır (`kilitx-istemci anahtar-yukle`). Böylece bilgisayar yönetime hiç bağlanmadan da mobil kodla ya da USB anahtarla açılabilir. Bilgisayar yönetime ilk bağlandığında güncel anahtarlar panelden gelir ve paketten gelenlerin yerini alır. Dosya şifrelidir: bilgisayarda ya da tahtada açılınca içindeki anahtarlar okunmaz. Şifre programın içinde olduğundan bu, kaynak kodu inceleyen kararlı birine karşı tam koruma değildir; paketi yine de öğrencilerin erişemeyeceği yerde saklayın. Eski panellerin ürettiği düz `anahtarlar.json` dosyaları da kabul edilir.
 
 > ⚠ Anahtarlar eklenmiş paket, tüm öğretmenlerin mobil anahtarlarını içerir. Paketi (USB bellek, paylaşım klasörü) öğrencilerin erişemeyeceği bir yerde saklayın.
 
@@ -194,7 +194,8 @@ Pardus 23 için her sürümde Debian 12 üzerinde derlenmiş ayrı dosyalar yay�
 | Dosya | İçerik |
 |---|---|
 | `KilitX-Setup-<sürüm>-pardus23-amd64.run` | Kurulum programı (önerilen) |
-| `lab-istemci_<sürüm>-1pardus23_amd64.deb`, `lab-yonetim_<sürüm>-1pardus23_amd64.deb` | Debian paketleri |
+| `kilitx-istemci_<sürüm>-1pardus23_amd64.deb`, `lab-yonetim_<sürüm>-1pardus23_amd64.deb` | Debian paketleri |
+| `lab-istemci_<sürüm>-1pardus23_amd64.deb` | Geçiş paketi: 1.24 ve öncesi istemciler uzaktan güncellemede bu adı arar (programın eski adı). Elle kurmayın |
 | `kilitx-linux-pardus23-amd64.tar.gz` | Yalnızca çalıştırılabilir dosyalar |
 | `LINUX-PARDUS23-SHA256SUMS.txt` | Sağlama toplamları |
 
@@ -228,7 +229,7 @@ GNOME 49 ve sonrası X11 oturumunu kaldırdı. Bu sürümlerde öğrenci bilgisa
 
 Paketleri elle kurmak isterseniz:
 ```bash
-sudo apt install ./lab-istemci_*.deb   # öğrenci
+sudo apt install ./kilitx-istemci_*.deb   # öğrenci (eski lab-istemci paketinin yerine geçer)
 sudo apt install ./lab-yonetim_*.deb   # öğretmen
 ```
 
@@ -244,19 +245,19 @@ sudo apt install ./lab-yonetim_*.deb   # öğretmen
 3. **Anahtarlar → Mobil Anahtar** bölümünden her öğretmen için bir mobil anahtar oluşturun ve öğretmenin telefonundaki uygulamaya girin (bkz. **KilitX Mobil** bölümü).
 
 #### 2. Öğrenci bilgisayarları
-1. `lab-istemci.exe` dosyasını örneğin `C:\Program Files\KilitX\` klasörüne kopyalayın.
+1. `kilitx-istemci.exe` dosyasını örneğin `C:\Program Files\KilitX\` klasörüne kopyalayın.
 2. Güvenlik duvarında TCP 7880 portuna izin verin:
    ```bat
    netsh advfirewall firewall add rule name="KilitX Dosya" dir=in action=allow protocol=TCP localport=7880
    ```
-3. Oturum açılışında otomatik başlaması için yönetici komut isteminde `lab-istemci.exe kur` komutunu çalıştırın; tüm kullanıcılar için ayarlanır, yönetici değilseniz yalnızca kendi hesabınız için (kaldırmak için `lab-istemci.exe kaldir`).
+3. Oturum açılışında otomatik başlaması için yönetici komut isteminde `kilitx-istemci.exe kur` komutunu çalıştırın; tüm kullanıcılar için ayarlanır, yönetici değilseniz yalnızca kendi hesabınız için (kaldırmak için `kilitx-istemci.exe kaldir`).
 4. İsteğe bağlı ayarlar (ilk çalıştırmada bir kez verilir, sonra kaydedilir):
    ```bat
-   lab-istemci.exe --grup 10-A
-   lab-istemci.exe --sunucu 192.168.1.10
+   kilitx-istemci.exe --grup 10-A
+   kilitx-istemci.exe --sunucu 192.168.1.10
    ```
    Sunucu ve istemciler farklı alt ağlardaysa istemci paneli diğer IP gruplarını tarayarak da bulur (192.168.0.0/16, 172.16.0.0/16, 10.0.0.0/16); daha hızlı bağlanması ya da panel bu aralıkların dışındaysa `--sunucu` verin.
-5. **KilitX penceresi için kısayol (isteğe bağlı):** Hedefi `"C:\Program Files\KilitX\lab-istemci.exe" pencere` olan bir kısayol koyun. Pencerede **Kilitle** ve **Dosyalar** düğmeleri bulunur.
+5. **KilitX penceresi için kısayol (isteğe bağlı):** Hedefi `"C:\Program Files\KilitX\kilitx-istemci.exe" pencere` olan bir kısayol koyun. Pencerede **Kilitle** ve **Dosyalar** düğmeleri bulunur.
 
 ### Güncelleme (GitHub üzerinden)
 
@@ -276,7 +277,7 @@ Yönetim paneli açılışta GitHub'daki son sürümü denetler. Yeni sürüm va
 ### Öğrenci bilgisayarlarından uzaktan kaldırma
 Ana ekranda bilgisayarları seçip **🗑 Programı Kaldır**'a basın ve onaylayın.
 - Her bilgisayara, o bilgisayarın KilitX servisine ve o ana bağlı, panelin anahtarıyla imzalı bir komut gider. Servis yalnızca sabitlediği panelin imzasını kabul eder; komut 10 dakika sonra geçersizdir. Bu yüzden ağdaki sahte bir "yönetim" bilgisayarları kaldıramaz.
-- Windows'ta kurulum programıyla kurulduysa onun kaldırıcısı çalışır (Programlar listesinden de silinir). Panelin kurulum paketiyle (`kur.bat`) kurulduysa `kaldir.bat` adımları uygulanır. Linux'ta paket (`apt-get purge lab-istemci`) ya da `kaldir.sh` adımları çalışır.
+- Windows'ta kurulum programıyla kurulduysa onun kaldırıcısı çalışır (Programlar listesinden de silinir). Panelin kurulum paketiyle (`kur.bat`) kurulduysa `kaldir.bat` adımları uygulanır. Linux'ta paket (`apt-get purge kilitx-istemci`) ya da `kaldir.sh` adımları çalışır.
 - Gerekenler: istemci 1.8.0 veya üstü, KilitX servisi çalışıyor ve bilgisayar çevrimiçi. Yönetim paneli de kurulu olan (öğretmen) bilgisayarlar uzaktan kaldırılmaz.
 
 ### Bilgisayarları uzaktan açma (Wake on LAN / WLAN)
@@ -344,7 +345,7 @@ Servis yalnızca `127.0.0.1:7882` üzerinden istemci ajanına hizmet verir ve ik
 
 - **Panel imzası.** Yönetim panelinin de kalıcı bir imza anahtarı vardır (`panel.key`, panelin veri klasöründe). Panel her anahtar paketini imzalar. Servis panelin açık anahtarını sabitler: kurulum paketinden (`anahtarlar.lkp`), yoksa 1.6'dan yükseltilen bilgisayarlarda ilk imzalı paketten. Sonra yalnızca o panelin imzaladığı paketleri kabul eder; öğrenci servise kendi anahtarını yükleyemez, öğretmen anahtarlarını silemez. USB anahtar özetleri de bu imzalı paketle servise gider ve korumalı klasörde saklanır.
 
-Yönetim paneli başka bir bilgisayara taşınırsa `panel.key` dosyasını da taşıyın. Taşınamadıysa öğrenci bilgisayarları yeni panelin paketlerini reddeder: yeni panelden kurulum paketi oluşturup kurun ya da öğrenci bilgisayarında yönetici olarak `lab-istemci panel-sifirla` (Windows: `"C:\Program Files\KilitX\kilitx-servis.exe" panel-sifirla`) çalıştırın.
+Yönetim paneli başka bir bilgisayara taşınırsa `panel.key` dosyasını da taşıyın. Taşınamadıysa öğrenci bilgisayarları yeni panelin paketlerini reddeder: yeni panelden kurulum paketi oluşturup kurun ya da öğrenci bilgisayarında yönetici olarak `kilitx-istemci panel-sifirla` (Windows: `"C:\Program Files\KilitX\kilitx-servis.exe" panel-sifirla`) çalıştırın.
 
 Bir bilgisayar yeniden kurulursa servisin kimliği değişir. Panel bu durumda mobil anahtarları göndermez ve günlüğe uyarı yazar. Yönetici **🔑 Anahtarlar** penceresinin altından yeni kimliği onaylar.
 
@@ -498,8 +499,8 @@ Gösteri sırasında üstte okul adı ve saat, altta **Kilidi Aç** düğmesi du
 - **Videolar:** MP4, WEBM, MKV, AVI, MOV, WMV, MPG. Ses olmadan ve sonuna kadar oynatılır. Zayıf bilgisayarlarda akıcı kalması için en fazla 1280 piksel genişlikte, saniyede 25 karede çözülür.
 - **ffmpeg:** Videolar için öğrenci bilgisayarında [ffmpeg](https://ffmpeg.org) gerekir.
   - 64 bit Windows kurulumu (`KilitX-Setup-…-x64.exe`) ve `kilitx-windows-x64.zip` ffmpeg'i (LGPL) içinde getirir. Paneldeki **📦 Kurulum** paketine de eklenir.
-  - Debian, Ubuntu ve Pardus'ta `lab-istemci` paketi ffmpeg'i önerilen paket olarak kurar. İnternet yoksa sonradan `sudo apt install ffmpeg` ile kurulabilir.
-  - 32 bit Windows için ffmpeg dağıtılmaz. Video gerekiyorsa `ffmpeg.exe` dosyasını `lab-istemci.exe` ile aynı klasöre koyun.
+  - Debian, Ubuntu ve Pardus'ta `kilitx-istemci` paketi ffmpeg'i önerilen paket olarak kurar. İnternet yoksa sonradan `sudo apt install ffmpeg` ile kurulabilir.
+  - 32 bit Windows için ffmpeg dağıtılmaz. Video gerekiyorsa `ffmpeg.exe` dosyasını `kilitx-istemci.exe` ile aynı klasöre koyun.
   - ffmpeg yoksa videolar atlanır, resimler yine gösterilir.
 - Dosyalar yönetim bilgisayarında veri klasörünün `medya` alt klasöründe saklanır. Öğrenci bilgisayarlarında `medya-onbellek` klasörüne iner. Sunucuya ulaşılamasa da inmiş dosyalar gösterilmeye devam eder. Listeden silinen dosyalar öğrenci bilgisayarlarından da silinir.
 
@@ -583,7 +584,7 @@ Ayrıntılar: [locales/README.md](locales/README.md).
 ```
            UDP 7879 (keşif)
  ┌──────────────┐ <──────────────────── ┌──────────────┐
- │ lab-yonetim  │  TCP 7878 (komutlar)   │ lab-istemci  │──┐ kilit ekranı (ayrı süreç,
+ │ lab-yonetim  │  TCP 7878 (komutlar)   │ kilitx-istemci  │──┐ kilit ekranı (ayrı süreç,
  │ (öğretmen)   │ <────────────────────> │  (öğrenci)   │  │ kapatılırsa yeniden açılır)
  │  TCP 7877 ◄──┼── Drive, medya çekme   │  TCP 7880 ◄──┼──┘ dosya alma
  └──────────────┘    güncelleme          └──────────────┘

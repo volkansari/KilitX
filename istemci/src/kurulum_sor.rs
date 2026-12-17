@@ -1,5 +1,5 @@
 //! Kurulumun sorduğu pencere: bilgisayarın adı ve otomatik açılacak kullanıcı hesabı
-//! (`lab-istemci kurulum-sor [ad] [hesap] [--hesaplar <satır satır>] [--secili <hesap>]`).
+//! (`kilitx-istemci kurulum-sor [ad] [hesap] [--hesaplar <satır satır>] [--secili <hesap>]`).
 //!
 //! - Windows: yanıtlar hemen uygulanır (yönetici). Pencere açılamazsa konsolda sorulur.
 //! - Linux: yanıtlar standart çıktıya `ad=…` ve `hesap=…` satırlarıyla yazılır (`hesap=-`: otomatik giriş yok),

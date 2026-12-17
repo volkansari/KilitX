@@ -19,7 +19,7 @@ pub fn send(ev: RemoteInput) {
             let mut inj = match imp::Injector::new() {
                 Ok(i) => i,
                 Err(e) => {
-                    eprintln!("[lab-istemci] Uzaktan kontrol kullanılamıyor: {e}");
+                    eprintln!("[kilitx-istemci] Uzaktan kontrol kullanılamıyor: {e}");
                     for _ in rx {}
                     return;
                 }

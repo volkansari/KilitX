@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
-if [ "$1" = "remove" ] && command -v systemctl >/dev/null 2>&1; then
+# Paketin adı değişirken (lab-istemci -> kilitx-istemci) eskisi "remove in-favour" ile kalkar; servis durdurulmaz.
+# KILITX_SERVIS: kurulumu servisin kendisi yürütüyor, durdurulursa güncelleme yarıda kalır.
+if [ "$1" = "remove" ] && [ "${2:-}" != "in-favour" ] && [ -z "${KILITX_SERVIS:-}" ] && command -v systemctl >/dev/null 2>&1; then
     systemctl disable kilitx-servis.service >/dev/null 2>&1 || true
     if [ -d /run/systemd/system ]; then
         systemctl stop kilitx-servis.service >/dev/null 2>&1 || true

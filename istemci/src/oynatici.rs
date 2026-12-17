@@ -1,4 +1,4 @@
-//! Müzik / video oynatıcısı (kilit açıkken): `lab-istemci oynatici`.
+//! Müzik / video oynatıcısı (kilit açıkken): `kilitx-istemci oynatici`.
 //!
 //! Ajan süreci başlatır, ilk satırda [`Acilis`], sonra [`OynaticiKomutu`] satırlarını (JSON) stdin'e
 //! yazar; oynatıcı durumunu [`OynatmaDurumu`] satırlarıyla stdout'a bildirir. stdin kapanırsa
@@ -250,7 +250,7 @@ fn apply_gain(pcm: &mut [u8], volume: u8) {
 
 fn audio_loop(mut out: impl Read, saat: &Saat, stop: &AtomicBool, st: &SesDurumu, volume: &AtomicU8) {
     let mute = |e: String| {
-        eprintln!("[lab-istemci] Ses çalınamıyor: {e}");
+        eprintln!("[kilitx-istemci] Ses çalınamıyor: {e}");
         st.muted.store(true, Ordering::SeqCst);
     };
     let mut sink = ses::Cikis::ac().map_err(mute).ok();

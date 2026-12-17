@@ -58,7 +58,7 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           $bin = "target\iss-test"
           New-Item -ItemType Directory -Force $bin, dist | Out-Null
-          "lab-yonetim.exe", "lab-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
+          "lab-yonetim.exe", "kilitx-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
           & $iscc /Q "/DAppVersion=0.0.0" "/DBinDir=..\$bin" installer/kilitx.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Eski adlı (LabKilit) gerçek 1.20.0 kurulumunun üzerine sessiz güncelleme: uzaktan güncellemenin yaptığı gibi.
@@ -103,6 +103,8 @@ jobs:
           Assert ((Get-Content "$new\kurulum.json" -Raw) -match "10\.0\.0\.9") "sunucu ayarı korundu"
           Assert ((Get-Content "$new\kurulum.json" -Raw -Encoding utf8) -match '"name": "Tahta 10-A"') "bilgisayarın adı kaydedildi"
           Assert (-not (Test-Path $old)) "eski program klasörü kalktı"
+          Assert ((Test-Path "$new\kilitx-istemci.exe") -and -not (Test-Path "$new\lab-istemci.exe")) "istemci yeni adıyla kuruldu"
+          Assert ($(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run").KilitX -like "*\kilitx-istemci.exe*") "otomatik başlatma yeni adla"
           Assert ((Test-Path $newKey) -and (Get-FileHash $newKey).Hash -eq $id) "servis kimliği ve anahtarları taşındı"
           Assert (-not (Test-Path "$env:ProgramData\LabKilit")) "eski servis klasörü kalktı"
           Assert ([bool](Get-Process kilitx-servis -ErrorAction SilentlyContinue)) "yeni servis çalışıyor"
@@ -114,7 +116,7 @@ jobs:
           $p = Start-Process "$new\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
           $p.WaitForExit(120000) | Out-Null
           Start-Sleep 8
-          Assert (-not (Test-Path "$new\lab-istemci.exe")) "kaldırma"
+          Assert (-not (Test-Path "$new\kilitx-istemci.exe")) "kaldırma"
 
   rust-linux-i386:
     name: Rust check (Linux i386, 32 bit)
@@ -166,7 +168,8 @@ jobs:
             )
             export KILITX_VARIANT=pardus23
             cargo build --release --workspace
-            cargo deb -p lab-istemci --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-istemci --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-istemci --variant lab-istemci --no-build --deb-revision 1pardus23
             cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
             mkdir -p /tmp/debs && cp target/debian/*pardus23*.deb /tmp/debs/
             sh packaging/linux/run-olustur.sh 0.0.0 amd64 -pardus23 /tmp/debs /tmp/kurulum.run
@@ -176,18 +179,57 @@ jobs:
             sleep 3; kill $svc; wait $svc || true
             kimlik=$(sha256sum < /var/lib/lab-kilit/kimlik.key)
             mkdir -p ~/.config/lab-kilit && echo deneme > ~/.config/lab-kilit/panel.key
-            dpkg -i --force-downgrade /tmp/debs/*.deb
+            # Uzaktan güncelleme, servisin yaptığı gibi. Kapsayıcıda systemd yok: sahte systemctl çağrıları yazar.
+            # Servis hiçbir adımda durdurulmamalı, yoksa güncelleme yarıda kalır.
+            printf "#!/bin/sh\necho \"\$*\" >> /tmp/systemctl.log\n" > /usr/local/bin/systemctl
+            chmod +x /usr/local/bin/systemctl; mkdir -p /run/systemd/system; : > /tmp/systemctl.log
+            uzak() {
+              KILITX_SERVIS=1 LABKILIT_SERVIS=1 DEBIAN_FRONTEND=noninteractive apt-get install -y \
+                -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+            }
+            # 1. adım: eski istemci lab-istemci adlı dosyayı ister; program yeni adına geçer, eski yol da çalışır.
+            uzak /tmp/debs/lab-istemci_*.deb /tmp/debs/lab-yonetim_*.deb
+            test "$(readlink /usr/bin/lab-istemci)" = kilitx-istemci
+            /usr/bin/lab-istemci --help > /dev/null
+            # 2. adım: sonraki güncelleme paketin adını da değiştirir.
+            uzak /tmp/debs/kilitx-istemci_*.deb
+            cat /tmp/systemctl.log
+            if grep -E "^(stop|disable).* ?kilitx-servis|^restart" /tmp/systemctl.log; then echo "güncelleme servisi durdurdu"; exit 1; fi
+            test "$(readlink /usr/bin/lab-istemci)" = kilitx-istemci
+            grep -qx "Exec=/usr/bin/kilitx-istemci" /etc/xdg/autostart/kilitx.desktop
+            grep -q "^ExecStart=/usr/bin/kilitx-istemci servis" /lib/systemd/system/kilitx-servis.service
+            if dpkg -s lab-istemci 2>/dev/null | grep -q "ok installed"; then echo "eski paket kaldı"; exit 1; fi
+            rm -r /usr/local/bin/systemctl /run/systemd/system
             grep -q "10.0.0.9" /etc/kilitx/kurulum.json
             test ! -e /etc/lab-kilit
             test ! -e /etc/xdg/autostart/lab-kilit.desktop
             test ! -e /lib/systemd/system/lab-kilit-servis.service
-            /usr/bin/lab-istemci servis & svc=$!
+            /usr/bin/kilitx-istemci servis & svc=$!
             sleep 3; kill $svc; wait $svc || true
             test "$kimlik" = "$(sha256sum < /var/lib/kilitx/kimlik.key)"
             test ! -e /var/lib/lab-kilit
-            /usr/bin/lab-istemci --help > /dev/null
+            /usr/bin/kilitx-istemci --help > /dev/null
             test "$(cat ~/.config/kilitx/panel.key)" = deneme
             test "$(cat ~/.config/lab-kilit/panel.key)" = deneme
+            # Eski paketten kalan kaydın temizlenmesi yeni paketin dosyalarına ve anahtarlarına dokunmamalı.
+            dpkg --purge lab-istemci || true
+            test "$kimlik" = "$(sha256sum < /var/lib/kilitx/kimlik.key)"
+            test -f /etc/xdg/autostart/kilitx.desktop
+            # Elle yükseltme: eski kurulumun üzerine doğrudan yeni kurulum programı.
+            sh /tmp/kurulum.run --kaldir --sessiz
+            test ! -e /var/lib/kilitx
+            test ! -e /usr/bin/lab-istemci
+            sh /tmp/eski.run --ogrenci --sunucu 10.0.0.9 --sessiz
+            /usr/bin/lab-istemci servis & svc=$!
+            sleep 3; kill $svc; wait $svc || true
+            kimlik=$(sha256sum < /var/lib/lab-kilit/kimlik.key)
+            sh /tmp/kurulum.run --ogrenci --sunucu 10.0.0.9 --sessiz < /dev/null
+            /usr/bin/kilitx-istemci servis & svc=$!
+            sleep 3; kill $svc; wait $svc || true
+            dpkg --purge lab-istemci || true
+            test "$kimlik" = "$(sha256sum < /var/lib/kilitx/kimlik.key)"
+            test "$(readlink /usr/bin/lab-istemci)" = kilitx-istemci
+            grep -qx "Exec=/usr/bin/kilitx-istemci" /etc/xdg/autostart/kilitx.desktop
             # Sessiz kurulum, bilgisayarın adını ve otomatik açılacak hesabı konsolda sorar.
             useradd -m -s /bin/bash yonetici; useradd -m -s /bin/bash ogrenci
             mkdir -p /etc/X11; echo /usr/sbin/lightdm > /etc/X11/default-display-manager
@@ -205,11 +247,11 @@ jobs:
             grep -q "\"name\": \"Laboratuvar\"" /etc/kilitx/kurulum.json
             grep -qx "autologin-user=yonetici" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
             rm /etc/X11/default-display-manager
-            dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
-            /usr/bin/lab-istemci --help | head -1
+            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
+            /usr/bin/kilitx-istemci --help | head -1
             # KilitX servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
             test -f /lib/systemd/system/kilitx-servis.service
-            /usr/bin/lab-istemci servis & svc=$!
+            /usr/bin/kilitx-istemci servis & svc=$!
             sleep 3
             test "$(stat -c %a /var/lib/kilitx)" = 700
             test -s /var/lib/kilitx/kimlik.key
@@ -219,7 +261,7 @@ jobs:
               desktop-file-utils libxkbcommon-x11-0 x11-utils libgl1-mesa-dri libgl1 libegl1 python3-gi gir1.2-xapp-1.0 gir1.2-dbusmenu-glib-0.4
             desktop-file-validate /usr/share/applications/kilitx-gonder.desktop
             # Kurulumun soru penceresi açılıyor mu?
-            xvfb-run -a sh -c "timeout 12 lab-istemci kurulum-sor ad hesap --hesaplar ogrenci & sleep 6; xwininfo -root -tree > /tmp/pencereler; wait || true"
+            xvfb-run -a sh -c "timeout 12 kilitx-istemci kurulum-sor ad hesap --hesaplar ogrenci & sleep 6; xwininfo -root -tree > /tmp/pencereler; wait || true"
             grep KilitX /tmp/pencereler
             XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz

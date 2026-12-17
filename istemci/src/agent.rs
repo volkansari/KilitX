@@ -127,7 +127,7 @@ impl Agent {
 
     fn log(&self, text: impl Into<String>) {
         let text = text.into();
-        eprintln!("[lab-istemci] {text}");
+        eprintln!("[kilitx-istemci] {text}");
         self.send(ToServer::Log(text));
     }
 
@@ -320,7 +320,7 @@ impl Agent {
             return;
         }
         self.last_spawn = Some(Instant::now());
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
         match Command::new(exe).arg("lock-ui").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() {
             Ok(mut child) => {
                 let stdin = child.stdin.take();
@@ -373,7 +373,7 @@ impl Agent {
             return;
         }
         self.last_timer_spawn = Some(Instant::now());
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
         match Command::new(exe).arg("sayac").stdin(Stdio::piped()).stdout(Stdio::null()).spawn() {
             Ok(mut child) => match child.stdin.take() {
                 Some(stdin) => {
@@ -411,7 +411,7 @@ impl Agent {
     /// Süre sayacı penceresini (ya da bitiş animasyonunu) açar; zaten açıksa yenisi öne gelir.
     fn open_countdown(&mut self, me: &AgentRef, finished: bool) {
         self.kill_countdown_ui();
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
         let mut cmd = Command::new(exe);
         cmd.arg("geri-sayim");
         if finished {
@@ -432,7 +432,7 @@ impl Agent {
                     self.push_countdown();
                 }
             }
-            Err(e) => eprintln!("[lab-istemci] Süre sayacı başlatılamadı: {e}"),
+            Err(e) => eprintln!("[kilitx-istemci] Süre sayacı başlatılamadı: {e}"),
         }
     }
 
@@ -677,7 +677,7 @@ fn maybe_offer_drive(me: &AgentRef) {
     let me = me.clone();
     thread::spawn(move || match servis::call(&SvcReq::DriveOffer) {
         Ok(SvcResp::Offer(offer)) => lock(&me).send(ToServer::DriveOffer(offer)),
-        Ok(SvcResp::Error(e)) | Err(e) => eprintln!("[lab-istemci] Drive teklifi alınamadı: {e}"),
+        Ok(SvcResp::Error(e)) | Err(e) => eprintln!("[kilitx-istemci] Drive teklifi alınamadı: {e}"),
         Ok(_) => {}
     });
 }
@@ -714,7 +714,7 @@ fn maybe_offer_keys(me: &AgentRef) {
     let me = me.clone();
     thread::spawn(move || match servis::call(&SvcReq::MobileOffer) {
         Ok(SvcResp::Offer(offer)) => lock(&me).send(ToServer::MobileOffer(offer)),
-        Ok(SvcResp::Error(e)) | Err(e) => eprintln!("[lab-istemci] Mobil anahtar teklifi alınamadı: {e}"),
+        Ok(SvcResp::Error(e)) | Err(e) => eprintln!("[kilitx-istemci] Mobil anahtar teklifi alınamadı: {e}"),
         Ok(_) => {}
     });
 }
@@ -787,10 +787,10 @@ fn restart_self(me: &AgentRef) {
     {
         use std::os::unix::process::CommandExt;
         // Paket güncellenince çalışan dosya silinmiş görünür; kurulu yol tercih edilir.
-        let installed = PathBuf::from("/usr/bin/lab-istemci");
+        let installed = PathBuf::from("/usr/bin/kilitx-istemci");
         let exe = if installed.exists() { installed } else { std::env::current_exe().unwrap_or_default() };
         let err = Command::new(exe).args(std::env::args_os().skip(1)).exec();
-        eprintln!("[lab-istemci] Yeniden başlatılamadı: {err}");
+        eprintln!("[kilitx-istemci] Yeniden başlatılamadı: {err}");
     }
     #[cfg(not(unix))]
     {
@@ -838,7 +838,7 @@ fn screen_loop(me: AgentRef) {
 
 /// Bildirim/mesaj penceresini ayrı süreçte açar.
 fn spawn_popup(me: &AgentRef, data: PopupData, ack_id: Option<u64>) {
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
     let Ok(mut child) = Command::new(exe).arg("popup").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() else {
         return;
     };
@@ -927,7 +927,7 @@ fn yield_session(me: &AgentRef) {
             a.cfg.save();
         }
     }
-    eprintln!("[lab-istemci] Başka bir oturum ekranda; bu oturumun istemcisi beklemeye geçiyor");
+    eprintln!("[kilitx-istemci] Başka bir oturum ekranda; bu oturumun istemcisi beklemeye geçiyor");
     restart_self(me);
 }
 
@@ -1319,7 +1319,7 @@ fn find_server(me: &AgentRef, next_wide: &mut Instant) -> Option<String> {
     }
     *next_wide = Instant::now() + WIDE_SCAN_EVERY;
     let nets = discovery::wide_networks(&local);
-    eprintln!("[lab-istemci] Yönetim paneli yerel ağda bulunamadı; diğer IP grupları taranıyor ({} ağ)", nets.len());
+    eprintln!("[kilitx-istemci] Yönetim paneli yerel ağda bulunamadı; diğer IP grupları taranıyor ({} ağ)", nets.len());
     let found = discovery::scan(&nets);
     if let Some(ip) = found {
         lock(me).log(tr!("Yönetim paneli başka bir IP grubunda bulundu: {ip}", ip = ip));
@@ -1356,7 +1356,7 @@ fn net_loop(me: AgentRef) {
         };
         match connect(&addr, SERVER_PORT, Duration::from_secs(5)) {
             Ok(stream) => {
-                eprintln!("[lab-istemci] Sunucuya bağlanıldı: {addr}");
+                eprintln!("[kilitx-istemci] Sunucuya bağlanıldı: {addr}");
                 if found {
                     let mut a = lock(&me);
                     if a.cfg.last_server != addr {
@@ -1375,9 +1375,9 @@ fn net_loop(me: AgentRef) {
                 a.screen_gen += 1;
                 a.desktop_fps = 0;
                 a.push_lock_state();
-                eprintln!("[lab-istemci] Sunucu bağlantısı koptu");
+                eprintln!("[kilitx-istemci] Sunucu bağlantısı koptu");
             }
-            Err(e) => eprintln!("[lab-istemci] Sunucuya bağlanılamadı ({addr}): {e}"),
+            Err(e) => eprintln!("[kilitx-istemci] Sunucuya bağlanılamadı ({addr}): {e}"),
         }
         thread::sleep(Duration::from_secs(3));
     }

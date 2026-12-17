@@ -653,7 +653,7 @@ impl Shared {
 
 /// Panelin imza kimliğini yükler; yoksa üretip `panel.key` dosyasına kaydeder.
 /// Bu dosya kaybolursa (ör. panel başka bilgisayara taşındı) öğrenci bilgisayarları yeni panelin
-/// paketlerini reddeder: yeni kurulum paketiyle ya da `lab-istemci panel-sifirla` ile sıfırlanır.
+/// paketlerini reddeder: yeni kurulum paketiyle ya da `kilitx-istemci panel-sifirla` ile sıfırlanır.
 fn load_panel_identity() -> kilitx_common::sign::Identity {
     use kilitx_common::sign::Identity;
     let path = data_dir().join("panel.key");
