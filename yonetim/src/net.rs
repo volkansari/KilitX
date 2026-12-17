@@ -262,8 +262,12 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                     }
                     s.save();
                 }
+                let old_id = info.old_id.clone();
                 if let Some(c) = s.clients.get_mut(&id) {
                     c.ext.info = info;
+                }
+                if let Some(name) = s.merge_old(&id, &old_id) {
+                    hostname = name;
                 }
                 s.repaint();
             }

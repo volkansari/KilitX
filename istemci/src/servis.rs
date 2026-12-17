@@ -52,6 +52,24 @@ pub enum SvcReq {
     CloudOpen { sid: String, kind: String, id: String, rec: kilitx_common::bulut::Kayit },
     /// Panelin buluta yazdığı imzalı geçerli anahtar listesi (silinen anahtarlar hemen reddedilsin).
     CloudKeys { sid: String, list: kilitx_common::bulut::ImzaliListe },
+    /// Bilgisayarın ortak kaydını ister; kayıt yoksa `own` kaydedilir. `update`: ad ve grup `own`dan alınır.
+    Machine { own: Machine, update: bool },
+}
+
+/// Bilgisayarın tüm kullanıcı hesaplarında ortak kaydı: panelde her hesap değil, her bilgisayar bir kez
+/// görünür. Gizli bilgi içermez. Kimlik bir kez belirlenir, sonra değişmez.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Machine {
+    pub id: String,
+    pub name: String,
+    pub group: String,
+}
+
+impl Machine {
+    fn valid(&self) -> bool {
+        (1..=64).contains(&self.id.len()) && self.name.len() <= 400 && self.group.len() <= 400
+    }
 }
 
 /// Servis -> ajan
@@ -84,6 +102,7 @@ pub enum SvcResp {
     Error(String),
     /// Doğrulanmış bulut kaydı: gönderen anahtar ve açılmış içerik (JSON)
     CloudOpened { key: u64, teacher: String, admin: bool, plain: Vec<u8> },
+    Machine(Machine),
 }
 
 /// Bir dakikada en fazla bu kadar hatalı mobil kod denenebilir.
@@ -324,6 +343,25 @@ fn load_identity(dir: &Path) -> Result<Identity, String> {
     let bytes = Identity::generate_pkcs8()?;
     write_private(&path, &bytes).map_err(|e| tr!("Kimlik kaydedilemedi: {hata}", hata = e))?;
     Identity::from_pkcs8(&bytes)
+}
+
+/// Ortak bilgisayar kaydını okur; gerekiyorsa oluşturur ya da günceller.
+fn machine(dir: &Path, own: Machine, update: bool) -> Result<Machine, String> {
+    if !own.valid() {
+        return Err("Geçersiz bilgisayar kaydı".into());
+    }
+    let path = dir.join("bilgisayar.json");
+    let saved = fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Machine>(&b).ok()).filter(Machine::valid);
+    let new = match &saved {
+        Some(m) if update => Machine { id: m.id.clone(), ..own },
+        Some(m) => m.clone(),
+        None => own,
+    };
+    if saved.as_ref() != Some(&new) {
+        let data = serde_json::to_vec(&new).map_err(|e| e.to_string())?;
+        write_private(&path, &data).map_err(|e| e.to_string())?;
+    }
+    Ok(new)
 }
 
 fn load_store(dir: &Path) -> Store {
@@ -645,6 +683,10 @@ fn handle(state: StateRef, mut stream: TcpStream) {
         }
         SvcReq::CloudOpen { sid, kind, id, rec } => lock(&state).cloud_open(&sid, &kind, &id, &rec),
         SvcReq::CloudKeys { sid, list } => lock(&state).cloud_keys(&sid, &list),
+        SvcReq::Machine { own, update } => {
+            let s = lock(&state);
+            machine(&s.dir, own, update).map_or_else(SvcResp::Error, SvcResp::Machine)
+        }
         SvcReq::DriveOffer => {
             let mut s = lock(&state);
             match sign::make_offer(&s.id) {
@@ -1218,6 +1260,21 @@ mod tests {
         let sums = format!("{}  lab-istemci_9.9.9-1_amd64.deb\n", kilitx_common::crypto::sha256_hex(b"paket"));
         let err = verify_download(sums.as_bytes(), &[0u8; 64], "lab-istemci_9.9.9-1_amd64.deb", &file).unwrap_err();
         assert!(err.contains("İmza geçersiz"), "{err}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn one_record_for_all_accounts() {
+        let dir = std::env::temp_dir().join(format!("kilitx-servis-kayit-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let m = |id: &str, name: &str, group: &str| Machine { id: id.into(), name: name.into(), group: group.into() };
+        // İlk hesap kaydı oluşturur, ikincisi onu alır.
+        assert_eq!(machine(&dir, m("a", "", "10-A"), false).unwrap(), m("a", "", "10-A"));
+        assert_eq!(machine(&dir, m("b", "x", ""), false).unwrap(), m("a", "", "10-A"));
+        // Ad ve grup değişir, kimlik değişmez.
+        assert_eq!(machine(&dir, m("b", "Tahta", "10-B"), true).unwrap(), m("a", "Tahta", "10-B"));
+        assert_eq!(machine(&dir, m("c", "", ""), false).unwrap(), m("a", "Tahta", "10-B"));
+        assert!(machine(&dir, m("", "", ""), false).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 

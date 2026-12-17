@@ -104,6 +104,8 @@ pub struct ClientInfo {
     pub oynatma: bool,
     /// ffmpeg bulundu (müzik ve video için gerekir)
     pub ffmpeg: bool,
+    /// Bu kullanıcı hesabının 1.24.0 ve öncesindeki ayrı kimliği (yoksa boş): panel o kaydı bu bilgisayarla birleştirir.
+    pub old_id: String,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.

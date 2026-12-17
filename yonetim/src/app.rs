@@ -553,15 +553,7 @@ impl App {
             }
             Action::Desktop(id) => self.desktop.open_for(&self.sh, id),
             Action::Remove(id) => {
-                let mut s = lock(&self.sh);
-                s.clients.remove(&id);
-                s.data.known.remove(&id);
-                s.data.client_groups.remove(&id);
-                s.data.client_names.remove(&id);
-                s.data.service_keys.remove(&id);
-                s.key_conflicts.remove(&id);
-                s.screens.remove(&id);
-                s.save();
+                lock(&self.sh).forget(&id);
                 self.selected.remove(&id);
             }
         }

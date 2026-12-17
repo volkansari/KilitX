@@ -6,11 +6,15 @@ use kilitx_common::models::{ClientBundle, Settings};
 use kilitx_common::util::{data_dir, load_json, save_json};
 use serde::{Deserialize, Serialize};
 
+use crate::servis::Machine;
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ClientConfig {
-    /// Bu bilgisayarın kalıcı kimliği
+    /// Bu bilgisayarın kalıcı kimliği (servis varsa tüm kullanıcı hesaplarında aynıdır, bkz. `servis::Machine`)
     pub id: String,
+    /// Bu hesabın ortak kimliğe geçmeden önceki kimliği
+    pub old_id: String,
     /// Sunucu adresi; boşsa ağda otomatik aranır
     pub server: String,
     /// Ağda en son bulunan yönetim paneli adresi (`server` boşken önce buna sorulur)
@@ -72,6 +76,21 @@ impl ClientConfig {
         }
     }
 
+    pub fn machine(&self) -> Machine {
+        Machine { id: self.id.clone(), name: self.name.clone(), group: self.group.clone() }
+    }
+
+    /// Bilgisayarın ortak kaydını bu hesaba uygular. Dönen: kimlik değişti mi?
+    pub fn adopt(&mut self, m: &Machine) -> bool {
+        let changed = self.id != m.id;
+        if changed {
+            self.old_id = std::mem::replace(&mut self.id, m.id.clone());
+        }
+        self.name = m.name.clone();
+        self.group = m.group.clone();
+        changed
+    }
+
     pub fn settings(&self) -> Settings {
         self.bundle.as_ref().map(|b| b.settings.clone()).unwrap_or_default()
     }
@@ -85,6 +104,17 @@ fn backup_path(path: &Path) -> PathBuf {
 mod tests {
     use super::*;
     use kilitx_common::models::Lesson;
+
+    #[test]
+    fn accounts_share_the_computer() {
+        let m = Machine { id: "pc1".into(), name: "Tahta 10-A".into(), group: "10-A".into() };
+        let mut c = ClientConfig { id: "hesap2".into(), group: "eski".into(), ..Default::default() };
+        assert!(c.adopt(&m));
+        assert_eq!((c.machine(), c.old_id.as_str()), (m.clone(), "hesap2"));
+        // Yeniden uygulanınca eski kimlik korunur.
+        assert!(!c.adopt(&m));
+        assert_eq!(c.old_id, "hesap2");
+    }
 
     #[test]
     fn settings_survive_without_panel() {

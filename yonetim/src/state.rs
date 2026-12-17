@@ -545,6 +545,43 @@ impl Shared {
         set.into_iter().collect()
     }
 
+    /// Bilgisayarı panelin kayıtlarından siler.
+    pub fn forget(&mut self, id: &str) {
+        self.clients.remove(id);
+        self.data.known.remove(id);
+        self.data.client_groups.remove(id);
+        self.data.client_names.remove(id);
+        self.data.service_keys.remove(id);
+        self.key_conflicts.remove(id);
+        self.screens.remove(id);
+        self.save();
+    }
+
+    /// 1.24.0 ve öncesinde her kullanıcı hesabı ayrı bilgisayar görünüyordu: hesabın eski kaydını bilgisayarın
+    /// kaydıyla birleştirir. Panelde verilmiş ad ve grup, yeni kayıtta yoksa taşınır. Yalnızca çevrimdışı ve aynı
+    /// ağ kartını taşıyan kayıt silinir (gezici profilde eski kimlik başka bir bilgisayarın olabilir).
+    /// Dönen: birleştirildiyse bilgisayarın adı.
+    pub fn merge_old(&mut self, id: &str, old: &str) -> Option<String> {
+        if old.is_empty() || old == id || self.clients.get(old).is_some_and(|c| c.online) {
+            return None;
+        }
+        let (a, b) = (self.data.known.get(id)?, self.data.known.get(old)?);
+        if !a.nics.iter().any(|n| b.nics.iter().any(|o| o.mac.eq_ignore_ascii_case(&n.mac))) {
+            return None;
+        }
+        let name = self.data.client_names.get(old).cloned().filter(|_| !self.data.client_names.contains_key(id));
+        let group = self.data.client_groups.get(old).cloned().filter(|_| !self.data.client_groups.contains_key(id));
+        self.forget(old);
+        if let Some(n) = name {
+            self.set_name(id, &n);
+        }
+        if let Some(g) = group {
+            self.set_group(id, &g);
+        }
+        self.save();
+        self.data.known.get(id).map(|k| k.hostname.clone())
+    }
+
     /// Bilgisayara KilitX'te görünecek bir ad verir (boş: bilgisayarın kendi adı).
     /// 1.11+ istemciler adı kilit ekranında, tahta QR kodunda ve mobilde de kullanır.
     pub fn set_name(&mut self, id: &str, name: &str) {
@@ -617,4 +654,33 @@ fn load_panel_identity() -> kilitx_common::sign::Identity {
         eprintln!("Panel anahtarı kaydedilemedi ({}): {e}", path.display());
     }
     Identity::from_pkcs8(&bytes).expect("Ed25519 anahtarı okunamadı")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use kilitx_common::wol::NetIface;
+
+    #[test]
+    fn old_account_record_is_merged() {
+        let dir = std::env::temp_dir().join(format!("kilitx-birlestir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        let known = |mac: &str| KnownClient { hostname: "pc".into(), nics: vec![NetIface { mac: mac.into(), ..Default::default() }], ..Default::default() };
+        for (id, mac) in [("pc", "AA"), ("hesap", "aa"), ("baska", "BB")] {
+            s.data.known.insert(id.into(), known(mac));
+        }
+        s.data.client_names.insert("hesap".into(), "Tahta 10-A".into());
+        s.data.client_groups.insert("hesap".into(), "10-A".into());
+        // Başka ağ kartı: başka bilgisayar, dokunulmaz.
+        assert_eq!(s.merge_old("pc", "baska"), None);
+        assert_eq!(s.merge_old("pc", "pc"), None);
+        assert_eq!(s.merge_old("pc", "").or(s.merge_old("pc", "yok")), None);
+        assert_eq!(s.merge_old("pc", "hesap").as_deref(), Some("Tahta 10-A"));
+        assert_eq!(s.data.known.keys().collect::<Vec<_>>(), ["baska", "pc"]);
+        assert_eq!((s.data.client_names["pc"].as_str(), s.data.client_groups["pc"].as_str()), ("Tahta 10-A", "10-A"));
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

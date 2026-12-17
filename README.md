@@ -305,7 +305,7 @@ Sınav, etkinlik ya da sunum için geriye sayan sayaç. Kilit ekranında alttaki
 - Süre dolunca ses çalar ve tam ekran "SÜRE DOLDU!" animasyonu çıkar. Tıklayınca ya da 15 saniye sonra kapanır.
 
 ### Aynı bilgisayarda birden çok kullanıcı
-İstemci bilgisayardaki **tüm kullanıcı hesaplarında** başlar. "Kullanıcı değiştir" ile birden çok oturum açık kalırsa ekrandaki oturumun istemcisi çalışır, arka plandakiler bekler ve oturumları öne gelince devam eder. Kurulum sırasında arka planda açık duran Windows oturumlarında istemciyi KilitX servisi başlatır. Her hesabın kendi ayarları vardır: panelde ayrı bir bilgisayar olarak görünür, ad ve grup her hesap için ayrı atanır (kurulumda verilen sunucu ve grup hepsinde geçerlidir).
+İstemci bilgisayardaki **tüm kullanıcı hesaplarında** başlar. "Kullanıcı değiştir" ile birden çok oturum açık kalırsa ekrandaki oturumun istemcisi çalışır, arka plandakiler bekler ve oturumları öne gelince devam eder. Kurulum sırasında arka planda açık duran Windows oturumlarında istemciyi KilitX servisi başlatır. Hangi hesap açık olursa olsun bilgisayar panelde **tek kayıt** olarak görünür; ad ve grup tüm hesaplarda ortaktır (kaydı KilitX servisi tutar). 1.24.0 ve öncesinde ayrı görünen hesapların kayıtları, o hesapla ilk girişte kendiliğinden birleşir.
 
 ### Öğrenci bilgisayarlarını uzaktan güncelleme
 

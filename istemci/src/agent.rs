@@ -24,7 +24,7 @@ use crate::config::ClientConfig;
 use crate::geri_sayim;
 use crate::ipc::{CountdownCmd, CountdownState, CtrlReq, CtrlResp, LockIn, LockMedia, LockOut, LockScreenData, PopupData};
 use crate::platform;
-use crate::servis::{self, SvcReq, SvcResp};
+use crate::servis::{self, Machine, SvcReq, SvcResp};
 
 mod bulut;
 mod oynat;
@@ -86,6 +86,10 @@ pub struct Agent {
     /// Süren müzik / video oynatma (indirme dahil) ve sayacı
     oynatma: Option<oynat::Oynatma>,
     oynatma_gen: u64,
+    /// Servisteki ortak bilgisayar kaydı (henüz alınmadıysa None)
+    machine: Option<Machine>,
+    /// Komut satırında verilen grup: ortak kayıttakinin yerine geçer.
+    cli_group: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -239,6 +243,7 @@ impl Agent {
             wake: self.svc.as_ref().map(|s| s.wake.clone()).unwrap_or_default(),
             oynatma: true,
             ffmpeg: crate::media_player::ffmpeg_available(),
+            old_id: self.cfg.old_id.clone(),
         }
     }
 
@@ -565,6 +570,44 @@ fn verify_offline(me: AgentRef, code: String) {
     a.send_lock(&LockIn::CodeRejected { message });
 }
 
+/// Kimlik, ad ve grubu bilgisayarın servisteki ortak kaydıyla eşitler: hangi kullanıcı hesabı açık olursa
+/// olsun bilgisayar panelde aynı kayıtla görünür. Önce ortak kayıt alınır, sonra panelin değişiklikleri yazılır.
+/// Servis yoksa ya da eskiyse hesabın kendi kaydı kullanılır.
+fn sync_machine(me: &AgentRef) {
+    // Aynı anda iki eşitleme eski adı yenisinin üzerine yazmasın.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let (own, update) = {
+        let a = lock(me);
+        let own = a.cfg.machine();
+        if a.machine.as_ref() == Some(&own) {
+            return;
+        }
+        (own, a.machine.is_some())
+    };
+    let Ok(SvcResp::Machine(m)) = servis::call(&SvcReq::Machine { own, update }) else { return };
+    let mut a = lock(me);
+    a.machine = Some(m.clone());
+    if update {
+        return;
+    }
+    let before = a.cfg.machine();
+    let id_changed = a.cfg.adopt(&m);
+    if let Some(g) = a.cli_group.take() {
+        a.cfg.group = g;
+    }
+    if a.cfg.machine() == before {
+        return;
+    }
+    a.cfg.save();
+    a.hostname = display_name(&a.cfg.name);
+    a.push_lock_state();
+    if id_changed {
+        // Panele eski kimlikle bağlanıldıysa bağlantı kapanır ve yenisiyle kurulur.
+        a.to_server = None;
+    }
+}
+
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
@@ -871,6 +914,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
     if let Some(s) = server {
         cfg.server = s;
     }
+    let cli_group = group.clone();
     if let Some(g) = group {
         cfg.group = g;
     }
@@ -926,7 +970,10 @@ pub fn run(server: Option<String>, group: Option<String>) {
         cloud_ops: Default::default(),
         oynatma: None,
         oynatma_gen: 0,
+        machine: None,
+        cli_group,
     }));
+    sync_machine(&me);
 
     // Ağ kartları (MAC adresleri): panel bilgisayar kapalıyken uyandırabilsin.
     {
@@ -1080,6 +1127,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         let me = me.clone();
         thread::spawn(move || loop {
             refresh_service(&me);
+            sync_machine(&me);
             // Servisin doğrudan eşitlediği sınıf klasörü değiştiyse yerel kopyayı güncelle.
             let direct = crate::servis_drive::read_shared().and_then(|(l, _)| l.folder);
             let changed = {
@@ -1250,6 +1298,14 @@ fn find_server(me: &AgentRef, next_wide: &mut Instant) -> Option<String> {
 }
 
 fn net_loop(me: AgentRef) {
+    // Oturum servisten önce açılabilir: panele hesabın değil bilgisayarın kimliğiyle bağlanmak için kısa süre beklenir.
+    if servis::installed() {
+        let until = Instant::now() + Duration::from_secs(20);
+        while lock(&me).machine.is_none() && Instant::now() < until {
+            sync_machine(&me);
+            thread::sleep(Duration::from_millis(500));
+        }
+    }
     // İlk geniş arama biraz beklenir ve bilgisayarlar arasında dağıtılır (hepsi aynı anda taramasın).
     let spread = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_millis()).unwrap_or(0);
     let mut next_wide = Instant::now() + Duration::from_secs(20 + u64::from(spread % 60));
@@ -1396,6 +1452,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
             a.send_info();
             a.start_lock_if_keyed(me);
             drop(a);
+            sync_machine(me);
             maybe_offer_keys(me);
             maybe_offer_drive(me);
             start_drive_sync(me);
@@ -1426,6 +1483,8 @@ fn handle(me: &AgentRef, msg: ToClient) {
             a.cfg.group = g;
             a.cfg.save();
             a.push_lock_state();
+            drop(a);
+            sync_machine(me);
         }
         ToClient::SetName(n) => {
             let n = kilitx_common::protocol::clean_name(&n);
@@ -1440,6 +1499,8 @@ fn handle(me: &AgentRef, msg: ToClient) {
                 a.push_lock_state();
             }
             a.send(ToServer::Name(a.hostname.clone()));
+            drop(a);
+            sync_machine(me);
         }
         // 1.19 ve öncesi paneller: dosya gönderilebilecek bilgisayarlar (artık kullanılmıyor)
         ToClient::Peers(_) => {}
