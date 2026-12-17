@@ -128,7 +128,7 @@ pub fn windows_install_script() -> String {
         // Panel anahtarı ve (pakete eklendiyse) kilit açma anahtarları servisin korumalı klasörüne:
         // bilgisayar yönetime hiç bağlanmadan da açılabilir.
         "if exist \"%~dp0anahtarlar.lkp\" \"%HEDEF%\\kilitx-servis.exe\" anahtar-yukle \"%~dp0anahtarlar.lkp\"".to_string(),
-        // Bilgisayarın adı ayrı bir konsol penceresinde sorulur (toplu iş dosyası Türkçe karakterleri bozar).
+        // Bilgisayarın adı ayrı bir pencerede sorulur (toplu iş dosyası Türkçe karakterleri bozar).
         "start \"\" /wait \"%HEDEF%\\kilitx-servis.exe\" kurulum-sor ad".to_string(),
         // Kilit ekranında video oynatmak için (paket hazırlanırken varsa eklenir).
         "if exist \"%~dp0ffmpeg.exe\" copy /y \"%~dp0ffmpeg.exe\" \"%HEDEF%\\ffmpeg.exe\" >nul".to_string(),
@@ -314,7 +314,7 @@ fn sh_value(s: &str) -> String {
 
 /// Windows: paketteki `KilitX-Setup-….exe` ile öğrenci kurulumu (yönetici onayı istenir).
 pub fn windows_setup_install_script(setup: &str, k: &KurulumAyarlari, key_file: &str) -> String {
-    // OTOMATIKGIRIS=1: bilgisayarın hangi kullanıcıyla açılacağı kurulumun sonunda konsolda sorulur.
+    // OTOMATIKGIRIS=1: bilgisayarın hangi kullanıcıyla açılacağı kurulumun sonunda bir pencerede sorulur.
     let mut args = String::from("/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS=istemci /OTOMATIKGIRIS=1");
     let server = bat_value(&k.server);
     if !server.is_empty() {

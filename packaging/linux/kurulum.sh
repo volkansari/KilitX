@@ -16,8 +16,8 @@
 #   --sunucu <adres>   öğrenci bilgisayarı için yönetim bilgisayarının adresi (boş: ağda otomatik bul)
 #   --grup <ad>        öğrenci bilgisayarının sınıfı / grubu
 #   --ad <ad>          bilgisayarın KilitX'te görünecek adı (ör. "Tahta 10-A"); paneldeki adı da günceller
-#   --sessiz           soru sormaz; yalnızca bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda
-#                      sorulur. Onları da sormasın diye --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.
+#   --sessiz           soru sormaz; yalnızca bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı sorulur
+#                      (masaüstünde pencerede, yoksa konsolda). Onları da sormasın diye --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.
 #   --cikar <klasör>   yalnızca .deb paketlerini klasöre çıkarır
 #   --kaldir           KilitX'i kaldırır
 #   --x11              giriş ekranını ve masaüstünü X11'e geçirir (tek başına da kullanılabilir)
@@ -166,7 +166,7 @@ ask_name() {
 }
 
 ask_client_settings() {
-  ask_name
+  [ "$GUI" -eq 1 ] || ask_name
   if use_dialog; then
     SERVER=$(whiptail --title "İstemci ayarları" --inputbox \
       "Yönetim bilgisayarının adresi (ör. 192.168.1.10).\nBoş bırakırsanız ağda otomatik bulunur." 11 70 "$SERVER" 3>&1 1>&2 2>&3) || exit 1
@@ -567,6 +567,47 @@ pick_login_user() {
   return 0
 }
 
+# Adı ve hesabı konsolda sorar. Sessiz kurulumda otomatik giriş seçeneklerle belirlendiyse hiç soru
+# istenmiyordur: ad da sorulmaz. (Etkileşimli kurulumda ad, sunucu ve grupla birlikte sorulmuştur.)
+ask_on_console() {
+  if [ "$SILENT" -eq 1 ] && [ "$AUTOLOGIN" != "hayir" ] && [ -z "$AUTOLOGIN_USER" ] && has_console; then
+    ask_name < /dev/tty > /dev/tty
+  fi
+  pick_login_user
+}
+
+# Adı ve hesabı pencerede sorar (paketler kurulduktan sonra). Pencere açılamazsa konsolda sorulur.
+ask_in_window() {
+  want_account=1
+  if [ "$AUTOLOGIN" = "hayir" ] || [ -n "$AUTOLOGIN_USER" ]; then want_account=0; fi
+  if [ "$SILENT" -eq 1 ] && [ "$want_account" -eq 0 ]; then return 0; fi
+  set -- /usr/bin/lab-istemci kurulum-sor
+  [ -n "$NAME_GIVEN" ] || set -- "$@" ad
+  if [ "$want_account" -eq 1 ]; then
+    old=$(configured_login_user)
+    set -- "$@" hesap --hesaplar "$(login_users "$old" | cut -f1)" --secili "$old"
+  fi
+  [ $# -gt 2 ] || return 0
+  # Pencere, masaüstünün sahibi olan kullanıcıyla açılır (root X / Wayland'a bağlanamayabilir).
+  if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && command -v runuser >/dev/null 2>&1; then
+    set -- runuser -u "$SUDO_USER" -- env HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)" \
+      XDG_RUNTIME_DIR="/run/user/$(id -u "$SUDO_USER")" "$@"
+  fi
+  say "Bilgisayarın adı ve otomatik açılacak hesap ekrandaki pencerede soruluyor..."
+  rc=0
+  answer=$("$@" 2>/dev/null) || rc=$?
+  case "$rc" in
+    0)
+      [ -n "$NAME_GIVEN" ] || NAME=$(printf '%s\n' "$answer" | sed -n 's/^ad=//p')
+      if [ "$want_account" -eq 1 ]; then AUTOLOGIN_USER=$(printf '%s\n' "$answer" | sed -n 's/^hesap=//p'); fi
+      if [ "$AUTOLOGIN_USER" = "-" ]; then AUTOLOGIN_USER=""; AUTOLOGIN_NONE=1; fi ;;
+    1) say "Pencere yanıtlanmadan kapatıldı; ad ve otomatik giriş değişmedi." ; AUTOLOGIN_USER=${AUTOLOGIN_USER:-$(configured_login_user)} ;;
+    *)
+      if [ "$SILENT" -eq 0 ]; then ask_name; fi
+      ask_on_console ;;
+  esac
+}
+
 # Seçilen hesapla otomatik girişi ayarlar.
 autologin_wizard() {
   [ "$AUTOLOGIN" = "hayir" ] && return 0
@@ -616,6 +657,10 @@ if [ -z "$ROLE" ] && [ "$AUTOLOGIN" = "evet" ]; then
   autologin_wizard; exit 0
 fi
 
+# Masaüstünde çalışıyorsa ad ve hesap, paketler kurulunca istemcinin kendi penceresinde sorulur.
+GUI=0
+if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then GUI=1; fi
+
 # Yalnızca X11 / Wayland ayarı istendiyse paket kurmadan çık.
 if [ -z "$ROLE" ] && [ "$X11" = "evet" ]; then enable_x11; exit 0; fi
 if [ "$X11" = "geri" ]; then disable_x11; exit 0; fi
@@ -640,12 +685,8 @@ fi
 if [ "$ROLE" != "ogretmen" ] && [ "$SILENT" -eq 0 ]; then
   ask_client_settings
 fi
-# Sorular kurulumdan önce biter; gerisi beklemeden sürer. Sessiz kurulumda otomatik giriş seçeneklerle
-# belirlendiyse hiç soru istenmiyordur: ad da sorulmaz.
-if [ "$ROLE" != "ogretmen" ] && [ "$SILENT" -eq 1 ] && [ "$AUTOLOGIN" != "hayir" ] && [ -z "$AUTOLOGIN_USER" ] && has_console; then
-  ask_name < /dev/tty > /dev/tty
-fi
-if [ "$ROLE" != "ogretmen" ]; then pick_login_user; fi
+# Konsoldaki sorular kurulumdan önce biter; gerisi beklemeden sürer.
+if [ "$ROLE" != "ogretmen" ] && [ "$GUI" -eq 0 ]; then ask_on_console; fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -662,6 +703,8 @@ esac
 say "Paketler kuruluyor..."
 # shellcheck disable=SC2086
 install_debs $PKGS
+
+if [ "$ROLE" != "ogretmen" ] && [ "$GUI" -eq 1 ]; then ask_in_window; fi
 
 if [ "$ROLE" != "ogretmen" ]; then
   # Makine geneli istemci ayarları (yalnızca root yazabilir; istemci bunları okur).

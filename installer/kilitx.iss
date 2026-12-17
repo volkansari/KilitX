@@ -17,7 +17,7 @@
 ; Otomatik giriş (öğrenci bilgisayarı Windows şifresi sormadan açılır; ilk kurulumda varsayılan açık):
 ;   /OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...   ayarla
 ;   /OTOMATIKGIRIS=0                                                         dokunma
-;   /OTOMATIKGIRISKULLANICI verilmezse bilgisayarın adı, hesap ve şifre bir konsol penceresinde sorulur (ekransız uzak
+;   /OTOMATIKGIRISKULLANICI verilmezse bilgisayarın adı, hesap ve şifre bir pencerede sorulur (ekransız uzak
 ;   dağıtımda sorulamaz: otomatik giriş ayarlanmaz).
 ; Sessiz güncellemelerde (önceki kurulum varsa) parametre verilmezse ayar değişmez.
 ;
@@ -460,7 +460,7 @@ var
   User, Ask: String;
   Code: Integer;
 begin
-  { Sessiz kurulumda hesap verilmediyse kurulumu yapan hesap varsayılmaz: konsolda sorulur. }
+  { Sessiz kurulumda hesap verilmediyse kurulumu yapan hesap varsayılmaz: pencerede sorulur. }
   if WizardSilent and (ExpandConstant('{param:OTOMATIKGIRISKULLANICI|}') = '') then
   begin
     Ask := 'kurulum-sor hesap';

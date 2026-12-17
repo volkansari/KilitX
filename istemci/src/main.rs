@@ -16,6 +16,7 @@ mod drive_sync;
 mod geri_sayim;
 mod input;
 mod ipc;
+mod kurulum_sor;
 mod lesson_timer;
 mod lock_ui;
 mod media_player;
@@ -84,7 +85,7 @@ fn main() {
                 std::process::exit(1);
             }
         }
-        Some("kurulum-sor") => otomatik_giris::ask(&args[1..]),
+        Some("kurulum-sor") => kurulum_sor::run(&args[1..]),
         Some("otomatik-giris-kaldir") => otomatik_giris::uninstall(),
         Some("-h") | Some("--help") | Some("yardim") => println!("{}", kilitx_common::i18n::t(HELP)),
         _ => {

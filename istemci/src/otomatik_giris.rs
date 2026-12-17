@@ -2,8 +2,6 @@
 //! (ekranı KilitX korur). Kurulum programı yönetici yetkisiyle çağırır:
 //!
 //!   kilitx-servis.exe otomatik-giris-kur <kullanıcı>   şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
-//!   kilitx-servis.exe kurulum-sor [ad] [hesap]         bilgisayarın adını, otomatik açılacak hesabı ve
-//!                                                      şifresini konsolda sorar (sessiz kurulum)
 //!   kilitx-servis.exe otomatik-giris-kaldir
 //!
 //! Şifre, kayıt defterine düz metin yazılmaz; Windows'un LSA gizli deposunda ("DefaultPassword")
@@ -38,21 +36,9 @@ pub fn install(args: &[String]) {
     }
 }
 
-/// Sessiz kurulum çağırır: verilmeyen bilgiler bir konsol penceresinde sorulur. `ad`: bilgisayarın adı,
-/// `hesap`: listeden otomatik açılacak hesap ve şifresi. Hesap seçilmezse çıkış kodu 1.
-pub fn ask(what: &[String]) {
-    #[cfg(windows)]
-    {
-        let has = |w: &str| what.iter().any(|a| a == w);
-        if !win::ask(has("ad"), has("hesap")) {
-            std::process::exit(1);
-        }
-    }
-    #[cfg(not(windows))]
-    let _ = what;
-    #[cfg(not(windows))]
-    println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris"));
-}
+/// Kurulumun soru penceresi (`kurulum_sor`) ve pencere açılamazsa konsoldaki yedeği.
+#[cfg(windows)]
+pub use win::{accounts, ask, can_ask, enable};
 
 /// Konsolda yazılan yanıt: listedeki numara ya da hesap adı (`ALAN\hesap` da olur). Geçersizse `None`.
 #[cfg(any(windows, test))]
@@ -240,7 +226,7 @@ mod win {
     }
 
     /// Bu bilgisayardaki etkin yerel hesaplar.
-    fn accounts() -> Vec<String> {
+    pub fn accounts() -> Vec<String> {
         use windows_sys::Win32::NetworkManagement::NetManagement::{
             NetApiBufferFree, NetUserEnum, FILTER_NORMAL_ACCOUNT, MAX_PREFERRED_LENGTH, UF_ACCOUNTDISABLE, USER_INFO_1,
         };
@@ -293,15 +279,17 @@ mod win {
         }
     }
 
+    /// Soruyu görebilecek biri var mı? Oturum 0'da (uzaktan dağıtım, SYSTEM) pencere görünmez.
+    pub fn can_ask() -> bool {
+        use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
+        let mut session = 0u32;
+        unsafe { ProcessIdToSessionId(std::process::id(), &mut session) != 0 && session != 0 }
+    }
+
+    /// Soruları konsolda sorar. Hesap seçilmezse `false`.
     pub fn ask(name: bool, account: bool) -> bool {
         use kilitx_common::tr;
         use windows_sys::Win32::System::Console::{AllocConsole, SetConsoleTitleW};
-        use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
-        // Oturum 0 (uzaktan dağıtım, SYSTEM): pencereyi kimse göremez, kurulum beklemede kalırdı.
-        let mut session = 0u32;
-        if unsafe { ProcessIdToSessionId(std::process::id(), &mut session) } == 0 || session == 0 {
-            return false;
-        }
         unsafe {
             AllocConsole();
             SetConsoleTitleW(w(tr!("KilitX kurulumu")).as_ptr());

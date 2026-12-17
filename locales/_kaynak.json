@@ -46,17 +46,17 @@
   },
   "'{kullanici}' hesabı doğrulanamadı (hata {kod})": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:216"
+      "istemci/src/otomatik_giris.rs:202"
     ]
   },
   "'{kullanici}' hesabının şifresi (PIN değil; şifresizse boş bırakın): ": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:334"
+      "istemci/src/otomatik_giris.rs:322"
     ]
   },
   "'{kullanici}' hesabının şifresi yanlış ya da böyle bir hesap yok": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:215"
+      "istemci/src/otomatik_giris.rs:201"
     ]
   },
   "(0 = yok)": {
@@ -603,7 +603,8 @@
   },
   "Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:320"
+      "istemci/src/kurulum_sor.rs:47",
+      "istemci/src/otomatik_giris.rs:308"
     ]
   },
   "Bilgisayar kartlarında ekranlar birkaç saniyede bir yenilenir": {
@@ -663,24 +664,30 @@
       "yonetim/src/app.rs:631"
     ]
   },
+  "Bilgisayarın adı (ör. Tahta 10-A)": {
+    "yerler": [
+      "istemci/src/kurulum_sor.rs:41"
+    ]
+  },
   "Bilgisayarın adı (ör. Tahta 10-A; boş: değişmesin): ": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:310"
+      "istemci/src/otomatik_giris.rs:298"
     ]
   },
   "Bilgisayarın adı kaydedilemedi: {hata}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:312"
+      "istemci/src/kurulum_sor.rs:140",
+      "istemci/src/otomatik_giris.rs:300"
     ]
   },
-  "Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin; ad --ad <ad> ile verilir.": {
-    "yerler": [
-      "yonetim/src/win_setup.rs:302"
-    ]
-  },
-  "Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin; ad /AD=<ad> ile verilir.": {
+  "Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı bir pencerede sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin; ad /AD=<ad> ile verilir.": {
     "yerler": [
       "yonetim/src/win_setup.rs:300"
+    ]
+  },
+  "Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı pencerede (masaüstü yoksa konsolda) sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin; ad --ad <ad> ile verilir.": {
+    "yerler": [
+      "yonetim/src/win_setup.rs:302"
     ]
   },
   "Bilgisayarın adı: {ad}": {
@@ -759,6 +766,11 @@
   "Boş bırakılırsa bilgisayarın kendi adı kullanılır.": {
     "yerler": [
       "yonetim/src/app.rs:641"
+    ]
+  },
+  "Boş bırakırsanız ad değişmez.": {
+    "yerler": [
+      "istemci/src/kurulum_sor.rs:43"
     ]
   },
   "Bu Firebase projesinde Hosting açık değil. Konsolda Hosting sayfasını açıp \"Başlayın\" deyin.": {
@@ -924,7 +936,7 @@
   },
   "Böyle bir hesap yok. Listeden bir numara ya da hesap adı yazın.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:331"
+      "istemci/src/otomatik_giris.rs:319"
     ]
   },
   "Büyük dosya: {dosyalar}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.": {
@@ -1946,6 +1958,11 @@
       "yonetim/src/win_keys.rs:393"
     ]
   },
+  "Hesabın şifresi (PIN değil; şifresizse boş bırakın)": {
+    "yerler": [
+      "istemci/src/kurulum_sor.rs:55"
+    ]
+  },
   "Hesap": {
     "yerler": [
       "yonetim/src/win_drive.rs:411"
@@ -2081,7 +2098,8 @@
   "Kaydet": {
     "yerler": [
       "yonetim/src/app.rs:607",
-      "yonetim/src/app.rs:648"
+      "yonetim/src/app.rs:648",
+      "istemci/src/kurulum_sor.rs:63"
     ]
   },
   "Kaydet ve devam et": {
@@ -2257,12 +2275,13 @@
   },
   "KilitX kurulumu": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:307"
+      "istemci/src/kurulum_sor.rs:107",
+      "istemci/src/otomatik_giris.rs:295"
     ]
   },
   "KilitX otomatik giriş ayarlamamış; değişiklik yapılmadı.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:74"
+      "istemci/src/otomatik_giris.rs:60"
     ]
   },
   "KilitX servisi kurulamadı: {hata}": {
@@ -2289,7 +2308,7 @@
   },
   "KilitX İstemci\n\nKullanım:\n  lab-istemci                         arka plan ajanını başlatır\n  lab-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  lab-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  lab-istemci pencere                 KilitX penceresini açar\n  lab-istemci kilitle                 bilgisayarı hemen kilitler\n  lab-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  lab-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  lab-istemci kaldir                  otomatik başlatmayı kaldır\n  lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  lab-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  lab-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                      şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  lab-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
-      "istemci/src/main.rs:37"
+      "istemci/src/main.rs:38"
     ]
   },
   "KilitX İstemci  v{surum}": {
@@ -2462,7 +2481,7 @@
   },
   "Kullanım: lab-istemci otomatik-giris-kur <kullanıcı>  (şifre: {degisken})": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:21"
+      "istemci/src/otomatik_giris.rs:19"
     ]
   },
   "Kurulu sürüm: v{surum}": {
@@ -2543,7 +2562,7 @@
   },
   "LSA açılamadı: hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:167"
+      "istemci/src/otomatik_giris.rs:153"
     ]
   },
   "Laboratuvar anahtarı": {
@@ -2578,8 +2597,7 @@
   },
   "Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:37",
-      "istemci/src/otomatik_giris.rs:54"
+      "istemci/src/otomatik_giris.rs:35"
     ]
   },
   "Linux'ta servis paketle gelir: systemctl enable --now kilitx-servis": {
@@ -2594,7 +2612,7 @@
   },
   "Linux'ta: sudo sh KilitX-Setup-*.run --otomatik-giris-kaldir": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:81"
+      "istemci/src/otomatik_giris.rs:67"
     ]
   },
   "Listeden bir disk seçin.": {
@@ -2605,6 +2623,11 @@
   "Listeden bir dosya seçin.": {
     "yerler": [
       "yonetim/src/oynat.rs:105"
+    ]
+  },
+  "Listeden bir hesap seçin.": {
+    "yerler": [
+      "istemci/src/kurulum_sor.rs:70"
     ]
   },
   "Listeden en az bir öğretmen seçin.": {
@@ -2879,13 +2902,15 @@
   },
   "Otomatik giriş ayarlanamadı: {hata}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:30",
-      "istemci/src/otomatik_giris.rs:339"
+      "istemci/src/kurulum_sor.rs:138",
+      "istemci/src/otomatik_giris.rs:28",
+      "istemci/src/otomatik_giris.rs:327"
     ]
   },
   "Otomatik giriş ayarlanmasın": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:324"
+      "istemci/src/kurulum_sor.rs:52",
+      "istemci/src/otomatik_giris.rs:312"
     ]
   },
   "Otomatik giriş açıldı.": {
@@ -2895,17 +2920,17 @@
   },
   "Otomatik giriş açıldı: Windows '{kullanici}' hesabıyla şifre sormadan açılır.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:28"
+      "istemci/src/otomatik_giris.rs:26"
     ]
   },
   "Otomatik giriş kapatılamadı: {hata}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:76"
+      "istemci/src/otomatik_giris.rs:62"
     ]
   },
   "Otomatik giriş kapatıldı.": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:73"
+      "istemci/src/otomatik_giris.rs:59"
     ]
   },
   "Otomatik giriş kapatıldı; panel açılırken şifre sorulur.": {
@@ -3283,7 +3308,7 @@
   },
   "Seçiminiz (numara ya da hesap adı): ": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:326"
+      "istemci/src/otomatik_giris.rs:314"
     ]
   },
   "Seçtiğiniz klasöre, seçilen işletim sistemine uygun istemci kurulumu, ayar dosyası ve kurulum betiği içeren bir paket oluşturur. Paketi USB belleğe kopyalayıp her öğrenci bilgisayarında çalıştırın (Windows: kur.bat, yönetici olarak; Linux: sudo sh kur.sh).": {
@@ -4326,7 +4351,7 @@
   },
   "geçerli bir kullanıcı hesabı verilmedi": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:223"
+      "istemci/src/otomatik_giris.rs:209"
     ]
   },
   "geçersiz anahtar listesi: {hata}": {
@@ -4388,8 +4413,8 @@
   },
   "kayıt defteri yazılamadı ({anahtar}): hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:132",
-      "istemci/src/otomatik_giris.rs:139"
+      "istemci/src/otomatik_giris.rs:118",
+      "istemci/src/otomatik_giris.rs:125"
     ]
   },
   "kendi anahtarını silemez": {
@@ -5559,7 +5584,7 @@
   },
   "şifre saklanamadı: hata {kod}": {
     "yerler": [
-      "istemci/src/otomatik_giris.rs:187"
+      "istemci/src/otomatik_giris.rs:173"
     ]
   },
   "… ve {n} dosya daha": {

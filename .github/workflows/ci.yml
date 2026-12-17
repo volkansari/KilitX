@@ -196,6 +196,10 @@ jobs:
             grep -q "\"name\": \"Tahta 10-A\"" /etc/kilitx/kurulum.json
             grep -q "10.0.0.5" /etc/kilitx/kurulum.json
             test "$(stat -c %a /etc/kilitx/kurulum.json)" = 644
+            # Pencere açılamıyorsa (ulaşılamayan ekran) konsola döner.
+            printf "Tahta 10-B\nyonetici\n" | DISPLAY=:77 script -qec "sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --sessiz" /dev/null
+            grep -q "\"name\": \"Tahta 10-B\"" /etc/kilitx/kurulum.json
+            grep -qx "autologin-user=yonetici" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
             # Hesap seçenekle verildiyse hiçbir şey sorulmaz.
             script -qec "sh /tmp/kurulum.run --tam --ad Laboratuvar --otomatik-giris yonetici --sessiz" /dev/null < /dev/null
             grep -q "\"name\": \"Laboratuvar\"" /etc/kilitx/kurulum.json
@@ -214,6 +218,9 @@ jobs:
             apt-get install -y --no-install-recommends xvfb xauth dbus dbus-x11 xapp-sn-watcher hicolor-icon-theme \
               desktop-file-utils libxkbcommon-x11-0 x11-utils libgl1-mesa-dri libgl1 libegl1 python3-gi gir1.2-xapp-1.0 gir1.2-dbusmenu-glib-0.4
             desktop-file-validate /usr/share/applications/kilitx-gonder.desktop
+            # Kurulumun soru penceresi açılıyor mu?
+            xvfb-run -a sh -c "timeout 12 lab-istemci kurulum-sor ad hesap --hesaplar ogrenci & sleep 6; xwininfo -root -tree > /tmp/pencereler; wait || true"
+            grep KilitX /tmp/pencereler
             XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz
           '

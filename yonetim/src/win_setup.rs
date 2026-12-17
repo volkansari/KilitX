@@ -297,9 +297,9 @@ impl SetupWin {
                  kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):"
             ));
             ui.weak(if self.platform.starts_with("windows") {
-                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin; ad /AD=<ad> ile verilir.")
+                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı bir pencerede sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin; ad /AD=<ad> ile verilir.")
             } else {
-                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin; ad --ad <ad> ile verilir.")
+                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı pencerede (masaüstü yoksa konsolda) sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin; ad --ad <ad> ile verilir.")
             });
             let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
