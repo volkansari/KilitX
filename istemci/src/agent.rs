@@ -166,6 +166,11 @@ impl Agent {
                 self.tm_disabled = false;
             }
         }
+        let saved = self.unlocked_by.clone().map(crate::config::Unlocked::now);
+        if self.cfg.unlocked != saved {
+            self.cfg.unlocked = saved;
+            self.cfg.save();
+        }
         self.send(ToServer::Status { locked: self.locked, unlocked_by: self.unlocked_by.clone() });
     }
 
@@ -956,13 +961,16 @@ pub fn run(server: Option<String>, group: Option<String>) {
         cfg.save();
     }
     let lock_on_start = resume.unwrap_or_else(|| cfg.bundle.as_ref().map(|b| b.settings.lock_on_start).unwrap_or(true));
+    // Kilitli başlanacaksa set_locked adı siler.
+    let now = crate::config::Unlocked::now(String::new());
+    let unlocked_by = cfg.unlocked.as_ref().filter(|u| u.still(&now)).map(|u| u.by.clone());
     let hostname = display_name(&cfg.name);
     let me: AgentRef = Arc::new(Mutex::new(Agent {
         cfg,
         hostname,
         locked: false,
         locked_since: Instant::now(),
-        unlocked_by: None,
+        unlocked_by,
         usb_unlocked_hash: None,
         usb_stale_hash: None,
         to_server: None,

@@ -31,6 +31,29 @@ pub struct ClientConfig {
     pub cloud_files: Vec<String>,
     /// Uzaktan güncelleme öncesindeki kilit durumu: yeni sürüm açılınca bir kez uygulanır.
     pub resume_locked: Option<bool>,
+    /// Kilidi açan: program yeniden başlayınca panelde ad kaybolmasın. Kilitlenince silinir.
+    pub unlocked: Option<Unlocked>,
+}
+
+/// Kilidi kim, ne zaman açtı ve bilgisayar ne zaman başlatılmıştı (Unix sn).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Unlocked {
+    pub by: String,
+    pub at: u64,
+    pub boot: u64,
+}
+
+impl Unlocked {
+    pub fn now(by: String) -> Self {
+        Self { by, at: kilitx_common::totp::unix_now().max(0) as u64, boot: sysinfo::System::boot_time() }
+    }
+
+    /// Bilgisayar o zamandan beri kapatılmadı mı? Açılış zamanı saatten hesaplandığı için (saat eşitlemesi)
+    /// birkaç dakikalık fark kabul edilir. Windows hızlı başlatmada kapanış açılış zamanını değiştirmez:
+    /// dünkü ad bugün görünmesin diye kayıt en fazla 12 saat geçerlidir.
+    pub fn still(&self, now: &Unlocked) -> bool {
+        self.boot.abs_diff(now.boot) <= 180 && now.at.abs_diff(self.at) <= 12 * 3600
+    }
 }
 
 impl ClientConfig {
@@ -107,6 +130,17 @@ fn backup_path(path: &Path) -> PathBuf {
 mod tests {
     use super::*;
     use kilitx_common::models::Lesson;
+
+    #[test]
+    fn unlocker_survives_only_a_client_restart() {
+        let u = |at, boot| Unlocked { by: "Ali (mobil kod)".into(), at, boot };
+        let saved = u(100_000, 90_000);
+        assert!(saved.still(&u(101_000, 90_002)));
+        assert!(!saved.still(&u(101_000, 100_900)), "bilgisayar yeniden başlatıldı");
+        assert!(!saved.still(&u(100_000 + 17 * 3600, 90_000)), "hızlı başlatma: ertesi gün");
+        // Eski ayar dosyasında alan yoktur.
+        assert!(serde_json::from_str::<ClientConfig>("{}").unwrap().unlocked.is_none());
+    }
 
     #[test]
     fn accounts_share_the_computer() {
