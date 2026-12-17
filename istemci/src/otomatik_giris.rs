@@ -58,6 +58,13 @@ pub fn split_user(s: &str) -> (String, String) {
     (s.to_string(), String::new())
 }
 
+/// Seçilen hesabı korur: başka bir kullanıcı oturum açınca Windows varsayılan hesabı ona çevirir ve sonraki
+/// açılışta otomatik giriş çalışmazdı. Servis düzenli çağırır.
+#[cfg(windows)]
+pub fn keep() {
+    win::keep();
+}
+
 #[cfg(windows)]
 mod win {
     use std::ptr::{null, null_mut};
@@ -199,6 +206,20 @@ mod win {
         set_sz(MARK_KEY, MARK_VALUE, &format!("{domain}\\{user}"))?;
         delete(OLD_MARK_KEY, MARK_VALUE);
         Ok(())
+    }
+
+    pub fn keep() {
+        let Some(mark) = get_sz(MARK_KEY, MARK_VALUE) else { return };
+        // Otomatik giriş sonradan kapatıldıysa (yönetici ya da Windows) karışılmaz.
+        if get_sz(WINLOGON, "AutoAdminLogon").as_deref() != Some("1") {
+            return;
+        }
+        let (user, domain) = super::split_user(&mark);
+        for (name, value) in [("DefaultUserName", user), ("DefaultDomainName", domain)] {
+            if get_sz(WINLOGON, name).is_none_or(|v| !v.eq_ignore_ascii_case(&value)) {
+                let _ = set_sz(WINLOGON, name, &value);
+            }
+        }
     }
 
     /// Yalnızca KilitX'in açtığı otomatik girişi kapatır. Kapattıysa `true`.

@@ -99,6 +99,19 @@ fn connect_service(timeout: Duration) -> Result<TcpStream, String> {
     Ok(s)
 }
 
+/// Servis bu bilgisayarda kurulu mu (açılışta henüz başlamamış olabilir)?
+pub fn installed() -> bool {
+    #[cfg(windows)]
+    {
+        std::env::current_exe().is_ok_and(|e| e.with_file_name("kilitx-servis.exe").is_file())
+    }
+    #[cfg(not(windows))]
+    {
+        Path::new("/run/systemd/system").is_dir()
+            && ["/lib/systemd/system", "/etc/systemd/system"].iter().any(|d| Path::new(d).join("kilitx-servis.service").is_file())
+    }
+}
+
 /// Servise tek bir istek gönderir.
 pub fn call(req: &SvcReq) -> Result<SvcResp, String> {
     let mut s = connect_service(Duration::from_secs(15))?;
@@ -523,7 +536,15 @@ pub fn run() {
     let panel_pub = load_panel_pub(&dir);
 
     #[cfg(windows)]
-    win::after_update(&dir);
+    {
+        win::after_update(&dir);
+        win::cover_background_sessions();
+        win::start_at_boot();
+        thread::spawn(|| loop {
+            crate::otomatik_giris::keep();
+            thread::sleep(Duration::from_secs(20));
+        });
+    }
 
     eprintln!("[kilitx-servis] {VERSION} çalışıyor, {} mobil anahtar", store.keys.len());
 
@@ -845,6 +866,9 @@ mod win {
     use super::*;
     use std::os::windows::process::CommandExt;
     use std::process::Command;
+    use windows_sys::Win32::System::RemoteDesktop::{
+        WTSActive, WTSDisconnected, WTSEnumerateSessionsW, WTSFreeMemory, WTSQueryUserToken, WTS_CONNECTSTATE_CLASS, WTS_SESSION_INFOW,
+    };
 
     const TASK: &str = r"KilitX\Servis";
     /// 1.20 ve öncesinin görevi ve programı
@@ -1008,31 +1032,91 @@ mod win {
         thread::spawn(move || {
             // Kurulum programının bitmesi için kısa bir bekleme.
             thread::sleep(Duration::from_secs(5));
-            match launch_in_console_session(&exe) {
-                Ok(()) => eprintln!("[kilitx-servis] İstemci yeniden başlatıldı"),
-                Err(e) => eprintln!("[kilitx-servis] İstemci başlatılamadı: {e}"),
+            launch_in_sessions(&exe, WTSActive);
+        });
+    }
+
+    /// Kurulum sırasında arka planda açık duran diğer kullanıcı oturumlarında ("Kullanıcı değiştir") istemciyi
+    /// başlatır: otomatik başlatma kaydı onlarda ancak yeniden oturum açılınca işlerdi. İstemci, oturumu ekrana
+    /// gelene kadar bekler; orada zaten çalışıyorsa ikincisi kendiliğinden kapanır.
+    pub fn cover_background_sessions() {
+        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-istemci.exe"))) else { return };
+        thread::spawn(move || {
+            // Kurulum, ayar dosyasını ve anahtarları servis başladıktan sonra yazar.
+            thread::sleep(Duration::from_secs(15));
+            launch_in_sessions(&exe, WTSDisconnected);
+        });
+    }
+
+    /// Bilgisayar açılırken oturum açılınca istemciyi hemen başlatır. Windows otomatik başlatma kayıtlarını
+    /// masaüstünden sonra geciktirerek işler; otomatik girişte masaüstü o sürede kilitsiz kalırdı. Kayıttan
+    /// başlayan ikinci istemci kendiliğinden kapanır.
+    pub fn start_at_boot() {
+        if sysinfo::System::uptime() > 5 * 60 {
+            return;
+        }
+        let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-istemci.exe"))) else { return };
+        thread::spawn(move || {
+            let mut sys = sysinfo::System::new();
+            let mut done = HashSet::new();
+            let until = Instant::now() + Duration::from_secs(5 * 60);
+            while Instant::now() < until {
+                let waiting: Vec<u32> = sessions(WTSActive).into_iter().filter(|id| !done.contains(id)).collect();
+                if !waiting.is_empty() {
+                    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+                }
+                for id in waiting {
+                    // Masaüstü (explorer) açıldıysa kullanıcının profili hazırdır.
+                    let ready = sys.processes().values().any(|p| {
+                        p.name().eq_ignore_ascii_case("explorer.exe") && p.session_id().is_some_and(|s| s.as_u32() == id)
+                    });
+                    if ready && launch_in_session(&exe, id).is_ok() {
+                        done.insert(id);
+                    }
+                }
+                thread::sleep(Duration::from_secs(1));
             }
         });
+    }
+
+    /// Programı, durumu `state` olan tüm kullanıcı oturumlarında başlatır.
+    fn launch_in_sessions(exe: &Path, state: WTS_CONNECTSTATE_CLASS) {
+        for id in sessions(state) {
+            match launch_in_session(exe, id) {
+                Ok(()) => eprintln!("[kilitx-servis] İstemci başlatıldı (oturum {id})"),
+                Err(e) => eprintln!("[kilitx-servis] İstemci başlatılamadı (oturum {id}): {e}"),
+            }
+        }
+    }
+
+    /// Verilen durumdaki oturumlar (servislerin 0 numaralı oturumu hariç).
+    fn sessions(state: WTS_CONNECTSTATE_CLASS) -> Vec<u32> {
+        let mut list: *mut WTS_SESSION_INFOW = std::ptr::null_mut();
+        let mut n = 0u32;
+        unsafe {
+            if WTSEnumerateSessionsW(std::ptr::null_mut(), 0, 1, &mut list, &mut n) == 0 || list.is_null() {
+                return Vec::new();
+            }
+            let all = std::slice::from_raw_parts(list, n as usize);
+            let ids = all.iter().filter(|s| s.State == state && s.SessionId != 0).map(|s| s.SessionId).collect();
+            WTSFreeMemory(list.cast());
+            ids
+        }
     }
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    /// Programı oturum açmış (konsol) kullanıcının masaüstünde, o kullanıcının yetkisiyle başlatır.
-    pub fn launch_in_console_session(exe: &Path) -> Result<(), String> {
+    /// Programı oturumdaki kullanıcının masaüstünde, o kullanıcının yetkisiyle başlatır.
+    fn launch_in_session(exe: &Path, session: u32) -> Result<(), String> {
         use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
         use windows_sys::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
-        use windows_sys::Win32::System::RemoteDesktop::{WTSGetActiveConsoleSessionId, WTSQueryUserToken};
         use windows_sys::Win32::System::Threading::{
             CreateProcessAsUserW, CREATE_UNICODE_ENVIRONMENT, PROCESS_INFORMATION, STARTUPINFOW,
         };
 
         unsafe {
-            let session = WTSGetActiveConsoleSessionId();
-            if session == u32::MAX {
-                return Err("Etkin oturum yok".into());
-            }
             let mut token: HANDLE = std::ptr::null_mut();
             if WTSQueryUserToken(session, &mut token) == 0 {
                 return Err("Oturum açmış kullanıcı yok".into());

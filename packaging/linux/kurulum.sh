@@ -466,24 +466,52 @@ autologin_on() {
   say "  Geri almak için: sudo sh $(basename "$0") --otomatik-giris-kaldir"
 }
 
+# Oturum açabilen kullanıcı hesapları, satır başına "ad<TAB>tam ad" ($1 listede yoksa, ör. etki alanı hesabı, eklenir).
+login_users() {
+  getent passwd | awk -F: -v first="$1" '
+    $3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { split($5, g, ","); print $1 "\t" (g[1] == "" ? $1 : g[1]); if ($1 == first) seen = 1 }
+    END { if (first != "" && !seen) print first "\t" first }'
+}
+
+# Otomatik açılacak hesabı listeden seçtirir; sonucu AUTOLOGIN_USER'a yazar (boş: otomatik giriş yok).
+choose_login_user() {
+  list=$(login_users "$AUTOLOGIN_USER")
+  tab=$(printf '\t')
+  if use_dialog; then
+    set --
+    while IFS="$tab" read -r name full; do
+      [ -n "$name" ] && set -- "$@" "$name" "$full"
+    done <<EOF
+$list
+EOF
+    AUTOLOGIN_USER=$(whiptail --title "Otomatik giriş" --default-item "$AUTOLOGIN_USER" --menu \
+      "Bilgisayar hangi kullanıcıyla otomatik açılsın?\nŞifre sorulmadan oturum açılır ve KilitX ekranı kilitler." \
+      20 74 10 "$@" "-" "Otomatik giriş olmasın" 3>&1 1>&2 2>&3) || AUTOLOGIN_USER="-"
+  else
+    say "Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?"
+    printf '%s\n' "$list" | awk -F'\t' 'NF { printf "  %d) %s (%s)\n", NR, $1, $2 }'
+    say "  -) Otomatik giriş olmasın"
+    printf 'Seçiminiz (numara ya da hesap adı) [%s]: ' "${AUTOLOGIN_USER:--}"
+    read -r ans || ans=""
+    case "$ans" in
+      "") ;;
+      *[!0-9]*) AUTOLOGIN_USER="$ans" ;;
+      *) AUTOLOGIN_USER=$(printf '%s\n' "$list" | awk -F'\t' -v n="$ans" 'NR == n { print $1 }') ;;
+    esac
+  fi
+  [ "$AUTOLOGIN_USER" = "-" ] && AUTOLOGIN_USER=""
+  return 0
+}
+
 # Öğrenci kurulumunda otomatik giriş (varsayılan: açık, kurulumu yapan hesapla).
 autologin_wizard() {
   [ "$AUTOLOGIN" = "hayir" ] && return 0
   [ -n "$AUTOLOGIN_USER" ] || AUTOLOGIN_USER=$(detect_login_user)
   if [ "$SILENT" -eq 0 ] && [ "$AUTOLOGIN" != "evet" ]; then
-    if use_dialog; then
-      AUTOLOGIN_USER=$(whiptail --title "Otomatik giriş" --inputbox \
-        "Bilgisayar açılınca işletim sistemi şifre sormadan bu hesapla oturum açsın.\nEkranı KilitX korur.\n\nHesap adı (boş bırakırsanız otomatik giriş ayarlanmaz):" \
-        13 74 "$AUTOLOGIN_USER" 3>&1 1>&2 2>&3) || AUTOLOGIN_USER=""
-    else
-      printf 'Bilgisayar açılınca şifre sormadan oturum açılacak hesap (boş: otomatik giriş yok) [%s]: ' "$AUTOLOGIN_USER"
-      read -r ans || ans=""
-      [ -n "$ans" ] && AUTOLOGIN_USER="$ans"
-      [ "$ans" = "-" ] && AUTOLOGIN_USER=""
-    fi
+    choose_login_user
   fi
   if [ -z "$AUTOLOGIN_USER" ]; then
-    say "Otomatik giriş ayarlanmadı (hesap belirlenemedi). Ayarlamak için: sudo sh $(basename "$0") --otomatik-giris <kullanıcı>"
+    say "Otomatik giriş ayarlanmadı (hesap seçilmedi). Ayarlamak için: sudo sh $(basename "$0") --otomatik-giris <kullanıcı>"
     return 0
   fi
   autologin_on "$AUTOLOGIN_USER"

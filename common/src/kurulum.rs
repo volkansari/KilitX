@@ -70,6 +70,8 @@ pub fn windows_install_script() -> String {
         "set \"ESKI=%ProgramFiles%\\LabKilit\"".to_string(),
         "if exist \"%ESKI%\\unins000.exe\" set \"HEDEF=%ESKI%\"".to_string(),
         "echo KilitX istemcisi kuruluyor: %HEDEF%".to_string(),
+        // Önce servis: arka plandaki oturumlarda istemciyi o başlatır.
+        "taskkill /f /im kilitx-servis.exe >nul 2>&1".to_string(),
         "taskkill /f /im lab-istemci.exe >nul 2>&1".to_string(),
         "if not exist \"%HEDEF%\" mkdir \"%HEDEF%\"".to_string(),
         "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\lab-istemci.exe\" >nul".to_string(),
@@ -81,7 +83,6 @@ pub fn windows_install_script() -> String {
         "if exist \"%~dp0kurulum.json\" copy /y \"%~dp0kurulum.json\" \"%HEDEF%\\kurulum.json\" >nul".to_string(),
         "if not exist \"%HEDEF%\\kurulum.json\" if exist \"%ESKI%\\kurulum.json\" copy /y \"%ESKI%\\kurulum.json\" \"%HEDEF%\\kurulum.json\" >nul".to_string(),
         // KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): ayrı adlı kopyadan SYSTEM olarak çalışır.
-        "taskkill /f /im kilitx-servis.exe >nul 2>&1".to_string(),
         "copy /y \"%~dp0lab-istemci.exe\" \"%HEDEF%\\kilitx-servis.exe\" >nul".to_string(),
         "\"%HEDEF%\\kilitx-servis.exe\" servis-kur".to_string(),
         // Panel anahtarı ve (pakete eklendiyse) kilit açma anahtarları servisin korumalı klasörüne:

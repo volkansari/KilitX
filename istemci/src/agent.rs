@@ -21,7 +21,8 @@ use kilitx_common::{discovery, CLIENT_FILE_PORT, LOCAL_CTRL_PORT, SERVER_PORT, V
 use sysinfo::System;
 
 use crate::config::ClientConfig;
-use crate::ipc::{CtrlReq, CtrlResp, LockIn, LockMedia, LockOut, LockScreenData, PopupData};
+use crate::geri_sayim;
+use crate::ipc::{CountdownCmd, CountdownState, CtrlReq, CtrlResp, LockIn, LockMedia, LockOut, LockScreenData, PopupData};
 use crate::platform;
 use crate::servis::{self, SvcReq, SvcResp};
 
@@ -45,6 +46,10 @@ pub struct Agent {
     /// Ders sayacı penceresi (kilit açıkken)
     timer_child: Option<(Child, ChildStdin)>,
     last_timer_spawn: Option<Instant>,
+    /// Geriye sayan süre sayacı, penceresi (kilit açıkken) ve kaçıncı sayaç olduğu
+    countdown: Option<geri_sayim::Running>,
+    countdown_child: Option<(Child, ChildStdin)>,
+    countdown_gen: u64,
     last_minute: Option<(NaiveDate, u32)>,
     idle_action_done: bool,
     tm_disabled: bool,
@@ -136,6 +141,7 @@ impl Agent {
             self.idle_action_done = false;
             self.last_spawn = None;
             self.kill_timer();
+            self.kill_countdown_ui();
             self.stop_play(tr!("Bilgisayar kilitlendi"));
             if self.settings().disable_task_manager {
                 platform::set_task_manager(false);
@@ -145,6 +151,10 @@ impl Agent {
         } else {
             self.unlocked_by = by;
             self.kill_lock_ui();
+            // Kilitliyken başlatılan sayaç pencerede sürer.
+            if self.countdown.is_some() {
+                self.open_countdown(me, false);
+            }
             if self.tm_disabled {
                 platform::set_task_manager(true);
                 self.tm_disabled = false;
@@ -311,6 +321,7 @@ impl Agent {
                     thread::spawn(move || read_lock_ui(me2, stdout));
                     self.lock_child = Some((child, stdin));
                     self.push_lock_state();
+                    self.push_countdown();
                 } else {
                     let _ = child.kill();
                 }
@@ -388,6 +399,52 @@ impl Agent {
         self.last_timer_spawn = None;
     }
 
+    /// Süre sayacı penceresini (ya da bitiş animasyonunu) açar; zaten açıksa yenisi öne gelir.
+    fn open_countdown(&mut self, me: &AgentRef, finished: bool) {
+        self.kill_countdown_ui();
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("lab-istemci"));
+        let mut cmd = Command::new(exe);
+        cmd.arg("geri-sayim");
+        if finished {
+            cmd.arg("bitti");
+        }
+        match cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() {
+            Ok(mut child) => {
+                if let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) {
+                    let me = me.clone();
+                    thread::spawn(move || {
+                        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                            if let Ok(cmd) = serde_json::from_str::<CountdownCmd>(&line) {
+                                countdown_cmd(&me, cmd);
+                            }
+                        }
+                    });
+                    self.countdown_child = Some((child, stdin));
+                    self.push_countdown();
+                }
+            }
+            Err(e) => eprintln!("[lab-istemci] Süre sayacı başlatılamadı: {e}"),
+        }
+    }
+
+    /// Sayacın durumunu açık olan ekrana (kilit ekranı ya da pencere) bildirir.
+    fn push_countdown(&mut self) {
+        let state = self.countdown.map(CountdownState::from);
+        self.send_lock(&LockIn::Countdown(state));
+        let line = serde_json::to_string(&state).unwrap_or_default();
+        // Kullanıcı pencereyi kapattıysa yazılamaz; süreç kaydı temizlenir.
+        if self.countdown_child.as_mut().is_some_and(|(_, stdin)| writeln!(stdin, "{line}").and_then(|_| stdin.flush()).is_err()) {
+            self.kill_countdown_ui();
+        }
+    }
+
+    fn kill_countdown_ui(&mut self) {
+        if let Some((mut child, _)) = self.countdown_child.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
     fn apply_bundle(&mut self, mut b: ClientBundle) {
         b.drop_shared_cloud();
         if !b.group.is_empty() {
@@ -409,6 +466,48 @@ impl Agent {
         self.cfg.save();
         self.push_lock_state();
         self.push_timer_lessons();
+    }
+}
+
+/// Süre sayacını başlatır ya da durdurur.
+fn countdown_cmd(me: &AgentRef, cmd: CountdownCmd) {
+    let mut a = lock(me);
+    a.countdown_gen += 1;
+    a.countdown = match cmd {
+        CountdownCmd::Start { secs } => {
+            let running = geri_sayim::Running::start(secs);
+            let (me, gen) = (me.clone(), a.countdown_gen);
+            thread::spawn(move || wait_countdown(&me, running, gen));
+            Some(running)
+        }
+        CountdownCmd::Stop => None,
+    };
+    a.push_countdown();
+}
+
+/// Süre dolunca sesi çalar ve bitiş animasyonunu gösterir. Sayaç durdurulduysa ya da yenisi başladıysa bırakır.
+fn wait_countdown(me: &AgentRef, running: geri_sayim::Running, gen: u64) {
+    loop {
+        let left = running.remaining();
+        if left.is_zero() {
+            break;
+        }
+        thread::sleep(left.min(Duration::from_millis(500)));
+        if lock(me).countdown_gen != gen {
+            return;
+        }
+    }
+    let mut a = lock(me);
+    if a.countdown_gen != gen {
+        return;
+    }
+    a.countdown = None;
+    kilitx_common::bell::play_alarm();
+    if a.locked {
+        a.push_countdown();
+        a.send_lock(&LockIn::CountdownFinished);
+    } else {
+        a.open_countdown(me, true);
     }
 }
 
@@ -440,6 +539,7 @@ fn read_lock_ui(me: AgentRef, stdout: ChildStdout) {
                     });
                 }
             }
+            Ok(LockOut::Countdown(cmd)) => countdown_cmd(&me, cmd),
             Err(_) => {}
         }
     }
@@ -610,6 +710,7 @@ fn restart_self(me: &AgentRef) {
         let mut a = lock(me);
         a.kill_lock_ui();
         a.kill_timer();
+        a.kill_countdown_ui();
         a.stop_play("");
     }
     #[cfg(unix)]
@@ -715,14 +816,55 @@ fn tooltip_text(me: &AgentRef) -> String {
     t
 }
 
-pub fn run(server: Option<String>, group: Option<String>) {
-    // Yerel kontrol portu aynı zamanda tek örnek kilidi görevi görür.
-    let ctrl = match TcpListener::bind(("127.0.0.1", LOCAL_CTRL_PORT)) {
-        Ok(l) => l,
-        Err(_) => {
-            eprintln!("{}", tr!("KilitX istemcisi zaten çalışıyor."));
-            return;
+/// Yerel kontrol portunu alır; bu port aynı zamanda tek örnek kilididir. Port başka bir kullanıcının oturumundaki
+/// ajandaysa, bu oturum ekrana geldiğinde ondan istenir. Bu oturumda zaten bir ajan çalışıyorsa `None`.
+fn acquire() -> Option<TcpListener> {
+    let session = crate::oturum::key();
+    let mut silent = 0;
+    loop {
+        if crate::oturum::active() {
+            if let Ok(l) = TcpListener::bind(("127.0.0.1", LOCAL_CTRL_PORT)) {
+                return Some(l);
+            }
+            match ask_yield() {
+                Some(r) if r.session == session => return None,
+                Some(_) => silent = 0,
+                // Yanıt yok: ajan o an kapanıyor olabilir; sürerse eski sürüm ya da başka bir programdır.
+                None => silent += 1,
+            }
+            if silent >= 10 {
+                return None;
+            }
         }
+        thread::sleep(Duration::from_millis(500));
+    }
+}
+
+fn ask_yield() -> Option<CtrlResp> {
+    let mut s = connect(&format!("127.0.0.1:{LOCAL_CTRL_PORT}"), LOCAL_CTRL_PORT, Duration::from_secs(2)).ok()?;
+    let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
+    write_frame(&mut s, &CtrlReq::Yield).ok()?;
+    read_frame(&mut s).ok()
+}
+
+/// Ekrandaki oturumun ajanına yer açar: bu ajan yeniden başlar ve kendi oturumu öne gelene kadar bekler.
+fn yield_session(me: &AgentRef) {
+    {
+        let mut a = lock(me);
+        if a.locked {
+            // Kullanıcı değiştirip dönmek kilidi açmasın.
+            a.cfg.resume_locked = Some(true);
+            a.cfg.save();
+        }
+    }
+    eprintln!("[lab-istemci] Başka bir oturum ekranda; bu oturumun istemcisi beklemeye geçiyor");
+    restart_self(me);
+}
+
+pub fn run(server: Option<String>, group: Option<String>) {
+    let Some(ctrl) = acquire() else {
+        eprintln!("{}", tr!("KilitX istemcisi zaten çalışıyor."));
+        return;
     };
 
     let mut cfg = ClientConfig::load();
@@ -758,6 +900,9 @@ pub fn run(server: Option<String>, group: Option<String>) {
         last_spawn: None,
         timer_child: None,
         last_timer_spawn: None,
+        countdown: None,
+        countdown_child: None,
+        countdown_gen: 0,
         last_minute: None,
         idle_action_done: false,
         tm_disabled: false,
@@ -803,6 +948,14 @@ pub fn run(server: Option<String>, group: Option<String>) {
     if lock_on_start {
         // Servisin çevrimdışı mobil anahtarları kilit kararından önce bilinsin.
         refresh_service(&me);
+        // Otomatik girişte oturum servisten önce açılabilir: kilit gecikmesin diye servis kısa süre beklenir.
+        if servis::installed() {
+            let until = Instant::now() + Duration::from_secs(20);
+            while Instant::now() < until && lock(&me).svc.is_none() && !lock(&me).has_unlock_key() {
+                thread::sleep(Duration::from_millis(500));
+                refresh_service(&me);
+            }
+        }
         let mut a = lock(&me);
         if a.has_unlock_key() {
             a.set_locked(&me, true, None);
@@ -898,6 +1051,12 @@ pub fn run(server: Option<String>, group: Option<String>) {
                 Action::Lock => lock_by_user(&run_me),
                 Action::Files => open_path(&user_dir()),
                 Action::Window => spawn_self("pencere"),
+                Action::Countdown => {
+                    let mut a = lock(&run_me);
+                    if !a.locked {
+                        a.open_countdown(&run_me, false);
+                    }
+                }
                 Action::Status => {
                     let data = PopupData {
                         kind: "message".into(),
@@ -1051,9 +1210,13 @@ fn handle_ctrl(me: AgentRef, mut stream: TcpStream) {
             group: a.cfg.group.clone(),
             server: a.server_ip.map(|i| i.to_string()).unwrap_or_else(|| a.cfg.server.clone()),
             can_lock: a.can_unlock_later(),
+            session: crate::oturum::key(),
         }
     };
     let _ = write_frame(&mut stream, &resp);
+    if matches!(req, CtrlReq::Yield) && !crate::oturum::active() {
+        yield_session(&me);
+    }
 }
 
 /// Geniş arama (diğer IP gruplarını tek tek sorma) en fazla bu aralıkla yapılır.

@@ -44,6 +44,25 @@ pub enum LockIn {
     AdminMessage { title: String, body: String },
     /// Mobil kod reddedildi (kabul edilirse ajan kilit ekranını kapatır).
     CodeRejected { message: String },
+    /// Süren geri sayım (yoksa `None`)
+    Countdown(Option<CountdownState>),
+    /// Geri sayım bitti: animasyon gösterilir (sesi ajan çalar).
+    CountdownFinished,
+}
+
+/// Geri sayımın durumu. Kalan süre gönderilir: süreçler kendi saatleriyle sayar.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct CountdownState {
+    /// Toplam süre (saniye)
+    pub total: u32,
+    pub remaining_ms: u64,
+}
+
+/// Geri sayım komutu (kilit ekranı ya da sayaç penceresi -> ajan)
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub enum CountdownCmd {
+    Start { secs: u32 },
+    Stop,
 }
 
 /// Kilit ekranı -> ajan (stdout üzerinden JSON satırları)
@@ -51,6 +70,7 @@ pub enum LockIn {
 pub enum LockOut {
     /// Girilen 5 haneli mobil kod; ajan sunucuya doğrulatır.
     MobileCode { code: String },
+    Countdown(CountdownCmd),
 }
 
 /// Bildirim / mesaj penceresi verisi (stdin üzerinden JSON).
@@ -69,6 +89,8 @@ pub enum CtrlReq {
     Info,
     /// Öğrenci bilgisayarı kendisi kilitler (penceredeki ya da bildirim alanındaki "Kilitle").
     Lock,
+    /// Ekrandaki başka bir oturumun ajanı portları istiyor; bu oturum arka plandaysa bırakılır.
+    Yield,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -81,4 +103,6 @@ pub struct CtrlResp {
     pub server: String,
     /// Kilitlenirse açılabilir mi? (Sunucuya bağlı veya USB anahtar kayıtlı.)
     pub can_lock: bool,
+    /// Yanıtlayan ajanın oturumu (bkz. `oturum::key`)
+    pub session: String,
 }

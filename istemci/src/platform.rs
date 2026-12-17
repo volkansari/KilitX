@@ -271,26 +271,27 @@ pub fn kill_blocked(sys: &mut System, blocked: &[String]) -> Vec<String> {
     killed
 }
 
-/// Oturum açılışında otomatik başlatmayı ayarlar.
+#[cfg(windows)]
+const RUN_ALL: &str = r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(windows)]
+const RUN_USER: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// Oturum açılışında otomatik başlatmayı ayarlar: yönetici yetkisi varsa tüm kullanıcılar, yoksa yalnızca bu
+/// kullanıcı için.
 pub fn install_autostart() {
     let exe = std::env::current_exe().unwrap_or_default();
     remove_old_autostart();
     #[cfg(windows)]
     {
-        let status = Command::new("reg")
-            .args([
-                "add",
-                r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-                "/v",
-                "KilitX",
-                "/t",
-                "REG_SZ",
-                "/d",
-                &format!("\"{}\"", exe.display()),
-                "/f",
-            ])
-            .status();
-        println!("{}", kilitx_common::tr!("Otomatik başlatma eklendi: {sonuc}", sonuc = format!("{:?}", status.map(|s| s.success()))));
+        let value = format!("\"{}\"", exe.display());
+        let add = |key: &str| hidden_status("reg", &["add", key, "/v", "KilitX", "/t", "REG_SZ", "/d", &value, "/f"]);
+        if add(RUN_ALL) {
+            println!("{}", kilitx_common::tr!("Otomatik başlatma tüm kullanıcılar için eklendi."));
+        } else if add(RUN_USER) {
+            println!("{}", kilitx_common::tr!("Otomatik başlatma yalnızca bu kullanıcı için eklendi. Tüm kullanıcılar için komutu yönetici olarak çalıştırın."));
+        } else {
+            println!("{}", kilitx_common::tr!("Eklenemedi: {hata}", hata = "reg add"));
+        }
     }
     #[cfg(not(windows))]
     {
@@ -324,9 +325,9 @@ pub fn uninstall_autostart() {
     remove_old_autostart();
     #[cfg(windows)]
     {
-        let _ = Command::new("reg")
-            .args(["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "KilitX", "/f"])
-            .status();
+        for key in [RUN_USER, RUN_ALL] {
+            hidden_status("reg", &["delete", key, "/v", "KilitX", "/f"]);
+        }
         set_task_manager(true);
     }
     #[cfg(not(windows))]
@@ -338,6 +339,10 @@ pub fn uninstall_autostart() {
 
 #[cfg(not(windows))]
 fn dirs_autostart() -> std::path::PathBuf {
+    #[cfg(unix)]
+    if crate::oturum::uid() == Some(0) {
+        return "/etc/xdg/autostart".into();
+    }
     std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default()).join(".config"))

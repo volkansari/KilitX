@@ -158,8 +158,10 @@ Aynı pencerede sessiz kurulum komutu hazır olarak gösterilir; paket oluşturu
 
 Öğrenci kurulumunda işletim sistemi varsayılan olarak şifre sormadan oturum açacak şekilde ayarlanır; ekranı KilitX korur. KilitX kaldırılınca eski hâline döner.
 
-- **Windows kurulum programı:** "Otomatik giriş" sayfasında hesap ve şifre sorulur. Şifre doğrulanır ve kayıt defterine düz metin yazılmaz, Windows'un korumalı LSA deposunda saklanır. Sessiz kurulum: `/OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...` (kapatmak için `/OTOMATIKGIRIS=0`). Panelden yapılan uzaktan güncellemeler bu ayara dokunmaz. Elle: `kilitx-servis.exe otomatik-giris-kur <kullanıcı>` (şifre `KILITX_OTOMATIK_GIRIS_SIFRE` ortam değişkeninden), `otomatik-giris-kaldir`.
-- **Linux kurulum programı (.run):** LightDM, GDM ve SDDM desteklenir. Varsayılan hesap kurulumu `sudo` ile çalıştıran kullanıcıdır. `--otomatik-giris [kullanıcı]`, `--otomatik-giris-yok`, `--otomatik-giris-kaldir`.
+- **Windows kurulum programı:** "Otomatik giriş" sayfasında bilgisayarın hangi kullanıcıyla açılacağı listeden seçilir ve hesabın şifresi yazılır (PIN değil). Şifre "İleri"ye basınca doğrulanır ve kayıt defterine düz metin yazılmaz, Windows'un korumalı LSA deposunda saklanır. Sessiz kurulum: `/OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...` (kapatmak için `/OTOMATIKGIRIS=0`). Panelden yapılan uzaktan güncellemeler bu ayara dokunmaz. Elle: `kilitx-servis.exe otomatik-giris-kur <kullanıcı>` (şifre `KILITX_OTOMATIK_GIRIS_SIFRE` ortam değişkeninden), `otomatik-giris-kaldir`.
+- **Linux kurulum programı (.run):** LightDM, GDM ve SDDM desteklenir. Hesap kurulumda listeden seçilir; varsayılan, kurulumu `sudo` ile çalıştıran kullanıcıdır. `--otomatik-giris [kullanıcı]`, `--otomatik-giris-yok`, `--otomatik-giris-kaldir`.
+
+Bilgisayar açılınca seçilen hesapta KilitX hemen başlar ve ekranı kilitler. Bunun için panelde "açılışta kilitle" ayarının açık ve bir kilit açma anahtarının tanımlı olması gerekir. Windows'ta başka biri kendi hesabıyla oturum açsa da sonraki açılışta yine seçilen hesap kullanılır. Hesabın şifresi sonradan değişirse kurulumu yeniden çalıştırıp yeni şifreyi yazın.
 
 ### Linux kurulum programı (Debian / Ubuntu / Pardus, önerilen)
 
@@ -244,7 +246,7 @@ sudo apt install ./lab-yonetim_*.deb   # öğretmen
    ```bat
    netsh advfirewall firewall add rule name="KilitX Dosya" dir=in action=allow protocol=TCP localport=7880
    ```
-3. Oturum açılışında otomatik başlaması için `lab-istemci.exe kur` komutunu çalıştırın (kaldırmak için `lab-istemci.exe kaldir`).
+3. Oturum açılışında otomatik başlaması için yönetici komut isteminde `lab-istemci.exe kur` komutunu çalıştırın; tüm kullanıcılar için ayarlanır, yönetici değilseniz yalnızca kendi hesabınız için (kaldırmak için `lab-istemci.exe kaldir`).
 4. İsteğe bağlı ayarlar (ilk çalıştırmada bir kez verilir, sonra kaydedilir):
    ```bat
    lab-istemci.exe --grup 10-A
@@ -290,9 +292,20 @@ Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandı
 
 - **Kilitle:** Bilgisayarı sormadan, hemen kilitler; kilidi öğretmen açar. Kilidi açacak bir yol yokken (panel bağlantısı, çevrimdışı mobil kod veya USB anahtar) seçilemez.
 - **Dosyalar:** KilitX klasörünü (`~/KilitX`) açar. İçindeki `Gelen` klasöründe dosya transferiyle, `Drive` klasöründe Google Drive'dan ya da telefondan gelen dosyalar bulunur.
+- **Süre Sayacı:** Geriye sayan sayacı açar (bkz. [Süre sayacı](#süre-sayacı)).
 - **KilitX durumu:** Sürümü ve program hakkındaki bilgiyi gösterir.
 
 Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir. Linux'ta simge Cinnamon (Pardus), KDE ve XFCE'de görünür; GNOME'da AppIndicator eklentisi gerekir.
+
+### Süre sayacı
+Sınav, etkinlik ya da sunum için geriye sayan sayaç. Kilit ekranında alttaki **⏳ Süre Sayacı** düğmesinden, kilit açıkken bildirim alanındaki simgenin sağ tık menüsünden açılır.
+
+- Saat ve dakika seçilir (en fazla 23:59) ya da hazır sürelerden birine basılır. Kalan süre saat ve dakika olarak büyük, saniye küçük gösterilir; son dakikada turuncuya döner.
+- Bilgisayar kilitlenince ya da kilidi açılınca sayaç sürer ve diğer ekranda görünür. Sayaç penceresini kapatmak sayacı durdurmaz; **Sayacı durdur** durdurur.
+- Süre dolunca ses çalar ve tam ekran "SÜRE DOLDU!" animasyonu çıkar. Tıklayınca ya da 15 saniye sonra kapanır.
+
+### Aynı bilgisayarda birden çok kullanıcı
+İstemci bilgisayardaki **tüm kullanıcı hesaplarında** başlar. "Kullanıcı değiştir" ile birden çok oturum açık kalırsa ekrandaki oturumun istemcisi çalışır, arka plandakiler bekler ve oturumları öne gelince devam eder. Kurulum sırasında arka planda açık duran Windows oturumlarında istemciyi KilitX servisi başlatır. Her hesabın kendi ayarları vardır: panelde ayrı bir bilgisayar olarak görünür, ad ve grup her hesap için ayrı atanır (kurulumda verilen sunucu ve grup hepsinde geçerlidir).
 
 ### Öğrenci bilgisayarlarını uzaktan güncelleme
 
@@ -596,6 +609,7 @@ bulut/     mobil bulutun Firebase güvenlik kuralları (firebase deploy --only d
 assets/ikon/ uygulama simgesi (KilitX logosu); kaynak kilitx-kaynak.png, tüm boyutlar şununla üretilir:
            python assets/ikon/olustur.py   (pip install pillow)
 istemci/   agent.rs arka plan ajanı, lock_ui.rs kilit ekranı, lesson_timer.rs ders sayacı, popup.rs bildirim,
+           geri_sayim.rs süre sayacı, oturum.rs çoklu kullanıcı oturumu,
            pencere.rs KilitX penceresi, tray/ bildirim alanı, platform.rs Windows/Linux işlemleri
 ```
 

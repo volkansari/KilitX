@@ -75,7 +75,6 @@ Name: "istemci"; Description: "Öğrenci istemcisi (lab-istemci, kilit ekranı)"
 
 [Tasks]
 Name: "guvenlikduvari"; Description: "Güvenlik duvarında gerekli portlara izin ver"; GroupDescription: "Ağ:"
-Name: "otobaslat"; Description: "İstemciyi tüm kullanıcılar için oturum açılışında başlat"; GroupDescription: "İstemci:"; Components: istemci
 Name: "gonderkisayol"; Description: "Masaüstüne KilitX kısayolu koy"; GroupDescription: "İstemci:"; Components: istemci
 Name: "masaustu"; Description: "Masaüstüne yönetim paneli kısayolu koy"; GroupDescription: "Yönetim:"; Components: yonetim
 
@@ -120,8 +119,9 @@ Name: "{commondesktop}\KilitX"; Filename: "{app}\lab-istemci.exe"; Parameters: "
 Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
 
 [Registry]
+; İstemci her kullanıcının oturumunda başlar; bu bir seçenek değildir (yoksa diğer hesaplar kilitsiz kalır).
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "LabKilit"; Flags: deletevalue; Components: istemci
-Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KilitX"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci; Tasks: otobaslat
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KilitX"; ValueData: """{app}\lab-istemci.exe"""; Flags: uninsdeletevalue; Components: istemci
 
 [Run]
 ; Güvenlik duvarı: önce eski kurallar (1.20 ve öncesinde "LabKilit ...") silinir, sonra eklenir (yeniden kurulumda çift kural oluşmaz).
@@ -162,12 +162,17 @@ var
   ServerPage: TInputQueryWizardPage;
   AutoLoginPage: TInputQueryWizardPage;
   AutoLoginCheck: TNewCheckBox;
+  AutoLoginUser: TNewComboBox;
   AutoLoginWasInstalled: Boolean;
   { 1.20 ve öncesinin program klasörü ("...\LabKilit"); yoksa boş }
   OldDir: String;
 
 function SetEnvironmentVariable(lpName: String; lpValue: String): BOOL;
   external 'SetEnvironmentVariableW@kernel32.dll stdcall';
+function LogonUser(User, Domain, Password: String; LogonType, Provider: DWORD; var Token: THandle): BOOL;
+  external 'LogonUserW@advapi32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
 
 { Kurulum klasörü. Önceki kurulum "LabKilit" adlı klasördeyse yanındaki "KilitX" seçilir ve eski klasör
   kurulumun sonunda temizlenir (RemoveOldDir). }
@@ -245,6 +250,55 @@ begin
     or RegKeyExists(HKLM64, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C7E2A-4B8D-4E6A-9C3B-1A2D5E7F9B10}_is1');
 end;
 
+{ Bu bilgisayardaki etkin yerel hesapları listeye ekler. Okunamazsa liste boş kalır, hesap adı elle yazılır. }
+procedure FillAccounts;
+var
+  Locator, Service, Items: Variant;
+  I, Count: Integer;
+  Name: String;
+begin
+  AutoLoginUser.Sorted := True;
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Items := Service.ExecQuery('SELECT Name FROM Win32_UserAccount WHERE LocalAccount = True AND Disabled = False');
+    Count := Items.Count;
+    for I := 0 to Count - 1 do
+    begin
+      Name := Items.ItemIndex(I).Name;
+      AutoLoginUser.Items.Add(Name);
+    end;
+  except
+    Log('Hesaplar listelenemedi: ' + GetExceptionMessage);
+  end;
+end;
+
+{ Önceden seçili hesap: parametre, KilitX'in daha önce ayarladığı hesap ya da kurulumu yapan kullanıcı. }
+function InitialAccount: String;
+var
+  S: String;
+  P: Integer;
+begin
+  Result := ExpandConstant('{param:OTOMATIKGIRISKULLANICI|}');
+  if Result <> '' then
+    exit;
+  Result := ExpandConstant('{username}');
+  if RegQueryStringValue(HKLM, 'SOFTWARE\KilitX', 'OtomatikGiris', S) and (S <> '') then
+  begin
+    { "BİLGİSAYAR\hesap": yerel hesap listedeki gibi yalnızca adıyla gösterilir. }
+    P := Pos('\', S);
+    if CompareText(Copy(S, 1, P - 1), GetComputerNameString) = 0 then
+      S := Copy(S, P + 1, Length(S));
+    Result := S;
+  end;
+end;
+
+{ Hesap seçildiyse otomatik giriş isteniyordur. }
+procedure AccountChanged(Sender: TObject);
+begin
+  AutoLoginCheck.Checked := True;
+end;
+
 procedure InitializeWizard;
 begin
   AutoLoginWasInstalled := IsUpgrade;
@@ -261,13 +315,23 @@ begin
 
   AutoLoginPage := CreateInputQueryPage(ServerPage.ID,
     'Otomatik giriş',
-    'Bilgisayar açılınca Windows şifre sormadan oturum açsın mı?',
-    'Öğrenci bilgisayarı açılınca bu hesapla doğrudan masaüstüne gelinir; ekranı KilitX korur. ' +
+    'Bilgisayar hangi kullanıcıyla otomatik açılsın?',
+    'Bilgisayar açılınca Windows şifre sormadan seçtiğiniz hesapla oturum açar ve KilitX ekranı kilitler. ' +
     'Hesabın şifresi varsa yazın (şifresizse boş bırakın). Şifre doğrulanır ve kayıt defterine düz metin ' +
     'yazılmaz, Windows''un korumalı LSA deposunda saklanır. KilitX kaldırılınca otomatik giriş kapanır.');
-  AutoLoginPage.Add('Kullanıcı hesabı:', False);
+  AutoLoginPage.Add('Kullanıcı hesabı (listeden seçin ya da yazın):', False);
   AutoLoginPage.Add('Şifre:', True);
-  AutoLoginPage.Values[0] := ExpandConstant('{param:OTOMATIKGIRISKULLANICI|{username}}');
+  { Hesap kutusunun yerine açılır liste }
+  AutoLoginUser := TNewComboBox.Create(AutoLoginPage);
+  AutoLoginUser.Parent := AutoLoginPage.Surface;
+  AutoLoginUser.SetBounds(AutoLoginPage.Edits[0].Left, AutoLoginPage.Edits[0].Top, AutoLoginPage.Edits[0].Width, AutoLoginPage.Edits[0].Height);
+  AutoLoginUser.Style := csDropDown;
+  AutoLoginUser.TabOrder := AutoLoginPage.Edits[0].TabOrder;
+  AutoLoginPage.Edits[0].Visible := False;
+  AutoLoginPage.PromptLabels[0].FocusControl := AutoLoginUser;
+  if not WizardSilent then
+    FillAccounts;
+  AutoLoginUser.Text := InitialAccount;
   AutoLoginPage.Values[1] := ExpandConstant('{param:OTOMATIKGIRISSIFRE|}');
   AutoLoginCheck := TNewCheckBox.Create(AutoLoginPage);
   AutoLoginCheck.Parent := AutoLoginPage.Surface;
@@ -277,6 +341,53 @@ begin
   AutoLoginCheck.Caption := 'Otomatik girişi aç';
   { Yeni kurulumda varsayılan açık; güncellemede mevcut ayar korunur (işaretlenirse yeniden ayarlanır). }
   AutoLoginCheck.Checked := not AutoLoginWasInstalled;
+  AutoLoginUser.OnChange := @AccountChanged;
+end;
+
+{ Hesap ve şifre hemen denenir: yanlışsa kurulum bitmeden düzeltilebilir. }
+function CheckAccount: Boolean;
+var
+  User, Domain, Password: String;
+  P, Err: Integer;
+  Token: THandle;
+begin
+  Result := False;
+  User := Trim(AutoLoginUser.Text);
+  Password := AutoLoginPage.Values[1];
+  if User = '' then
+  begin
+    MsgBox('Otomatik giriş için bir kullanıcı hesabı seçin ya da "Otomatik girişi aç" işaretini kaldırın.', mbError, MB_OK);
+    exit;
+  end;
+  Domain := '.';
+  P := Pos('\', User);
+  if P > 0 then
+  begin
+    Domain := Copy(User, 1, P - 1);
+    User := Copy(User, P + 1, Length(User));
+  end;
+  { 2: etkileşimli oturum, 0: varsayılan sağlayıcı }
+  if LogonUser(User, Domain, Password, 2, 0, Token) then
+  begin
+    CloseHandle(Token);
+    Result := True;
+    exit;
+  end;
+  Err := DLLGetLastError;
+  { 1327: şifresiz hesap bu yolla doğrulanamaz ama otomatik giriş çalışır. }
+  Result := (Err = 1327) and (Password = '');
+  if not Result then
+    if Err = 1326 then
+      MsgBox('"' + User + '" hesabının şifresi yanlış ya da böyle bir hesap yok. Windows''ta PIN kullanılıyorsa PIN''i değil hesabın şifresini yazın.', mbError, MB_OK)
+    else
+      MsgBox('"' + User + '" hesabı doğrulanamadı: ' + SysErrorMessage(Err), mbError, MB_OK);
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = AutoLoginPage.ID) and AutoLoginCheck.Checked and not WizardSilent then
+    Result := CheckAccount;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -329,7 +440,7 @@ var
   User: String;
   Code: Integer;
 begin
-  User := Trim(AutoLoginPage.Values[0]);
+  User := Trim(AutoLoginUser.Text);
   if (User = '') or (CompareText(User, 'SYSTEM') = 0) then
   begin
     Log('Otomatik giriş: kullanıcı yok, ayarlanmadı.');
@@ -369,10 +480,10 @@ var
   Code: Integer;
 begin
   { Güncelleme sırasında çalışan programlar dosyaları kilitlemesin. }
-  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  { Servis, uzaktan güncellemede bu kurulumu başlatan süreçtir; kurulum ondan bağımsız sürer. }
+  { Servis istemciden önce kapanır: arka plandaki oturumlarda istemciyi o başlatır. Servis, uzaktan güncellemede bu kurulumu başlatan süreçtir; kurulum ondan bağımsız sürer. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-kilit-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-yonetim.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
 end;

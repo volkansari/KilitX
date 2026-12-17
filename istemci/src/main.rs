@@ -13,6 +13,7 @@
 mod agent;
 mod config;
 mod drive_sync;
+mod geri_sayim;
 mod input;
 mod ipc;
 mod lesson_timer;
@@ -20,6 +21,7 @@ mod lock_ui;
 mod media_player;
 mod media_sync;
 mod otomatik_giris;
+mod oturum;
 mod oynatici;
 mod pencere;
 mod platform;
@@ -41,7 +43,7 @@ Kullanım:
   lab-istemci pencere                 KilitX penceresini açar
   lab-istemci kilitle                 bilgisayarı hemen kilitler
   lab-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar
-  lab-istemci kur                     oturum açılışında otomatik başlat
+  lab-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)
   lab-istemci kaldir                  otomatik başlatmayı kaldır
   lab-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
   lab-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
@@ -62,6 +64,7 @@ fn main() {
         Some("lock-ui") => lock_ui::run(),
         Some("popup") => popup::run(),
         Some("sayac") => lesson_timer::run(),
+        Some("geri-sayim") => geri_sayim::run(&args[1..]),
         Some("oynatici") => oynatici::run(),
         // "gonder": 1.19 ve öncesinin kısayolları. Öğrenci bilgisayarından dosya gönderilemez.
         Some("pencere") | Some("gonder") | Some("send") => pencere::run(),

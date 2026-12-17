@@ -1,5 +1,5 @@
 //! Bildirim alanı (sistem tepsisi) simgesi: KilitX'in çalıştığını gösterir. Üzerine gelince bağlantı
-//! durumu görünür; sağ tıklama menüsünde "Kilitle", "Dosyalar" ve durum vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
+//! durumu görünür; sağ tıklama menüsünde "Kilitle", "Dosyalar", "Süre Sayacı" ve durum vardır. Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği bilerek yoktur.
 //!
 //! Windows: `windows.rs` (Shell_NotifyIcon). Linux: `linux.rs` (StatusNotifierItem; Cinnamon, KDE, XFCE…).
 
@@ -27,6 +27,8 @@ pub enum Action {
     /// KilitX penceresi (Linux'ta simgeye sol tıklama; menüde yoktur)
     #[cfg_attr(windows, allow(dead_code))]
     Window = 4,
+    /// Geriye sayan süre sayacı
+    Countdown = 5,
 }
 
 /// Simgenin davranışı (ajan sağlar).
@@ -39,10 +41,11 @@ pub struct Tray {
 }
 
 /// Menü satırları: (iş, metin, etkin mi); `None` ayraçtır.
-fn menu_items(can_lock: bool) -> [Option<(Action, &'static str, bool)>; 4] {
+fn menu_items(can_lock: bool) -> [Option<(Action, &'static str, bool)>; 5] {
     [
         Some((Action::Lock, tr!("🔒 Kilitle"), can_lock)),
         Some((Action::Files, tr!("📂 Dosyalar"), true)),
+        Some((Action::Countdown, tr!("⏳ Süre Sayacı"), true)),
         None,
         Some((Action::Status, tr!("ℹ KilitX durumu"), true)),
     ]

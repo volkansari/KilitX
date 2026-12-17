@@ -98,7 +98,7 @@ def main():
     wait("menü özellikleri", lambda: all(c.property_get("label") or c.property_get("type") for c in children))
     labels = {c.property_get("label"): c for c in children if c.property_get("label")}
     print("menü:", list(labels))
-    if list(labels) != ["Kilitle", "Dosyalar", "KilitX durumu"]:
+    if list(labels) != ["Kilitle", "Dosyalar", "Süre Sayacı", "KilitX durumu"]:
         fail(f"beklenmeyen menü: {list(labels)}")
     if labels["Kilitle"].property_get_bool("enabled"):
         fail("kilidi açacak bir yol yokken Kilitle etkin")
