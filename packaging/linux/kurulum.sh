@@ -15,8 +15,9 @@
 #   --tam              ikisini birden kurar
 #   --sunucu <adres>   öğrenci bilgisayarı için yönetim bilgisayarının adresi (boş: ağda otomatik bul)
 #   --grup <ad>        öğrenci bilgisayarının sınıfı / grubu
-#   --sessiz           soru sormaz; yalnızca bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur.
-#                      Onu da sormasın diye --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.
+#   --ad <ad>          bilgisayarın KilitX'te görünecek adı (ör. "Tahta 10-A"); paneldeki adı da günceller
+#   --sessiz           soru sormaz; yalnızca bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda
+#                      sorulur. Onları da sormasın diye --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.
 #   --cikar <klasör>   yalnızca .deb paketlerini klasöre çıkarır
 #   --kaldir           KilitX'i kaldırır
 #   --x11              giriş ekranını ve masaüstünü X11'e geçirir (tek başına da kullanılabilir)
@@ -43,6 +44,8 @@ DISCOVERY_PORT=7879
 ROLE=""
 SERVER=""
 GROUP=""
+NAME=""
+NAME_GIVEN=""       # --ad verildi: sorulmaz
 SILENT=0
 UNINSTALL=0
 EXTRACT=""
@@ -68,6 +71,8 @@ while [ $# -gt 0 ]; do
     --sunucu=*) SERVER="${1#*=}" ;;
     --grup) shift; GROUP="${1:-}" ;;
     --grup=*) GROUP="${1#*=}" ;;
+    --ad) shift; NAME="${1:-}"; NAME_GIVEN=1 ;;
+    --ad=*) NAME="${1#*=}"; NAME_GIVEN=1 ;;
     --sessiz|-q) SILENT=1 ;;
     --kaldir) UNINSTALL=1 ;;
     --cikar) shift; EXTRACT="${1:-}" ;;
@@ -111,7 +116,7 @@ if [ "$(id -u)" -ne 0 ]; then
     case "$X11" in evet) X11ARG="--x11" ;; hayir) X11ARG="--x11-yok" ;; geri) X11ARG="--wayland" ;; *) X11ARG="" ;; esac
     case "$AUTOLOGIN" in evet) ALARG="--otomatik-giris" ;; hayir) ALARG="--otomatik-giris-yok" ;; kaldir) ALARG="--otomatik-giris-kaldir" ;; *) ALARG="" ;; esac
     # shellcheck disable=SC2086
-    exec sudo sh "$0" ${ROLE:+--$ROLE} ${SERVER:+--sunucu "$SERVER"} ${GROUP:+--grup "$GROUP"} \
+    exec sudo sh "$0" ${ROLE:+--$ROLE} ${SERVER:+--sunucu "$SERVER"} ${GROUP:+--grup "$GROUP"} ${NAME_GIVEN:+--ad "$NAME"} \
       $( [ "$SILENT" -eq 1 ] && echo --sessiz ) $( [ "$UNINSTALL" -eq 1 ] && echo --kaldir ) $X11ARG \
       $ALARG ${AUTOLOGIN_USER:+"$AUTOLOGIN_USER"} ${KEYS:+--anahtarlar "$KEYS"}
   fi
@@ -148,7 +153,20 @@ ask_role() {
   fi
 }
 
+# Bilgisayarın KilitX'te görünecek adı. Boş yanıt adı değiştirmez.
+ask_name() {
+  [ -z "$NAME_GIVEN" ] || return 0
+  if use_dialog; then
+    NAME=$(whiptail --title "İstemci ayarları" --inputbox \
+      "Bilgisayarın adı (ör. Tahta 10-A). Panelde bu adla görünür.\nBoş bırakırsanız ad değişmez." 11 70 "" 3>&1 1>&2 2>&3) || exit 1
+  else
+    printf 'Bilgisayarın adı (ör. Tahta 10-A; boş: değişmesin): '
+    read -r NAME || NAME=""
+  fi
+}
+
 ask_client_settings() {
+  ask_name
   if use_dialog; then
     SERVER=$(whiptail --title "İstemci ayarları" --inputbox \
       "Yönetim bilgisayarının adresi (ör. 192.168.1.10).\nBoş bırakırsanız ağda otomatik bulunur." 11 70 "$SERVER" 3>&1 1>&2 2>&3) || exit 1
@@ -622,7 +640,11 @@ fi
 if [ "$ROLE" != "ogretmen" ] && [ "$SILENT" -eq 0 ]; then
   ask_client_settings
 fi
-# Sorular kurulumdan önce biter; gerisi beklemeden sürer.
+# Sorular kurulumdan önce biter; gerisi beklemeden sürer. Sessiz kurulumda otomatik giriş seçeneklerle
+# belirlendiyse hiç soru istenmiyordur: ad da sorulmaz.
+if [ "$ROLE" != "ogretmen" ] && [ "$SILENT" -eq 1 ] && [ "$AUTOLOGIN" != "hayir" ] && [ -z "$AUTOLOGIN_USER" ] && has_console; then
+  ask_name < /dev/tty > /dev/tty
+fi
 if [ "$ROLE" != "ogretmen" ]; then pick_login_user; fi
 
 TMP=$(mktemp -d)
@@ -651,6 +673,9 @@ if [ "$ROLE" != "ogretmen" ]; then
 }
 EOF
   chmod 644 /etc/kilitx/kurulum.json
+  if [ -n "$NAME" ]; then
+    /usr/bin/lab-istemci kurulum-adi "$NAME" || say "UYARI: bilgisayarın adı kaydedilemedi."
+  fi
   rm -f /etc/lab-kilit/kurulum.json
   rmdir /etc/lab-kilit 2>/dev/null || true
   # Panel anahtarı ve kilit açma anahtarları servisin korumalı klasörüne (/var/lib/kilitx).
@@ -683,6 +708,7 @@ case "$ROLE" in
   tam) say "Yönetim paneli uygulama menüsünde; istemci oturum açılışında otomatik başlar." ;;
 esac
 if [ "$ROLE" != "ogretmen" ]; then
+  [ -z "$NAME" ] || say "Bilgisayarın adı: $NAME"
   say "Sunucu: ${SERVER:-ağda otomatik bulunur}   Grup: ${GROUP:--}"
   if ! command -v ffmpeg >/dev/null 2>&1; then
     say "Not: ffmpeg kurulu değil. Kilit ekranında video göstermek için: sudo apt install ffmpeg"

@@ -24,6 +24,46 @@ pub struct KurulumAyarlari {
     pub server: String,
     /// Bilgisayarın sınıfı / grubu.
     pub group: String,
+    /// Kurulumda sorulan bilgisayar adı (boş: verilmedi) ve o yanıtın kimliği. Her kurulumda kimlik değişir:
+    /// ad bir kez uygulanır, sonra panelden verilen ad geçerli olur.
+    pub name: String,
+    pub name_id: String,
+}
+
+/// Kurulumun (yönetici) ayar dosyasını yazdığı yer.
+fn kurulum_target() -> PathBuf {
+    #[cfg(windows)]
+    {
+        std::env::current_exe().ok().and_then(|p| p.parent().map(PathBuf::from)).unwrap_or_default().join(KURULUM_FILE)
+    }
+    #[cfg(not(windows))]
+    PathBuf::from("/etc/kilitx").join(KURULUM_FILE)
+}
+
+/// Kurulumda verilen bilgisayar adını kaydeder (diğer ayarlar korunur). Boş ad bir şey değiştirmez.
+pub fn save_name(name: &str) -> std::io::Result<()> {
+    save_name_to(&kurulum_target(), name)
+}
+
+fn save_name_to(path: &std::path::Path, name: &str) -> std::io::Result<()> {
+    let name = crate::protocol::clean_name(name);
+    if name.is_empty() {
+        return Ok(());
+    }
+    let mut k: KurulumAyarlari = load_json(path).unwrap_or_default();
+    k.name = name;
+    k.name_id = crate::crypto::random_token(8);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    crate::util::save_json(path, &k)?;
+    // İstemci kullanıcı yetkisiyle okur.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o644))?;
+    }
+    Ok(())
 }
 
 /// `kurulum.json` dosyasının aranacağı yerler (öncelik sırasıyla).
@@ -88,6 +128,8 @@ pub fn windows_install_script() -> String {
         // Panel anahtarı ve (pakete eklendiyse) kilit açma anahtarları servisin korumalı klasörüne:
         // bilgisayar yönetime hiç bağlanmadan da açılabilir.
         "if exist \"%~dp0anahtarlar.lkp\" \"%HEDEF%\\kilitx-servis.exe\" anahtar-yukle \"%~dp0anahtarlar.lkp\"".to_string(),
+        // Bilgisayarın adı ayrı bir konsol penceresinde sorulur (toplu iş dosyası Türkçe karakterleri bozar).
+        "start \"\" /wait \"%HEDEF%\\kilitx-servis.exe\" kurulum-sor ad".to_string(),
         // Kilit ekranında video oynatmak için (paket hazırlanırken varsa eklenir).
         "if exist \"%~dp0ffmpeg.exe\" copy /y \"%~dp0ffmpeg.exe\" \"%HEDEF%\\ffmpeg.exe\" >nul".to_string(),
         "if not exist \"%HEDEF%\\ffmpeg.exe\" if exist \"%ESKI%\\ffmpeg.exe\" copy /y \"%ESKI%\\ffmpeg.exe\" \"%HEDEF%\\ffmpeg.exe\" >nul".to_string(),
@@ -160,6 +202,12 @@ if [ "$(id -u)" -ne 0 ]; then
   echo "Bu betiği root olarak çalıştırın: sudo sh $0"
   exit 1
 fi
+# Bilgisayarın adı (soracak konsol yoksa beklenmez)
+AD=""
+if ( : < /dev/tty ) 2>/dev/null; then
+  printf 'Bilgisayarın adı (ör. Tahta 10-A; boş: değişmesin): ' > /dev/tty
+  read -r AD < /dev/tty || AD=""
+fi
 pkill -x lab-istemci 2>/dev/null || true
 install -m 755 "$DIR/lab-istemci" /usr/bin/lab-istemci
 mkdir -p /etc/kilitx
@@ -173,6 +221,7 @@ rm -f /etc/xdg/autostart/lab-kilit.desktop
 if [ -f "$DIR/kurulum.json" ]; then
   install -m 644 "$DIR/kurulum.json" /etc/kilitx/kurulum.json
 fi
+[ -z "$AD" ] || /usr/bin/lab-istemci kurulum-adi "$AD" || echo "UYARI: bilgisayarın adı kaydedilemedi."
 if command -v systemctl >/dev/null 2>&1; then
   systemctl disable --now lab-kilit-servis.service >/dev/null 2>&1 || true
   rm -f /etc/systemd/system/lab-kilit-servis.service
@@ -360,7 +409,7 @@ mod tests {
 
     #[test]
     fn setup_scripts_pass_settings() {
-        let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "Bilişim \"1\" & 2".into() };
+        let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "Bilişim \"1\" & 2".into(), ..Default::default() };
         let w = windows_setup_install_script("KilitX-Setup-1.10.0-x64.exe", &k, "anahtarlar.lkp");
         assert!(w.contains("\"%~dp0KilitX-Setup-1.10.0-x64.exe\" /VERYSILENT"));
         assert!(w.contains("/SUNUCU=192.168.7.252"));
@@ -369,7 +418,7 @@ mod tests {
         assert!(w.contains("/GRUP=\"Bilişim 1  2\""));
         assert!(w.contains("/ANAHTARLAR=\"%~dp0anahtarlar.lkp\""));
         assert!(w.contains("\r\n"));
-        let l = linux_setup_install_script("KilitX-Setup-1.10.0-amd64.run", &KurulumAyarlari { server: String::new(), group: "it's".into() }, "anahtarlar.lkp");
+        let l = linux_setup_install_script("KilitX-Setup-1.10.0-amd64.run", &KurulumAyarlari { server: String::new(), group: "it's".into(), ..Default::default() }, "anahtarlar.lkp");
         assert!(l.contains(r#"sh "$DIR/KilitX-Setup-1.10.0-amd64.run" --ogrenci --sessiz --grup 'it'\''s' --anahtarlar "$DIR/anahtarlar.lkp""#));
         assert!(!l.contains("--sunucu"));
         assert!(linux_setup_uninstall_script("x.run").contains("--kaldir"));
@@ -391,12 +440,27 @@ mod tests {
 
     #[test]
     fn kurulum_json_roundtrip() {
-        let k = KurulumAyarlari { server: "192.168.1.10".into(), group: "10-A".into() };
+        let k = KurulumAyarlari { server: "192.168.1.10".into(), group: "10-A".into(), ..Default::default() };
         let text = serde_json::to_string(&k).unwrap();
         let back: KurulumAyarlari = serde_json::from_str(&text).unwrap();
         assert_eq!(k, back);
         let partial: KurulumAyarlari = serde_json::from_str(r#"{"group":"9-B"}"#).unwrap();
         assert_eq!(partial.server, "");
+    }
+
+    #[test]
+    fn setup_name_keeps_other_settings() {
+        let p = std::env::temp_dir().join(format!("kilitx-ad-{}.json", std::process::id()));
+        std::fs::write(&p, "\u{feff}{\"server\": \"10.0.0.5\", \"group\": \"10-A\"}").unwrap();
+        save_name_to(&p, "  ").unwrap();
+        assert_eq!(load_json::<KurulumAyarlari>(&p).unwrap().name_id, "");
+        save_name_to(&p, " Tahta 10-A ").unwrap();
+        let a: KurulumAyarlari = load_json(&p).unwrap();
+        assert_eq!((a.server.as_str(), a.group.as_str(), a.name.as_str()), ("10.0.0.5", "10-A", "Tahta 10-A"));
+        // Aynı ad yeniden verilse de yeni bir yanıttır.
+        save_name_to(&p, "Tahta 10-A").unwrap();
+        assert_ne!(load_json::<KurulumAyarlari>(&p).unwrap().name_id, a.name_id);
+        let _ = std::fs::remove_file(p);
     }
 
     #[test]

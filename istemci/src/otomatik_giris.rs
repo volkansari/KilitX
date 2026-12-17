@@ -2,7 +2,8 @@
 //! (ekranı KilitX korur). Kurulum programı yönetici yetkisiyle çağırır:
 //!
 //!   kilitx-servis.exe otomatik-giris-kur <kullanıcı>   şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden
-//!   kilitx-servis.exe otomatik-giris-sor               hesabı ve şifreyi konsolda sorar (sessiz kurulum)
+//!   kilitx-servis.exe kurulum-sor [ad] [hesap]         bilgisayarın adını, otomatik açılacak hesabı ve
+//!                                                      şifresini konsolda sorar (sessiz kurulum)
 //!   kilitx-servis.exe otomatik-giris-kaldir
 //!
 //! Şifre, kayıt defterine düz metin yazılmaz; Windows'un LSA gizli deposunda ("DefaultPassword")
@@ -37,13 +38,18 @@ pub fn install(args: &[String]) {
     }
 }
 
-/// Sessiz kurulumda hesap verilmediyse kurulum çağırır: hesap listesi bir konsol penceresinde gösterilir,
-/// seçilen hesabın şifresi sorulur. Hesap seçilmezse çıkış kodu 1.
-pub fn ask() {
+/// Sessiz kurulum çağırır: verilmeyen bilgiler bir konsol penceresinde sorulur. `ad`: bilgisayarın adı,
+/// `hesap`: listeden otomatik açılacak hesap ve şifresi. Hesap seçilmezse çıkış kodu 1.
+pub fn ask(what: &[String]) {
     #[cfg(windows)]
-    if !win::ask() {
-        std::process::exit(1);
+    {
+        let has = |w: &str| what.iter().any(|a| a == w);
+        if !win::ask(has("ad"), has("hesap")) {
+            std::process::exit(1);
+        }
     }
+    #[cfg(not(windows))]
+    let _ = what;
     #[cfg(not(windows))]
     println!("{}", tr!("Linux'ta otomatik giriş kurulumla ayarlanır: sudo sh KilitX-Setup-*.run --otomatik-giris"));
 }
@@ -287,7 +293,7 @@ mod win {
         }
     }
 
-    pub fn ask() -> bool {
+    pub fn ask(name: bool, account: bool) -> bool {
         use kilitx_common::tr;
         use windows_sys::Win32::System::Console::{AllocConsole, SetConsoleTitleW};
         use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
@@ -298,7 +304,17 @@ mod win {
         }
         unsafe {
             AllocConsole();
-            SetConsoleTitleW(w(tr!("KilitX - Otomatik giriş")).as_ptr());
+            SetConsoleTitleW(w(tr!("KilitX kurulumu")).as_ptr());
+        }
+        if name {
+            let Some(n) = line(tr!("Bilgisayarın adı (ör. Tahta 10-A; boş: değişmesin): ")) else { return false };
+            if let Err(e) = kilitx_common::kurulum::save_name(&n) {
+                println!("{}", tr!("Bilgisayarın adı kaydedilemedi: {hata}", hata = e));
+            }
+            println!();
+        }
+        if !account {
+            return true;
         }
         let users = accounts();
         println!("{}\n", tr!("Bilgisayar hangi kullanıcıyla şifre sorulmadan otomatik açılsın?"));

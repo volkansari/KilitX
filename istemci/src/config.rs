@@ -13,6 +13,8 @@ use crate::servis::Machine;
 pub struct ClientConfig {
     /// Bu bilgisayarın kalıcı kimliği (servis varsa tüm kullanıcı hesaplarında aynıdır, bkz. `servis::Machine`)
     pub id: String,
+    /// Uygulanmış son kurulum adının kimliği
+    pub setup_id: String,
     /// Bu hesabın ortak kimliğe geçmeden önceki kimliği
     pub old_id: String,
     /// Sunucu adresi; boşsa ağda otomatik aranır
@@ -77,7 +79,7 @@ impl ClientConfig {
     }
 
     pub fn machine(&self) -> Machine {
-        Machine { id: self.id.clone(), name: self.name.clone(), group: self.group.clone() }
+        Machine { id: self.id.clone(), name: self.name.clone(), group: self.group.clone(), setup_id: self.setup_id.clone() }
     }
 
     /// Bilgisayarın ortak kaydını bu hesaba uygular. Dönen: kimlik değişti mi?
@@ -88,6 +90,7 @@ impl ClientConfig {
         }
         self.name = m.name.clone();
         self.group = m.group.clone();
+        self.setup_id = m.setup_id.clone();
         changed
     }
 
@@ -107,7 +110,7 @@ mod tests {
 
     #[test]
     fn accounts_share_the_computer() {
-        let m = Machine { id: "pc1".into(), name: "Tahta 10-A".into(), group: "10-A".into() };
+        let m = Machine { id: "pc1".into(), name: "Tahta 10-A".into(), group: "10-A".into(), setup_id: "k1".into() };
         let mut c = ClientConfig { id: "hesap2".into(), group: "eski".into(), ..Default::default() };
         assert!(c.adopt(&m));
         assert_eq!((c.machine(), c.old_id.as_str()), (m.clone(), "hesap2"));

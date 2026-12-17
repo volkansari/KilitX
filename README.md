@@ -121,10 +121,11 @@ Her sürümde 64 bit Windows için `KilitX-Setup-<sürüm>-x64.exe`, 32 bit Wind
 | Tam kurulum | İkisi birden |
 
 Öğrenci kurulumunda yönetim bilgisayarının adresi ve grup (sınıf) sorulur. Adres boş bırakılırsa istemci sunucuyu ağda kendisi bulur.
+**Bilgisayarın adı** da (ör. `Tahta 10-A`) kurulumda sorulur: kilit ekranında ve panelde bu adla görünür, panelde daha önce verilmiş adın yerine geçer. Boş bırakılırsa ad değişmez. Sonradan panelden yine değiştirilebilir. Seçenekle vermek için Windows'ta `/AD="Tahta 10-A"`, Linux'ta `--ad "Tahta 10-A"`. Sessiz kurulumda ad, otomatik açılacak hesapla birlikte konsolda sorulur; hesap seçenekle verildiyse (ya da otomatik giriş kapatıldıysa) ad da sorulmaz.
 Bu ayarlar program klasöründeki `kurulum.json` dosyasına yazılır. Bu klasöre yalnızca yönetici yazabildiği için öğrenciler ayarları değiştiremez.
 Kaldırma işlemi güvenlik duvarı kurallarını ve otomatik başlatmayı da temizler.
 
-**Sessiz kurulum** (çok sayıda bilgisayar için; yalnızca bilgisayarın hangi kullanıcıyla otomatik açılacağı sorulur, bkz. [Otomatik giriş](#otomatik-giriş-öğrenci-bilgisayarı-şifre-sormadan-açılır)):
+**Sessiz kurulum** (çok sayıda bilgisayar için; yalnızca bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı sorulur, bkz. [Otomatik giriş](#otomatik-giriş-öğrenci-bilgisayarı-şifre-sormadan-açılır)):
 ```bat
 KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=istemci /SUNUCU=192.168.1.10 /GRUP=10-A
 KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=yonetim

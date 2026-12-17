@@ -106,6 +106,9 @@ pub struct ClientInfo {
     pub ffmpeg: bool,
     /// Bu kullanıcı hesabının 1.24.0 ve öncesindeki ayrı kimliği (yoksa boş): panel o kaydı bu bilgisayarla birleştirir.
     pub old_id: String,
+    /// Kurulumda verilen bilgisayar adı ve yanıtın kimliği: panel yeni bir yanıtı bir kez uygular.
+    pub setup_name: String,
+    pub setup_id: String,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.

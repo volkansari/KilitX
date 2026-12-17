@@ -98,9 +98,10 @@ jobs:
           Assert (Test-Path "$old\lab-kilit-servis.exe") "1.20.0 kuruldu"
           Assert (Test-Path $oldKey) "1.20.0 servisi çalıştı"
           $id = (Get-FileHash $oldKey).Hash
-          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim")
+          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim", '/AD="Tahta 10-A"')
           Start-Sleep 12
           Assert ((Get-Content "$new\kurulum.json" -Raw) -match "10\.0\.0\.9") "sunucu ayarı korundu"
+          Assert ((Get-Content "$new\kurulum.json" -Raw -Encoding utf8) -match '"name": "Tahta 10-A"') "bilgisayarın adı kaydedildi"
           Assert (-not (Test-Path $old)) "eski program klasörü kalktı"
           Assert ((Test-Path $newKey) -and (Get-FileHash $newKey).Hash -eq $id) "servis kimliği ve anahtarları taşındı"
           Assert (-not (Test-Path "$env:ProgramData\LabKilit")) "eski servis klasörü kalktı"
@@ -187,11 +188,18 @@ jobs:
             /usr/bin/lab-istemci --help > /dev/null
             test "$(cat ~/.config/kilitx/panel.key)" = deneme
             test "$(cat ~/.config/lab-kilit/panel.key)" = deneme
-            # Sessiz kurulum, otomatik açılacak hesabı konsolda sorar.
+            # Sessiz kurulum, bilgisayarın adını ve otomatik açılacak hesabı konsolda sorar.
             useradd -m -s /bin/bash yonetici; useradd -m -s /bin/bash ogrenci
             mkdir -p /etc/X11; echo /usr/sbin/lightdm > /etc/X11/default-display-manager
-            echo ogrenci | script -qec "sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz" /dev/null
+            printf "Tahta 10-A\nogrenci\n" | script -qec "sh /tmp/kurulum.run --tam --sunucu 10.0.0.5 --grup 10-A --sessiz" /dev/null
             grep -qx "autologin-user=ogrenci" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
+            grep -q "\"name\": \"Tahta 10-A\"" /etc/kilitx/kurulum.json
+            grep -q "10.0.0.5" /etc/kilitx/kurulum.json
+            test "$(stat -c %a /etc/kilitx/kurulum.json)" = 644
+            # Hesap seçenekle verildiyse hiçbir şey sorulmaz.
+            script -qec "sh /tmp/kurulum.run --tam --ad Laboratuvar --otomatik-giris yonetici --sessiz" /dev/null < /dev/null
+            grep -q "\"name\": \"Laboratuvar\"" /etc/kilitx/kurulum.json
+            grep -qx "autologin-user=yonetici" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
             rm /etc/X11/default-display-manager
             dpkg -s lab-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
             /usr/bin/lab-istemci --help | head -1

@@ -64,6 +64,8 @@ pub struct Machine {
     pub id: String,
     pub name: String,
     pub group: String,
+    /// Uygulanmış son kurulum adının kimliği (`KurulumAyarlari::name_id`)
+    pub setup_id: String,
 }
 
 impl Machine {
@@ -1267,7 +1269,7 @@ mod tests {
     fn one_record_for_all_accounts() {
         let dir = std::env::temp_dir().join(format!("kilitx-servis-kayit-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let m = |id: &str, name: &str, group: &str| Machine { id: id.into(), name: name.into(), group: group.into() };
+        let m = |id: &str, name: &str, group: &str| Machine { id: id.into(), name: name.into(), group: group.into(), ..Default::default() };
         // İlk hesap kaydı oluşturur, ikincisi onu alır.
         assert_eq!(machine(&dir, m("a", "", "10-A"), false).unwrap(), m("a", "", "10-A"));
         assert_eq!(machine(&dir, m("b", "x", ""), false).unwrap(), m("a", "", "10-A"));

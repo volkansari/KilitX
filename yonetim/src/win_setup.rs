@@ -238,7 +238,7 @@ impl SetupWin {
             self.msg = Some((false, tr!("Sunucu adresini yazın veya otomatik bulmayı seçin.").into()));
             return;
         }
-        let k = KurulumAyarlari { server: self.server(), group: self.group.clone() };
+        let k = KurulumAyarlari { server: self.server(), group: self.group.clone(), ..Default::default() };
         let name = if k.group.is_empty() {
             "KilitX-Istemci".to_string()
         } else {
@@ -297,9 +297,9 @@ impl SetupWin {
                  kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):"
             ));
             ui.weak(if self.platform.starts_with("windows") {
-                tr!("Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin.")
+                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta /OTOMATIKGIRISKULLANICI=<kullanıcı> /OTOMATIKGIRISSIFRE=<şifre> ya da /OTOMATIKGIRIS=0 ekleyin; ad /AD=<ad> ile verilir.")
             } else {
-                tr!("Bilgisayarın hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin.")
+                tr!("Bilgisayarın adı ve hangi kullanıcıyla otomatik açılacağı konsolda sorulur. Sorulmasın isterseniz komuta --otomatik-giris <kullanıcı> ya da --otomatik-giris-yok ekleyin; ad --ad <ad> ile verilir.")
             });
             let setup = kilitx_common::release::setup_files(kilitx_common::VERSION, &self.platform)
                 .map(|f| f.file)
@@ -496,7 +496,7 @@ mod tests {
         fs::create_dir_all(&base).unwrap();
         let exe = base.join("kaynak.exe");
         fs::write(&exe, b"MZ-test").unwrap();
-        let k = KurulumAyarlari { server: "10.0.0.5".into(), group: "10-A".into() };
+        let k = KurulumAyarlari { server: "10.0.0.5".into(), group: "10-A".into(), ..Default::default() };
         let keys = KeyPackage { panel_pub: vec![9; 32], usb: vec!["ab".into()], ..Default::default() };
         let out = build_package(&base.join("paket"), &exe, &k, &keys).unwrap();
         let raw = fs::read(out.join(KEY_PACKAGE_FILE)).unwrap();
@@ -521,7 +521,7 @@ mod tests {
         let base = std::env::temp_dir().join(format!("kilitx-paket-kurulum-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         fs::create_dir_all(&base).unwrap();
-        let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "10-A".into() };
+        let k = KurulumAyarlari { server: "192.168.7.252".into(), group: "10-A".into(), ..Default::default() };
         let keys = KeyPackage { panel_pub: vec![9; 32], ..Default::default() };
         let run = base.join("KilitX-Setup-1.10.0-pardus23-amd64.run");
         fs::write(&run, b"#!/bin/sh").unwrap();

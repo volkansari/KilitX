@@ -27,6 +27,8 @@ pub struct ServerData {
     pub client_groups: HashMap<String, String>,
     /// Yöneticinin verdiği ad (istemci kimliği -> ad); yoksa bilgisayarın kendi adı görünür
     pub client_names: HashMap<String, String>,
+    /// İstemci kimliği -> uygulanmış son kurulum adının kimliği
+    pub setup_ids: HashMap<String, String>,
     pub known: BTreeMap<String, KnownClient>,
     /// Bildirim kimliği -> onaylayan bilgisayarlar
     pub acks: HashMap<u64, Vec<String>>,
@@ -551,6 +553,7 @@ impl Shared {
         self.data.known.remove(id);
         self.data.client_groups.remove(id);
         self.data.client_names.remove(id);
+        self.data.setup_ids.remove(id);
         self.data.service_keys.remove(id);
         self.key_conflicts.remove(id);
         self.screens.remove(id);
@@ -580,6 +583,18 @@ impl Shared {
         }
         self.save();
         self.data.known.get(id).map(|k| k.hostname.clone())
+    }
+
+    /// Kurulumda bilgisayara verilen adı bir kez uygular: paneldeki eski adın yerine geçer, sonra panelden
+    /// yapılan değişiklik geçerli kalır. Dönen: uygulandıysa yeni ad.
+    pub fn apply_setup_name(&mut self, id: &str, name: &str, setup_id: &str) -> Option<String> {
+        let name = kilitx_common::protocol::clean_name(name);
+        if name.is_empty() || setup_id.is_empty() || setup_id.len() > 64 || self.data.setup_ids.get(id).is_some_and(|s| s == setup_id) {
+            return None;
+        }
+        self.data.setup_ids.insert(id.to_string(), setup_id.to_string());
+        self.set_name(id, &name);
+        Some(name)
     }
 
     /// Bilgisayara KilitX'te görünecek bir ad verir (boş: bilgisayarın kendi adı).
@@ -660,6 +675,25 @@ fn load_panel_identity() -> kilitx_common::sign::Identity {
 mod tests {
     use super::*;
     use kilitx_common::wol::NetIface;
+
+    #[test]
+    fn setup_name_applies_once() {
+        let dir = std::env::temp_dir().join(format!("kilitx-kurulum-adi-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        s.set_name("pc", "Eski");
+        assert_eq!(s.apply_setup_name("pc", "", ""), None);
+        assert_eq!(s.apply_setup_name("pc", "Tahta 10-A", "k1").as_deref(), Some("Tahta 10-A"));
+        assert_eq!(s.data.client_names["pc"], "Tahta 10-A");
+        // Panelden sonradan verilen ad, aynı kurulumla geri alınmaz; yeni kurulum yeniden uygular.
+        s.set_name("pc", "Laboratuvar");
+        assert_eq!(s.apply_setup_name("pc", "Tahta 10-A", "k1"), None);
+        assert_eq!(s.data.client_names["pc"], "Laboratuvar");
+        assert!(s.apply_setup_name("pc", "Tahta 10-B", "k2").is_some());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn old_account_record_is_merged() {

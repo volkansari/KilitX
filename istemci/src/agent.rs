@@ -88,6 +88,8 @@ pub struct Agent {
     oynatma_gen: u64,
     /// Servisteki ortak bilgisayar kaydı (henüz alınmadıysa None)
     machine: Option<Machine>,
+    /// Kurulumda verilen bilgisayar adı ve yanıtın kimliği (panele bildirilir)
+    setup: (String, String),
     /// Komut satırında verilen grup: ortak kayıttakinin yerine geçer.
     cli_group: Option<String>,
 }
@@ -244,6 +246,8 @@ impl Agent {
             oynatma: true,
             ffmpeg: crate::media_player::ffmpeg_available(),
             old_id: self.cfg.old_id.clone(),
+            setup_name: self.setup.0.clone(),
+            setup_id: self.setup.1.clone(),
         }
     }
 
@@ -606,6 +610,29 @@ fn sync_machine(me: &AgentRef) {
         // Panele eski kimlikle bağlanıldıysa bağlantı kapanır ve yenisiyle kurulur.
         a.to_server = None;
     }
+}
+
+/// Kurulumda verilen adı bir kez uygular; panel de aynı yanıtı bir kez uygular. Sonradan panelden verilen ad
+/// geçerli kalır (hangi yanıtın uygulandığı ortak kayıttadır: başka hesapla girişte yeniden uygulanmaz).
+fn apply_setup_name(me: &AgentRef) {
+    let Some(k) = kilitx_common::kurulum::load_kurulum().filter(|k| !k.name.is_empty() && !k.name_id.is_empty()) else { return };
+    {
+        let mut a = lock(me);
+        if a.machine.is_none() && servis::installed() {
+            return;
+        }
+        a.setup = (k.name.clone(), k.name_id.clone());
+        if a.cfg.setup_id != k.name_id {
+            a.cfg.name = kilitx_common::protocol::clean_name(&k.name);
+            a.cfg.setup_id = k.name_id;
+            a.cfg.save();
+            a.hostname = display_name(&a.cfg.name);
+            a.push_lock_state();
+            a.send(ToServer::Name(a.hostname.clone()));
+        }
+        a.send_info();
+    }
+    sync_machine(me);
 }
 
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
@@ -971,9 +998,11 @@ pub fn run(server: Option<String>, group: Option<String>) {
         oynatma: None,
         oynatma_gen: 0,
         machine: None,
+        setup: Default::default(),
         cli_group,
     }));
     sync_machine(&me);
+    apply_setup_name(&me);
 
     // Ağ kartları (MAC adresleri): panel bilgisayar kapalıyken uyandırabilsin.
     {
@@ -1128,6 +1157,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         thread::spawn(move || loop {
             refresh_service(&me);
             sync_machine(&me);
+            apply_setup_name(&me);
             // Servisin doğrudan eşitlediği sınıf klasörü değiştiyse yerel kopyayı güncelle.
             let direct = crate::servis_drive::read_shared().and_then(|(l, _)| l.folder);
             let changed = {
@@ -1305,6 +1335,7 @@ fn net_loop(me: AgentRef) {
             sync_machine(&me);
             thread::sleep(Duration::from_millis(500));
         }
+        apply_setup_name(&me);
     }
     // İlk geniş arama biraz beklenir ve bilgisayarlar arasında dağıtılır (hepsi aynı anda taramasın).
     let spread = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_millis()).unwrap_or(0);

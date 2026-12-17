@@ -11,12 +11,13 @@
 ; Sessiz kurulum örnekleri:
 ;   KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=istemci /SUNUCU=192.168.1.10 /GRUP=10-A
 ;   KilitX-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /COMPONENTS=yonetim
+; /AD="Tahta 10-A": bilgisayarın KilitX'te görünecek adı (paneldeki adı da günceller).
 ; /SUNUCU verilmezse istemci yönetim bilgisayarını ağda otomatik bulur.
 ;
 ; Otomatik giriş (öğrenci bilgisayarı Windows şifresi sormadan açılır; ilk kurulumda varsayılan açık):
 ;   /OTOMATIKGIRIS=1 /OTOMATIKGIRISKULLANICI=ogrenci /OTOMATIKGIRISSIFRE=...   ayarla
 ;   /OTOMATIKGIRIS=0                                                         dokunma
-;   /OTOMATIKGIRISKULLANICI verilmezse hesap ve şifre bir konsol penceresinde sorulur (ekransız uzak
+;   /OTOMATIKGIRISKULLANICI verilmezse bilgisayarın adı, hesap ve şifre bir konsol penceresinde sorulur (ekransız uzak
 ;   dağıtımda sorulamaz: otomatik giriş ayarlanmaz).
 ; Sessiz güncellemelerde (önceki kurulum varsa) parametre verilmezse ayar değişmez.
 ;
@@ -312,6 +313,8 @@ begin
     'öğretmen daha sonra panelden de atayabilir.');
   ServerPage.Add('Yönetim bilgisayarı adresi (ör. 192.168.1.10):', False);
   ServerPage.Add('Grup / sınıf (ör. 10-A):', False);
+  ServerPage.Add('Bilgisayarın adı (ör. Tahta 10-A; boş: değişmesin):', False);
+  ServerPage.Values[2] := ExpandConstant('{param:AD|}');
   ServerPage.Values[0] := ExpandConstant('{param:SUNUCU|}');
   ServerPage.Values[1] := ExpandConstant('{param:GRUP|}');
 
@@ -437,15 +440,33 @@ begin
     Log(Format('Anahtarlar aktarılamadı (çıkış kodu %d).', [Code]));
 end;
 
+{ Bilgisayarın adı: istemci bir kez uygular, panel de kendi kaydını günceller. }
+procedure SaveName;
+var
+  Name: String;
+  Code: Integer;
+begin
+  Name := Trim(ServerPage.Values[2]);
+  StringChangeEx(Name, '"', '', True);
+  StringChangeEx(Name, '\', '', True);
+  if Name = '' then
+    exit;
+  if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), 'kurulum-adi "' + Name + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
+    Log(Format('Bilgisayarın adı kaydedilemedi (çıkış kodu %d).', [Code]));
+end;
+
 procedure SetupAutoLogin;
 var
-  User: String;
+  User, Ask: String;
   Code: Integer;
 begin
   { Sessiz kurulumda hesap verilmediyse kurulumu yapan hesap varsayılmaz: konsolda sorulur. }
   if WizardSilent and (ExpandConstant('{param:OTOMATIKGIRISKULLANICI|}') = '') then
   begin
-    if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), 'otomatik-giris-sor', '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) or (Code <> 0) then
+    Ask := 'kurulum-sor hesap';
+    if Trim(ServerPage.Values[2]) = '' then
+      Ask := Ask + ' ad';
+    if not Exec(ExpandConstant('{app}\kilitx-servis.exe'), Ask, '', SW_SHOWNORMAL, ewWaitUntilTerminated, Code) or (Code <> 0) then
       Log(Format('Otomatik giriş hesabı seçilmedi (çıkış kodu %d).', [Code]));
     exit;
   end;
@@ -497,18 +518,10 @@ begin
   Result := '';
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+procedure WriteSettings;
 var
   Lines: TArrayOfString;
 begin
-  if CurStep = ssPostInstall then
-    RemoveOldDir;
-  if (CurStep = ssPostInstall) and WizardIsComponentSelected('istemci') and AutoLoginWanted then
-    SetupAutoLogin;
-  if (CurStep = ssPostInstall) and WizardIsComponentSelected('istemci') then
-    ImportKeys;
-  if (CurStep = ssPostInstall) and WizardIsComponentSelected('istemci') then
-  begin
     { Sessiz güncelleme (ör. panelden "İndir ve Kur") sunucu/grup vermezse mevcut istemci
       ayarları korunur; aksi halde boş değerlerle üzerine yazılırdı. }
     if WizardSilent and (ExpandConstant('{param:SUNUCU|}') = '') and (ExpandConstant('{param:GRUP|}') = '')
@@ -522,5 +535,19 @@ begin
     Lines[2] := '  "group": "' + JsonEscape(Trim(ServerPage.Values[1])) + '"';
     Lines[3] := '}';
     SaveStringsToUTF8File(ExpandConstant('{app}\kurulum.json'), Lines, False);
-  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then
+    exit;
+  RemoveOldDir;
+  if not WizardIsComponentSelected('istemci') then
+    exit;
+  { Ad, ayar dosyasına eklenir: önce dosya yazılır. }
+  WriteSettings;
+  SaveName;
+  ImportKeys;
+  if AutoLoginWanted then
+    SetupAutoLogin;
 end;
