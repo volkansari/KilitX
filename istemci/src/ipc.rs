@@ -35,6 +35,12 @@ pub struct LockMedia {
     pub kind: MediaKind,
     /// Resmin ekranda kalma süresi (saniye).
     pub seconds: u32,
+    /// Videonun sesi çalınır.
+    #[serde(default)]
+    pub sound: bool,
+    /// `path` bir dosya değil, akıtılan video adresi (http/https).
+    #[serde(default)]
+    pub stream: bool,
 }
 
 /// Ajan -> kilit ekranı (stdin üzerinden JSON satırları)

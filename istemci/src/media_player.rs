@@ -1,15 +1,18 @@
 //! Kilit ekranında resim / video gösterimi.
 //!
 //! Resimler (hareketli GIF dahil) arka planda çözülür ve alana sığdırılır. Videolar
-//! ffmpeg ile ham RGBA karelere çözülüp (`-re`: gerçek hızda) okunur ve ses olmadan
-//! oynatılır. Her öğe bir [`MediaSlot`] ile tek tek oynatılır; sırayı kilit ekranının yayın
+//! ffmpeg ile ham RGBA karelere çözülüp (`-re`: gerçek hızda) okunur ve varsayılan olarak ses
+//! olmadan oynatılır. Sesi açılan videolar ve video linkleri (http/https, indirilmeden akıtılır)
+//! oynatıcının görüntüyü sesle aynı saate göre gösteren motoruyla (`crate::oynatici`) oynatılır. Her öğe bir [`MediaSlot`] ile tek tek oynatılır; sırayı kilit ekranının yayın
 //! döngüsü (`crate::yayin`) belirler: medya, ardından duyurular. Oynatılamayan öğe atlanır.
 
 use std::fs::File;
 use std::io::{self, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::AtomicU8;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -19,6 +22,7 @@ use image::AnimationDecoder;
 use kilitx_common::models::MediaKind;
 
 use crate::ipc::LockMedia;
+use crate::oynatici::{Bilgi, Bolum};
 
 /// Video karelerinin en büyük genişliği (zayıf laboratuvar bilgisayarlarında akıcı kalsın).
 const VIDEO_MAX_WIDTH: f32 = 1280.0;
@@ -217,6 +221,8 @@ enum Showing {
     Still { tex: TextureHandle, until: Instant },
     Anim { frames: Vec<(TextureHandle, Duration)>, cycle: Duration, start: Instant, until: Instant },
     Video { stream: VideoStream, tex: Option<TextureHandle> },
+    /// Sesli video ya da link: oynatıcının görüntüyü sesle aynı saate göre gösteren motoru.
+    Synced { part: Bolum, tex: Option<TextureHandle> },
 }
 
 /// Bir medya öğesinin oynatma durumu.
@@ -271,8 +277,16 @@ impl MediaSlot {
             MediaKind::Video if *no_ffmpeg => self.fail("ffmpeg bulunamadı"),
             MediaKind::Video => {
                 let (w, h) = video_size(screen_px);
-                match VideoStream::spawn(&item.path, w, h) {
-                    Ok(stream) => self.current = Some(Showing::Video { stream, tex: None }),
+                let opened = if item.sound || item.stream {
+                    // Ses akışı yoksa ses çözücüsü hemen biter ve video sessiz sürer.
+                    let info = Bilgi { sure: 0.0, goruntu: true, ses: item.sound };
+                    Bolum::start(&item.path, &info, (w, h), 0.0, &Arc::new(AtomicU8::new(100)))
+                        .map(|part| Showing::Synced { part, tex: None })
+                } else {
+                    VideoStream::spawn(&item.path, w, h).map(|stream| Showing::Video { stream, tex: None })
+                };
+                match opened {
+                    Ok(showing) => self.current = Some(showing),
                     Err(e) if e.kind() == io::ErrorKind::NotFound => {
                         *no_ffmpeg = true;
                         self.fail("ffmpeg bulunamadı; videolar atlanıyor");
@@ -328,6 +342,7 @@ impl MediaSlot {
         let (done, failed) = match &self.current {
             Some(Showing::Still { until, .. }) | Some(Showing::Anim { until, .. }) => (now >= *until, false),
             Some(Showing::Video { stream, .. }) => (stream.ended() && !stream.failed(), stream.failed()),
+            Some(Showing::Synced { part, .. }) => (part.ended() && !part.failed(), part.failed()),
             None => (false, false),
         };
         if failed {
@@ -359,6 +374,18 @@ impl MediaSlot {
             }
             Some(Showing::Video { stream, tex }) => {
                 if let Some(img) = stream.poll() {
+                    match tex {
+                        Some(t) => t.set(img, TextureOptions::LINEAR),
+                        None => *tex = Some(ctx.load_texture("video", img, TextureOptions::LINEAR)),
+                    }
+                }
+                if let Some(t) = tex {
+                    painter.image(t.id(), fit(rect, t.size()), full_uv(), Color32::WHITE);
+                }
+                Duration::from_millis(1000 / VIDEO_FPS as u64 / 2)
+            }
+            Some(Showing::Synced { part, tex }) => {
+                if let Some(img) = part.poll() {
                     match tex {
                         Some(t) => t.set(img, TextureOptions::LINEAR),
                         None => *tex = Some(ctx.load_texture("video", img, TextureOptions::LINEAR)),
@@ -487,6 +514,55 @@ mod tests {
         }
         assert!(s.failed());
         drop(s);
+
+        // Sesi açık ama ses kanalı olmayan video: sessiz oynar ve normal biter.
+        let info = Bilgi { sure: 0.0, goruntu: true, ses: true };
+        let mut b = Bolum::start(&clip, &info, (160, 90), 0.0, &Arc::new(AtomicU8::new(100))).unwrap();
+        let mut frames = 0;
+        let t = Instant::now();
+        while !b.ended() && t.elapsed() < Duration::from_secs(15) {
+            if b.poll().is_some() {
+                frames += 1;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(b.ended() && !b.failed(), "sessiz video bitmedi");
+        assert!(frames >= 5, "yalnızca {frames} kare geldi");
+        drop(b);
+
+        // Video linki: sesli video HTTP üzerinden indirilmeden akıtılır.
+        let ts = d.join("yayin.ts");
+        let made = Command::new(ffmpeg_path())
+            .args(["-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=1:size=320x240:rate=10"])
+            .args(["-f", "lavfi", "-i", "sine=duration=1", "-pix_fmt", "yuv420p", "-shortest"])
+            .arg(&ts)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let body = std::fs::read(&ts).unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://127.0.0.1:{}/yayin.ts", listener.local_addr().unwrap().port());
+        thread::spawn(move || {
+            use std::io::Write;
+            for mut c in listener.incoming().flatten() {
+                let mut req = [0u8; 4096];
+                let _ = c.read(&mut req);
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Type: video/mp2t\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = c.write_all(head.as_bytes()).and_then(|_| c.write_all(&body));
+            }
+        });
+        let mut b = Bolum::start(Path::new(&url), &info, (160, 90), 0.0, &Arc::new(AtomicU8::new(0))).unwrap();
+        let mut frames = 0;
+        let t = Instant::now();
+        while !b.ended() && t.elapsed() < Duration::from_secs(15) {
+            if b.poll().is_some() {
+                frames += 1;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(b.ended() && !b.failed(), "link oynatılamadı");
+        assert!(frames >= 5, "linkten yalnızca {frames} kare geldi");
+        drop(b);
         let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -407,6 +407,8 @@ impl Islem {
         m.file = format!("{}-{}", m.id, crate::transfer::sanitize_file_name(&m.title));
         m.seconds = m.seconds.clamp(1, 3600);
         m.groups = clean_groups(&m.groups);
+        // Telefondan yalnızca dosya yüklenir; video linki yalnızca panelden eklenir.
+        m.url.clear();
         m
     }
 

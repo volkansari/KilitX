@@ -92,6 +92,8 @@ pub fn load(sh: &SharedRef) {
         size: 1_200_000,
         seconds,
         groups: groups.iter().map(|g| g.to_string()).collect(),
+        sound: false,
+        url: String::new(),
         enabled: true,
     };
     s.data.media = vec![

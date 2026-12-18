@@ -449,12 +449,31 @@ pub struct MediaItem {
     /// Boş ise tüm sınıflar/gruplar.
     pub groups: Vec<String>,
     pub enabled: bool,
+    /// Videonun sesi çalınsın mı (varsayılan: sessiz).
+    pub sound: bool,
+    /// Boş değilse dosya yerine bu adresteki video (http/https) oynatılır; `file` boş, `size` 0'dır.
+    /// İstemciler indirmez, ffmpeg ile doğrudan akıtır.
+    pub url: String,
 }
 
 impl MediaItem {
     pub fn targets(&self, group: &str, id: &str) -> bool {
         targets(&self.groups, group, id)
     }
+
+    /// Dosya değil, video linki mi?
+    pub fn is_link(&self) -> bool {
+        !self.url.is_empty()
+    }
+}
+
+/// Kilit ekranına eklenebilecek video linki mi (http / https, boşluksuz)? Kırpılmış adresi döndürür.
+pub fn video_url(s: &str) -> Option<String> {
+    let s = s.trim();
+    let lower = s.to_ascii_lowercase();
+    let rest = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://"))?;
+    let ok = !rest.is_empty() && !rest.starts_with('/') && s.len() <= 2048 && !s.chars().any(|c| c.is_whitespace() || c.is_control());
+    ok.then(|| s.to_string())
 }
 
 /// Panelin Drive'da tüm bilgisayarlar için açtığı klasörün adı (sınıf klasörleri sınıf adını taşır).
@@ -522,6 +541,19 @@ mod tests {
         let b: ClientBundle = serde_json::from_str(r#"{"group":"10-A"}"#).unwrap();
         assert!(b.media.is_empty());
         assert!(b.settings.show_media);
+        // Eski kayıtlarda ses ve link alanı yok: sessiz dosya.
+        let m: MediaItem = serde_json::from_str(r#"{"id":1,"file":"1-a.mp4","kind":"Video"}"#).unwrap();
+        assert!(!m.sound && !m.is_link());
+    }
+
+    #[test]
+    fn video_urls() {
+        assert_eq!(video_url(" https://ornek.com/a.mp4 ").as_deref(), Some("https://ornek.com/a.mp4"));
+        assert!(video_url("HTTP://ornek.com/canli.m3u8").is_some());
+        assert!(video_url("ftp://ornek.com/a.mp4").is_none());
+        assert!(video_url("https://").is_none());
+        assert!(video_url("https://ornek.com/a b.mp4").is_none());
+        assert!(video_url("C:\\video.mp4").is_none());
     }
 }
 

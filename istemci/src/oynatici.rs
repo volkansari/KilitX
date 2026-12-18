@@ -53,11 +53,11 @@ pub struct Acilis {
 // ---------------------------------------------------------------- Dosya bilgisi
 
 #[derive(Clone, Debug, Default, PartialEq)]
-struct Bilgi {
+pub(crate) struct Bilgi {
     /// Saniye; bilinmiyorsa 0
-    sure: f64,
-    goruntu: bool,
-    ses: bool,
+    pub sure: f64,
+    pub goruntu: bool,
+    pub ses: bool,
 }
 
 /// `ffmpeg -i` çıktısından süreyi ve akışları okur (kapak resmi görüntü sayılmaz).
@@ -143,7 +143,7 @@ struct SesDurumu {
 }
 
 /// Dosyanın bir konumdan başlayarak oynatılan bölümü. Bırakılınca ffmpeg ve ses kapatılır.
-struct Bolum {
+pub(crate) struct Bolum {
     saat: Arc<Saat>,
     stop: Arc<AtomicBool>,
     video: Option<Goruntu>,
@@ -158,7 +158,7 @@ fn spawn_decoder(args: Vec<String>) -> io::Result<(Child, ChildStdout)> {
 }
 
 impl Bolum {
-    fn start(path: &Path, info: &Bilgi, (w, h): (usize, usize), pos: f64, volume: &Arc<AtomicU8>) -> io::Result<Bolum> {
+    pub(crate) fn start(path: &Path, info: &Bilgi, (w, h): (usize, usize), pos: f64, volume: &Arc<AtomicU8>) -> io::Result<Bolum> {
         let saat = Arc::new(Saat { bas: pos, start: OnceLock::new() });
         let stop = Arc::new(AtomicBool::new(false));
         let mut b = Bolum { saat: saat.clone(), stop: stop.clone(), video: None, audio: None, opened: Instant::now() };
@@ -186,7 +186,7 @@ impl Bolum {
     }
 
     /// Zamanı gelen son kareyi döndürür; görüntü ve ses hazır olunca saati başlatır.
-    fn poll(&mut self) -> Option<ColorImage> {
+    pub(crate) fn poll(&mut self) -> Option<ColorImage> {
         if let Some(v) = &mut self.video {
             v.fill();
         }
@@ -212,12 +212,12 @@ impl Bolum {
         self.video.as_ref().is_some_and(|v| v.got) || self.audio.as_ref().is_some_and(|(_, a)| a.ready.load(Ordering::SeqCst))
     }
 
-    fn ended(&self) -> bool {
+    pub(crate) fn ended(&self) -> bool {
         self.video.as_ref().is_none_or(|v| v.ended && v.next.is_none())
             && self.audio.as_ref().is_none_or(|(_, a)| a.ended.load(Ordering::SeqCst))
     }
 
-    fn failed(&self) -> bool {
+    pub(crate) fn failed(&self) -> bool {
         self.saat.start.get().is_none() && (self.ended() || self.opened.elapsed() > START_TIMEOUT)
     }
 

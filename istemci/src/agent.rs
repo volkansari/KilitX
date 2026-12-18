@@ -274,8 +274,15 @@ impl Agent {
             let dir = kilitx_common::util::media_cache_dir();
             b.media
                 .iter()
-                .filter(|m| crate::media_sync::is_ready(&dir, m))
-                .map(|m| LockMedia { path: crate::media_sync::local_path(&dir, m), kind: m.kind, seconds: m.seconds })
+                .filter(|m| m.is_link() || crate::media_sync::is_ready(&dir, m))
+                .map(|m| LockMedia {
+                    // Linkte yol yerine adres: ffmpeg ikisini de `-i` ile açar.
+                    path: if m.is_link() { m.url.clone().into() } else { crate::media_sync::local_path(&dir, m) },
+                    kind: m.kind,
+                    seconds: m.seconds,
+                    sound: m.sound,
+                    stream: m.is_link(),
+                })
                 .collect()
         } else {
             Vec::new()

@@ -39,7 +39,8 @@ pub fn sync(server: &str, secret: &str, items: &[MediaItem]) -> SyncResult {
 fn sync_into(dir: &Path, server: &str, port: u16, secret: &str, items: &[MediaItem]) -> SyncResult {
     let mut res = SyncResult::default();
     let mut wanted: HashSet<PathBuf> = HashSet::new();
-    for m in items {
+    // Video linkleri indirilmez; kilit ekranı doğrudan akıtır.
+    for m in items.iter().filter(|m| !m.is_link()) {
         let path = local_path(dir, m);
         wanted.insert(path.clone());
         if is_ready(dir, m) {
@@ -104,6 +105,8 @@ mod tests {
             size: data.len() as u64,
             seconds: 10,
             groups: vec![],
+            sound: false,
+            url: String::new(),
             enabled: true,
         };
         let addr = format!("127.0.0.1:{port}");
@@ -116,6 +119,11 @@ mod tests {
 
         // İkinci eşitlemede indirilecek bir şey kalmaz.
         let r = sync_into(&cache, &addr, port, "gizli", std::slice::from_ref(&item));
+        assert_eq!((r.downloaded, r.removed, r.errors.len()), (0, 0, 0));
+
+        // Video linki indirilmeye çalışılmaz, önbellekteki dosyaya da dokunmaz.
+        let link = MediaItem { id: 4, url: "https://ornek.invalid/a.mp4".into(), kind: MediaKind::Video, ..Default::default() };
+        let r = sync_into(&cache, &addr, port, "gizli", &[item.clone(), link]);
         assert_eq!((r.downloaded, r.removed, r.errors.len()), (0, 0, 0));
 
         // Listeden çıkarılınca silinir.

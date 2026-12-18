@@ -3,7 +3,8 @@
 //! Dosyalar yönetim bilgisayarında `media_source_dir()` altında `<kimlik>-<ad>` adıyla
 //! saklanır. Liste yapılandırma paketiyle (`ClientBundle::media`) istemcilere gider;
 //! istemciler dosyaları yönetimin dosya portundan çeker ve kilit ekranında tam ekran,
-//! sırayla gösterir.
+//! sırayla gösterir. Video linkleri (`MediaItem::url`) kopyalanmaz; istemciler doğrudan akıtır.
+//! Videolar varsayılan olarak sessizdir; sesi öğe başına `MediaItem::sound` ile açılır.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -11,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use kilitx_common::models::{MediaItem, MediaKind};
+use kilitx_common::models::{video_url, MediaItem, MediaKind};
 use kilitx_common::transfer::sanitize_file_name;
 use kilitx_common::tr;
 use kilitx_common::util::{human_size, media_source_dir};
@@ -27,7 +28,7 @@ const LARGE_FILE: u64 = 300 * 1024 * 1024;
 
 /// İstemcinin istediği medya dosyasının yolu. Yalnızca listedeki etkin dosyalar verilir.
 pub fn fetch_path(sh: &SharedRef, name: &str) -> Option<PathBuf> {
-    let known = lock(sh).data.media.iter().any(|m| m.enabled && m.file == name);
+    let known = lock(sh).data.media.iter().any(|m| m.enabled && !m.is_link() && m.file == name);
     if !known {
         return None;
     }
@@ -63,6 +64,8 @@ pub fn add_file(sh: &SharedRef, src: &Path, groups: &[String], seconds: u32) -> 
         seconds: seconds.max(1),
         groups: groups.to_vec(),
         enabled: true,
+        sound: false,
+        url: String::new(),
     });
     s.save();
     s.push_bundles();
@@ -70,12 +73,40 @@ pub fn add_file(sh: &SharedRef, src: &Path, groups: &[String], seconds: u32) -> 
     Ok(original)
 }
 
+/// Video linkini listeye ekler (dosya kopyalanmaz; öğrenci bilgisayarları videoyu doğrudan akıtır).
+pub fn add_link(sh: &SharedRef, url: &str, groups: &[String]) -> Result<String, String> {
+    let url = video_url(url).ok_or_else(|| tr!("Geçersiz link: http:// veya https:// ile başlayan bir video adresi girin.").to_string())?;
+    let mut s = lock(sh);
+    if s.data.media.iter().any(|m| m.url == url) {
+        return Err(tr!("Bu link zaten listede.").into());
+    }
+    let id = s.next_id();
+    s.data.media.push(MediaItem {
+        id,
+        file: String::new(),
+        title: url.clone(),
+        kind: MediaKind::Video,
+        size: 0,
+        seconds: DEFAULT_IMAGE_SECONDS,
+        groups: groups.to_vec(),
+        enabled: true,
+        sound: false,
+        url: url.clone(),
+    });
+    s.save();
+    s.push_bundles();
+    s.log(tr!("🔗 Kilit ekranına video linki eklendi: {link}", link = url));
+    Ok(url)
+}
+
 /// Öğeyi listeden ve diskten siler.
 pub fn remove(sh: &SharedRef, id: u64) {
     let mut s = lock(sh);
     let Some(pos) = s.data.media.iter().position(|m| m.id == id) else { return };
     let m = s.data.media.remove(pos);
-    let _ = fs::remove_file(media_source_dir().join(&m.file));
+    if !m.is_link() {
+        let _ = fs::remove_file(media_source_dir().join(&m.file));
+    }
     s.save();
     s.push_bundles();
     s.log(tr!("🖼 Kilit ekranı medyası silindi: {dosya}", dosya = m.title));
@@ -119,6 +150,8 @@ pub struct MediaWin {
     groups: BTreeSet<String>,
     show_groups: bool,
     seconds: u32,
+    /// Eklenecek video linki
+    link: String,
     job: Option<Arc<Mutex<CopyJob>>>,
     msg: Option<(bool, String)>,
 }
@@ -130,6 +163,7 @@ impl Default for MediaWin {
             groups: BTreeSet::new(),
             show_groups: false,
             seconds: DEFAULT_IMAGE_SECONDS,
+            link: String::new(),
             job: None,
             msg: None,
         }
@@ -228,10 +262,39 @@ impl MediaWin {
                     ui.label(tr!("Kopyalanıyor ({sira}/{toplam}): {dosya}", sira = j.done + 1, toplam = j.total, dosya = j.current));
                 });
             }
+            ui.horizontal(|ui| {
+                ui.label(tr!("Video linki:"));
+                let edit = ui.add(
+                    egui::TextEdit::singleline(&mut self.link)
+                        .hint_text("https://…/video.mp4")
+                        .desired_width(ui.available_width() - 130.0),
+                );
+                let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let btn = ui.add_enabled(
+                    !self.link.trim().is_empty(),
+                    egui::Button::new(RichText::new(tr!("🔗 Link Ekle")).color(Color32::from_rgb(20, 120, 50))),
+                );
+                if btn.clicked() || (enter && !self.link.trim().is_empty()) {
+                    let groups: Vec<String> = self.groups.iter().cloned().collect();
+                    self.msg = Some(match add_link(sh, &self.link, &groups) {
+                        Ok(_) => {
+                            self.link.clear();
+                            (true, tr!("Link eklendi ve bilgisayarlara gönderildi.").into())
+                        }
+                        Err(e) => (false, e),
+                    });
+                }
+            });
             ui.weak(tr!(
                 "Resim: PNG, JPG, GIF (hareketli), BMP, WEBP. Video: MP4, WEBM, MKV, AVI, MOV, WMV, MPG. \
-                 Videolar sessiz ve sonuna kadar oynatılır; öğrenci bilgisayarında ffmpeg gerekir \
-                 (Windows kurulumunda gelir, Debian/Pardus paketiyle birlikte kurulur)."
+                 Videolar sonuna kadar oynatılır ve varsayılan olarak sessizdir; sesi listedeki “Ses” \
+                 kutusuyla açın. Öğrenci bilgisayarında ffmpeg gerekir (Windows kurulumunda gelir, \
+                 Debian/Pardus paketiyle birlikte kurulur)."
+            ));
+            ui.weak(tr!(
+                "Video linki doğrudan bir video dosyasının ya da canlı yayının (MP4, WEBM, M3U8…) adresi \
+                 olmalıdır; YouTube gibi sayfa linkleri oynatılamaz. Linkler indirilmez, her öğrenci \
+                 bilgisayarı videoyu internetten akıtır."
             ));
         });
     }
@@ -291,26 +354,31 @@ impl MediaWin {
         let mut action: Option<(u64, &'static str)> = None;
         let mut new_secs: Option<(u64, u32)> = None;
         let mut toggled: Option<(u64, bool)> = None;
+        let mut sound: Option<(u64, bool)> = None;
         egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
-            egui::Grid::new("medialist").striped(true).num_columns(7).spacing([10.0, 6.0]).show(ui, |ui| {
-                for h in ["#", tr!("Dosya"), tr!("Tür"), tr!("Süre"), tr!("Sınıflar"), tr!("Göster"), ""] {
+            egui::Grid::new("medialist").striped(true).num_columns(8).spacing([10.0, 6.0]).show(ui, |ui| {
+                for h in ["#", tr!("Dosya"), tr!("Tür"), tr!("Süre"), tr!("Sınıflar"), tr!("Göster"), tr!("Ses"), ""] {
                     ui.label(RichText::new(h).strong());
                 }
                 ui.end_row();
                 for (i, m) in list.iter().enumerate() {
                     ui.label(format!("{}", i + 1));
-                    let exists = missing_dir.join(&m.file).is_file();
-                    let name = if exists {
-                        RichText::new(&m.title)
+                    if m.is_link() {
+                        ui.label(format!("🔗 {}", short(&m.url, 48))).on_hover_text(&m.url);
                     } else {
-                        RichText::new(format!("⚠ {}", m.title)).color(Color32::from_rgb(190, 40, 40))
-                    };
-                    ui.label(name).on_hover_text(if exists {
-                        human_size(m.size)
-                    } else {
-                        tr!("Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.").into()
-                    });
-                    ui.label(m.kind.label());
+                        let exists = missing_dir.join(&m.file).is_file();
+                        let name = if exists {
+                            RichText::new(&m.title)
+                        } else {
+                            RichText::new(format!("⚠ {}", m.title)).color(Color32::from_rgb(190, 40, 40))
+                        };
+                        ui.label(name).on_hover_text(if exists {
+                            human_size(m.size)
+                        } else {
+                            tr!("Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.").into()
+                        });
+                    }
+                    ui.label(if m.is_link() { tr!("Video linki") } else { m.kind.label() });
                     match m.kind {
                         MediaKind::Image => {
                             let mut s = m.seconds;
@@ -326,6 +394,19 @@ impl MediaWin {
                     let mut en = m.enabled;
                     if ui.checkbox(&mut en, "").changed() {
                         toggled = Some((m.id, en));
+                    }
+                    match m.kind {
+                        MediaKind::Video => {
+                            let mut on = m.sound;
+                            let tip = if on { tr!("Ses açık: video sesli oynatılır") } else { tr!("Ses kapalı: video sessiz oynatılır") };
+                            let icon = if on { "🔊" } else { "🔇" };
+                            if ui.checkbox(&mut on, icon).on_hover_text(tip).changed() {
+                                sound = Some((m.id, on));
+                            }
+                        }
+                        MediaKind::Image => {
+                            ui.label("");
+                        }
                     }
                     ui.horizontal(|ui| {
                         if ui.add_enabled(i > 0, egui::Button::new("▲").small()).on_hover_text(tr!("Yukarı")).clicked() {
@@ -348,6 +429,9 @@ impl MediaWin {
         if let Some((id, en)) = toggled {
             update(sh, id, |m| m.enabled = en);
         }
+        if let Some((id, on)) = sound {
+            update(sh, id, |m| m.sound = on);
+        }
         match action {
             Some((id, "up")) => move_item(sh, id, -1),
             Some((id, "down")) => move_item(sh, id, 1),
@@ -355,6 +439,15 @@ impl MediaWin {
             _ => {}
         }
     }
+}
+
+/// Uzun metni `max` karakterde keser.
+fn short(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let head: String = s.chars().take(max.saturating_sub(1)).collect();
+    format!("{head}…")
 }
 
 /// Resim süresi seçimi; değiştiyse `true`.
