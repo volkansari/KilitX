@@ -406,7 +406,7 @@
   },
   "Aşağı": {
     "yerler": [
-      "yonetim/src/media.rs:415"
+      "yonetim/src/media.rs:416"
     ]
   },
   "Aşağı taşı": {
@@ -692,7 +692,7 @@
   },
   "Bilgisayarın adı: {ad}": {
     "yerler": [
-      "istemci/src/agent.rs:1543"
+      "istemci/src/agent.rs:1553"
     ]
   },
   "Bilinmeyen komut: {komut}  (yardim yazın)": {
@@ -785,7 +785,7 @@
   },
   "Bu bağlantı bir klasör değil.": {
     "yerler": [
-      "common/src/gdrive.rs:210",
+      "common/src/gdrive.rs:219",
       "yonetim/src/drive.rs:493"
     ]
   },
@@ -914,6 +914,11 @@
       "yonetim/src/win_clientupdate.rs:63"
     ]
   },
+  "Bu sistem için yt-dlp yok": {
+    "yerler": [
+      "istemci/src/youtube.rs:172"
+    ]
+  },
   "Bu sürüm GitHub'da bulunamadı.": {
     "yerler": [
       "yonetim/src/update.rs:127"
@@ -946,7 +951,7 @@
   },
   "Büyük dosya: {dosyalar}. Öğrenci bilgisayarlarına inmesi biraz sürebilir.": {
     "yerler": [
-      "yonetim/src/media.rs:324"
+      "yonetim/src/media.rs:325"
     ]
   },
   "Cuma": {
@@ -991,12 +996,12 @@
   },
   "Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi": {
     "yerler": [
-      "istemci/src/agent.rs:1731"
+      "istemci/src/agent.rs:1741"
     ]
   },
   "Ders bitti, bilgisayar kilitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:1727"
+      "istemci/src/agent.rs:1737"
     ]
   },
   "Ders durumu gösterilsin (kaçıncı ders / teneffüs)": {
@@ -1062,7 +1067,7 @@
   },
   "Dosya": {
     "yerler": [
-      "yonetim/src/media.rs:360",
+      "yonetim/src/media.rs:361",
       "yonetim/src/win_drive.rs:184"
     ]
   },
@@ -1114,7 +1119,7 @@
   },
   "Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.": {
     "yerler": [
-      "yonetim/src/media.rs:378"
+      "yonetim/src/media.rs:379"
     ]
   },
   "Dosya okunamadı: {hata}": {
@@ -1127,8 +1132,8 @@
   },
   "Dosya oynatılamadı (bozuk ya da desteklenmeyen biçim)": {
     "yerler": [
-      "istemci/src/oynatici.rs:384",
-      "istemci/src/oynatici.rs:439"
+      "istemci/src/oynatici.rs:396",
+      "istemci/src/oynatici.rs:451"
     ]
   },
   "Dosya portu:": {
@@ -1364,7 +1369,7 @@
   },
   "Engellenen program kapatıldı: {programlar}": {
     "yerler": [
-      "istemci/src/agent.rs:1815"
+      "istemci/src/agent.rs:1825"
     ]
   },
   "Engellenen program yok.": {
@@ -1614,7 +1619,7 @@
   },
   "Google erişim anahtarı vermedi.": {
     "yerler": [
-      "common/src/gdrive.rs:185",
+      "common/src/gdrive.rs:194",
       "yonetim/src/drive.rs:366",
       "yonetim/src/web_yayin.rs:128"
     ]
@@ -1631,7 +1636,7 @@
   },
   "Google hatası ({kod}): {mesaj}": {
     "yerler": [
-      "common/src/gdrive.rs:137",
+      "common/src/gdrive.rs:146",
       "yonetim/src/drive.rs:238",
       "yonetim/src/web_yayin.rs:199"
     ]
@@ -1658,7 +1663,7 @@
   },
   "Google yetkisi geçersiz (iptal edilmiş veya süresi dolmuş); sınıf hesabını panelden yeniden bağlayın.": {
     "yerler": [
-      "common/src/gdrive.rs:128"
+      "common/src/gdrive.rs:137"
     ]
   },
   "Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol": {
@@ -1755,7 +1760,7 @@
   },
   "Göster": {
     "yerler": [
-      "yonetim/src/media.rs:360",
+      "yonetim/src/media.rs:361",
       "yonetim/src/win_drive.rs:112",
       "yonetim/src/win_settings.rs:312"
     ]
@@ -1772,7 +1777,7 @@
   },
   "Gösterim sırası ({n} öğe)": {
     "yerler": [
-      "yonetim/src/media.rs:347"
+      "yonetim/src/media.rs:348"
     ]
   },
   "Güncel": {
@@ -1807,7 +1812,7 @@
   },
   "Günün son dersi bitti, bilgisayar kapatılıyor": {
     "yerler": [
-      "istemci/src/agent.rs:1715"
+      "istemci/src/agent.rs:1725"
     ]
   },
   "Güvenlik denetimi başarısız (state).": {
@@ -1920,7 +1925,7 @@
   },
   "Henüz resim veya video eklenmedi.": {
     "yerler": [
-      "yonetim/src/media.rs:350"
+      "yonetim/src/media.rs:351"
     ]
   },
   "Henüz transfer yok.": {
@@ -2037,12 +2042,12 @@
   },
   "Kaldırılamadı: beklenmeyen servis yanıtı": {
     "yerler": [
-      "istemci/src/agent.rs:1594"
+      "istemci/src/agent.rs:1604"
     ]
   },
   "Kaldırılamadı: {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1593"
+      "istemci/src/agent.rs:1603"
     ]
   },
   "Kapalı bilgisayarları Wake on LAN / WLAN ile açar": {
@@ -2053,8 +2058,8 @@
   },
   "Kapat": {
     "yerler": [
-      "common/src/models.rs:513",
-      "istemci/src/oynatici.rs:625"
+      "common/src/models.rs:524",
+      "istemci/src/oynatici.rs:637"
     ]
   },
   "Kapat (Esc)": {
@@ -2205,7 +2210,7 @@
   "Kilit açıldı: {kim}": {
     "yerler": [
       "istemci/src/agent.rs:578",
-      "istemci/src/agent.rs:1514"
+      "istemci/src/agent.rs:1524"
     ]
   },
   "Kilit ekranı mesajı": {
@@ -2220,7 +2225,7 @@
   },
   "Kilit ekranında gösterilecek resim veya videoları seçin": {
     "yerler": [
-      "yonetim/src/media.rs:304"
+      "yonetim/src/media.rs:305"
     ]
   },
   "Kilit ekranında tam ekran resim / video göster": {
@@ -2270,7 +2275,7 @@
   },
   "KilitX bu bilgisayardan kaldırılıyor.": {
     "yerler": [
-      "istemci/src/agent.rs:1592"
+      "istemci/src/agent.rs:1602"
     ]
   },
   "KilitX istemcisi zaten çalışıyor.": {
@@ -2318,7 +2323,7 @@
   },
   "KilitX İstemci\n\nKullanım:\n  kilitx-istemci                         arka plan ajanını başlatır\n  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  kilitx-istemci pencere                 KilitX penceresini açar\n  kilitx-istemci kilitle                 bilgisayarı hemen kilitler\n  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  kilitx-istemci kaldir                  otomatik başlatmayı kaldır\n  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
-      "istemci/src/main.rs:38"
+      "istemci/src/main.rs:39"
     ]
   },
   "KilitX İstemci  v{surum}": {
@@ -2960,7 +2965,7 @@
   },
   "Oturumu Kapat": {
     "yerler": [
-      "common/src/models.rs:515"
+      "common/src/models.rs:526"
     ]
   },
   "Oynat": {
@@ -3202,7 +3207,7 @@
   },
   "Resim ve video": {
     "yerler": [
-      "yonetim/src/media.rs:306"
+      "yonetim/src/media.rs:307"
     ]
   },
   "Resim: PNG, JPG, GIF (hareketli), BMP, WEBP. Video: MP4, WEBM, MKV, AVI, MOV, WMV, MPG. Videolar sonuna kadar oynatılır ve varsayılan olarak sessizdir; sesi listedeki “Ses” kutusuyla açın. Öğrenci bilgisayarında ffmpeg gerekir (Windows kurulumunda gelir, Debian/Pardus paketiyle birlikte kurulur).": {
@@ -3283,22 +3288,22 @@
   },
   "Ses": {
     "yerler": [
-      "yonetim/src/media.rs:360"
+      "yonetim/src/media.rs:361"
     ]
   },
   "Ses aygıtı açılamadı; ses çalınmıyor": {
     "yerler": [
-      "istemci/src/oynatici.rs:376"
+      "istemci/src/oynatici.rs:388"
     ]
   },
   "Ses açık: video sesli oynatılır": {
     "yerler": [
-      "yonetim/src/media.rs:401"
+      "yonetim/src/media.rs:402"
     ]
   },
   "Ses kapalı: video sessiz oynatılır": {
     "yerler": [
-      "yonetim/src/media.rs:401"
+      "yonetim/src/media.rs:402"
     ]
   },
   "Ses çalıcı bulunamadı (pacat ya da aplay gerekir)": {
@@ -3459,7 +3464,7 @@
   },
   "Süre": {
     "yerler": [
-      "yonetim/src/media.rs:360",
+      "yonetim/src/media.rs:361",
       "yonetim/src/win_announce.rs:461",
       "yonetim/src/win_school.rs:137"
     ]
@@ -3520,7 +3525,7 @@
   },
   "Sınıflar": {
     "yerler": [
-      "yonetim/src/media.rs:360",
+      "yonetim/src/media.rs:361",
       "yonetim/src/win_announce.rs:461",
       "yonetim/src/win_notify.rs:154"
     ]
@@ -3734,7 +3739,7 @@
   },
   "Tür": {
     "yerler": [
-      "yonetim/src/media.rs:360",
+      "yonetim/src/media.rs:361",
       "yonetim/src/win_keys.rs:478",
       "yonetim/src/win_keys.rs:671"
     ]
@@ -3746,7 +3751,7 @@
   },
   "USB anahtar ile açıldı: {ogretmen}": {
     "yerler": [
-      "istemci/src/agent.rs:1801"
+      "istemci/src/agent.rs:1811"
     ]
   },
   "USB anahtar oluşturuldu ve tüm bilgisayarlara gönderildi ({ogretmen}).": {
@@ -3756,7 +3761,7 @@
   },
   "USB anahtar çıkarıldı, bilgisayar kilitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:1805"
+      "istemci/src/agent.rs:1815"
     ]
   },
   "USB anahtarla açılan bilgisayar, USB çıkarılınca tekrar kilitlensin": {
@@ -3791,12 +3796,12 @@
   },
   "Uzak masaüstü izleme başladı ({fps} FPS)": {
     "yerler": [
-      "istemci/src/agent.rs:1557"
+      "istemci/src/agent.rs:1567"
     ]
   },
   "Uzak masaüstü izleme durduruldu": {
     "yerler": [
-      "istemci/src/agent.rs:1566"
+      "istemci/src/agent.rs:1576"
     ]
   },
   "Uzak masaüstü için listeden tek bir çevrimiçi bilgisayar seçin.": {
@@ -3874,10 +3879,10 @@
   },
   "Video linki": {
     "yerler": [
-      "yonetim/src/media.rs:381"
+      "yonetim/src/media.rs:382"
     ]
   },
-  "Video linki doğrudan bir video dosyasının ya da canlı yayının (MP4, WEBM, M3U8…) adresi olmalıdır; YouTube gibi sayfa linkleri oynatılamaz. Linkler indirilmez, her öğrenci bilgisayarı videoyu internetten akıtır.": {
+  "Video linki bir YouTube videosu ya da doğrudan bir video dosyasının veya canlı yayının (MP4, WEBM, M3U8…) adresi olabilir. Linkler indirilmez, her öğrenci bilgisayarı videoyu internetten akıtır. YouTube için öğrenci bilgisayarı yt-dlp aracını ilk kullanımda kendisi indirir ve her gün günceller.": {
     "yerler": [
       "yonetim/src/media.rs:294"
     ]
@@ -4025,7 +4030,7 @@
   },
   "Yeniden Başlat": {
     "yerler": [
-      "common/src/models.rs:514"
+      "common/src/models.rs:525"
     ]
   },
   "Yenile": {
@@ -4058,9 +4063,19 @@
       "yonetim/src/win_keys.rs:50"
     ]
   },
+  "YouTube linki zamanında çözülemedi": {
+    "yerler": [
+      "istemci/src/youtube.rs:133"
+    ]
+  },
+  "YouTube linki çözülemedi": {
+    "yerler": [
+      "istemci/src/youtube.rs:144"
+    ]
+  },
   "Yukarı": {
     "yerler": [
-      "yonetim/src/media.rs:412"
+      "yonetim/src/media.rs:413"
     ]
   },
   "Yukarı taşı": {
@@ -4070,7 +4085,7 @@
   },
   "Yönetici": {
     "yerler": [
-      "istemci/src/agent.rs:1509"
+      "istemci/src/agent.rs:1519"
     ]
   },
   "Yönetici anahtarlarını da ekle": {
@@ -4186,7 +4201,7 @@
   },
   "Zamanlanmış kapanma başlatıldı": {
     "yerler": [
-      "istemci/src/agent.rs:1707"
+      "istemci/src/agent.rs:1717"
     ]
   },
   "Zamanlanmış kapanmada öğrencilere 1 dakika önceden uyarı gösterilir.": {
@@ -4391,7 +4406,7 @@
   "ffmpeg bulunamadı": {
     "yerler": [
       "istemci/src/agent/oynat.rs:195",
-      "istemci/src/oynatici.rs:432"
+      "istemci/src/oynatici.rs:444"
     ]
   },
   "geçerli bir kullanıcı hesabı verilmedi": {
@@ -4590,7 +4605,7 @@
   },
   "sonuna kadar": {
     "yerler": [
-      "yonetim/src/media.rs:390"
+      "yonetim/src/media.rs:391"
     ]
   },
   "sunucu yanıtı {kod}": {
@@ -4626,6 +4641,16 @@
   "ya da içeriğini yapıştırın:": {
     "yerler": [
       "yonetim/src/win_bulut.rs:491"
+    ]
+  },
+  "yt-dlp bulunamadı": {
+    "yerler": [
+      "istemci/src/youtube.rs:112"
+    ]
+  },
+  "yt-dlp özeti bulunamadı": {
+    "yerler": [
+      "istemci/src/youtube.rs:180"
     ]
   },
   "yönetici anahtarı bozuk": {
@@ -4854,7 +4879,7 @@
   },
   "{komut} komutu alındı": {
     "yerler": [
-      "istemci/src/agent.rs:1521"
+      "istemci/src/agent.rs:1531"
     ]
   },
   "{komut} komutu alındı ({kim})": {
@@ -5016,7 +5041,7 @@
   },
   "{n} dakika anahtar kullanılmadı, bilgisayar kapatılıyor": {
     "yerler": [
-      "istemci/src/agent.rs:1744"
+      "istemci/src/agent.rs:1754"
     ]
   },
   "{n} dk": {
@@ -5042,8 +5067,8 @@
   },
   "{n} sn": {
     "yerler": [
-      "yonetim/src/media.rs:456",
-      "yonetim/src/media.rs:458",
+      "yonetim/src/media.rs:457",
+      "yonetim/src/media.rs:459",
       "yonetim/src/win_announce.rs:479"
     ]
   },
@@ -5079,12 +5104,12 @@
   },
   "{ogretmen} (USB)": {
     "yerler": [
-      "istemci/src/agent.rs:1799"
+      "istemci/src/agent.rs:1809"
     ]
   },
   "{ogretmen} (mobil kod)": {
     "yerler": [
-      "istemci/src/agent.rs:1512"
+      "istemci/src/agent.rs:1522"
     ]
   },
   "{ogretmen} (mobil kod, çevrimdışı)": {
@@ -5174,7 +5199,7 @@
   },
   "Çalıştırılıyor: {komut}": {
     "yerler": [
-      "istemci/src/agent.rs:1525"
+      "istemci/src/agent.rs:1535"
     ]
   },
   "Çarşamba": {
@@ -5441,6 +5466,11 @@
       "istemci/src/servis.rs:766"
     ]
   },
+  "İndirilen yt-dlp doğrulanamadı (özet uyuşmuyor)": {
+    "yerler": [
+      "istemci/src/youtube.rs:191"
+    ]
+  },
   "İndiriliyor: {dosya}": {
     "yerler": [
       "istemci/src/servis.rs:799"
@@ -5459,7 +5489,7 @@
   "İnternet bağlantı hatası: {hata}": {
     "yerler": [
       "common/src/bulut.rs:589",
-      "common/src/gdrive.rs:139",
+      "common/src/gdrive.rs:148",
       "yonetim/src/drive.rs:241",
       "yonetim/src/web_yayin.rs:185"
     ]
@@ -5724,6 +5754,21 @@
       "yonetim/src/win_oynat.rs:190"
     ]
   },
+  "▶ YouTube videoları için yt-dlp indirildi": {
+    "yerler": [
+      "istemci/src/youtube.rs:243"
+    ]
+  },
+  "▶ yt-dlp güncellenemedi: {hata}": {
+    "yerler": [
+      "istemci/src/youtube.rs:254"
+    ]
+  },
+  "▶ yt-dlp indirilemedi; YouTube videoları gösterilemeyebilir: {hata}": {
+    "yerler": [
+      "istemci/src/youtube.rs:245"
+    ]
+  },
   "▶ {dosya} oynatılamadı: {neden}": {
     "yerler": [
       "istemci/src/agent/oynat.rs:118"
@@ -5978,7 +6023,7 @@
   },
   "✖ Kapat": {
     "yerler": [
-      "istemci/src/oynatici.rs:595"
+      "istemci/src/oynatici.rs:607"
     ]
   },
   "✖ Yetkiyi kaldır": {
@@ -6618,7 +6663,7 @@
   },
   "🔔 Zil çalındı (yönetim panelinden)": {
     "yerler": [
-      "istemci/src/agent.rs:1560"
+      "istemci/src/agent.rs:1570"
     ]
   },
   "🔔 Zil çalındı ({kim})": {
@@ -6706,12 +6751,12 @@
   },
   "🖼 Kilit ekranı medyası: {indirilen} indirildi, {silinen} silindi": {
     "yerler": [
-      "istemci/src/agent.rs:1470"
+      "istemci/src/agent.rs:1480"
     ]
   },
   "🖼 Medya indirme hatası ({n} dosya): {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1474"
+      "istemci/src/agent.rs:1484"
     ]
   },
   "🗄 {klasor}: yalnızca sunucuda {n} dosya": {
@@ -6746,7 +6791,7 @@
   },
   "🗑 Sil": {
     "yerler": [
-      "yonetim/src/media.rs:418",
+      "yonetim/src/media.rs:419",
       "yonetim/src/win_announce.rs:491",
       "yonetim/src/win_keys.rs:694",
       "yonetim/src/win_notify.rs:171"

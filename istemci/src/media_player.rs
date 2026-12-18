@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, pos2, vec2, Color32, ColorImage, Rect, TextureHandle, TextureOptions, Vec2};
 use image::imageops::FilterType;
 use image::AnimationDecoder;
-use kilitx_common::models::MediaKind;
+use kilitx_common::models::{is_youtube, MediaKind};
 
 use crate::ipc::LockMedia;
 use crate::oynatici::{Bilgi, Bolum};
@@ -236,18 +236,23 @@ pub enum SlotState {
     Failed(String),
 }
 
+/// YouTube linkinin çözülmüş adresleri: (görüntü, ayrı ses akışı)
+type Resolved = Result<(String, Option<String>), String>;
+
 /// Tek bir resim / video öğesini oynatır.
 pub struct MediaSlot {
     pub item: LockMedia,
     current: Option<Showing>,
     pending: Option<Receiver<Result<Decoded, String>>>,
+    /// YouTube linki çözülüyor (yt-dlp) ve video kare boyutu
+    resolving: Option<(Receiver<Resolved>, (usize, usize))>,
     state: SlotState,
     started: bool,
 }
 
 impl MediaSlot {
     pub fn new(item: LockMedia) -> Self {
-        MediaSlot { item, current: None, pending: None, state: SlotState::Running, started: false }
+        MediaSlot { item, current: None, pending: None, resolving: None, state: SlotState::Running, started: false }
     }
 
     pub fn state(&self) -> &SlotState {
@@ -259,6 +264,7 @@ impl MediaSlot {
         eprintln!("[kilitx-istemci] Medya gösterilemedi ({}): {why}", self.item.path.display());
         self.current = None;
         self.pending = None;
+        self.resolving = None;
         self.state = SlotState::Failed(why);
     }
 
@@ -275,24 +281,66 @@ impl MediaSlot {
                 self.pending = Some(rx);
             }
             MediaKind::Video if *no_ffmpeg => self.fail("ffmpeg bulunamadı"),
+            MediaKind::Video if item.stream && is_youtube(&item.path.to_string_lossy()) => {
+                // yt-dlp birkaç saniye sürebilir: kilit ekranı donmasın diye arka planda.
+                let (tx, rx) = mpsc::channel();
+                let (url, sound) = (item.path.to_string_lossy().to_string(), item.sound);
+                thread::spawn(move || {
+                    let _ = tx.send(crate::youtube::resolve(&url, sound));
+                });
+                self.resolving = Some((rx, video_size(screen_px)));
+            }
             MediaKind::Video => {
-                let (w, h) = video_size(screen_px);
+                let size = video_size(screen_px);
                 let opened = if item.sound || item.stream {
-                    // Ses akışı yoksa ses çözücüsü hemen biter ve video sessiz sürer.
-                    let info = Bilgi { sure: 0.0, goruntu: true, ses: item.sound };
-                    Bolum::start(&item.path, &info, (w, h), 0.0, &Arc::new(AtomicU8::new(100)))
-                        .map(|part| Showing::Synced { part, tex: None })
+                    Self::synced(&item.path, None, item.sound, size)
                 } else {
-                    VideoStream::spawn(&item.path, w, h).map(|stream| Showing::Video { stream, tex: None })
+                    VideoStream::spawn(&item.path, size.0, size.1).map(|stream| Showing::Video { stream, tex: None })
                 };
-                match opened {
-                    Ok(showing) => self.current = Some(showing),
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                        *no_ffmpeg = true;
-                        self.fail("ffmpeg bulunamadı; videolar atlanıyor");
-                    }
-                    Err(e) => self.fail(e.to_string()),
-                }
+                self.opened(opened, no_ffmpeg);
+            }
+        }
+    }
+
+    /// Görüntüyü sesle aynı saate göre oynatan motor. Ses akışı yoksa ses çözücüsü hemen biter
+    /// ve video sessiz sürer.
+    fn synced(video: &Path, audio: Option<&Path>, sound: bool, size: (usize, usize)) -> io::Result<Showing> {
+        let info = Bilgi { sure: 0.0, goruntu: true, ses: sound };
+        Bolum::start_split(video, audio.unwrap_or(video), &info, size, 0.0, &Arc::new(AtomicU8::new(100)))
+            .map(|part| Showing::Synced { part, tex: None })
+    }
+
+    fn opened(&mut self, opened: io::Result<Showing>, no_ffmpeg: &mut bool) {
+        match opened {
+            Ok(showing) => self.current = Some(showing),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                *no_ffmpeg = true;
+                self.fail("ffmpeg bulunamadı; videolar atlanıyor");
+            }
+            Err(e) => self.fail(e.to_string()),
+        }
+    }
+
+    /// Çözülen YouTube adreslerini açar; çözüm sürüyorsa `true`.
+    fn poll_resolving(&mut self, no_ffmpeg: &mut bool) -> bool {
+        let Some((rx, size)) = &self.resolving else { return false };
+        let size = *size;
+        match rx.try_recv() {
+            Ok(Ok((video, audio))) => {
+                self.resolving = None;
+                let audio = audio.map(PathBuf::from);
+                let opened = Self::synced(Path::new(&video), audio.as_deref(), self.item.sound, size);
+                self.opened(opened, no_ffmpeg);
+                false
+            }
+            Ok(Err(e)) => {
+                self.fail(e);
+                false
+            }
+            Err(TryRecvError::Empty) => true,
+            Err(TryRecvError::Disconnected) => {
+                self.fail("YouTube linki çözülemedi");
+                false
             }
         }
     }
@@ -306,6 +354,12 @@ impl MediaSlot {
         }
         if !self.started {
             self.start(rect.size() * ctx.pixels_per_point(), no_ffmpeg);
+        }
+        if self.poll_resolving(no_ffmpeg) {
+            return Duration::from_millis(100);
+        }
+        if self.state != SlotState::Running {
+            return Duration::from_millis(50);
         }
         if let Some(rx) = &self.pending {
             match rx.try_recv() {

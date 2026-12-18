@@ -158,7 +158,19 @@ fn spawn_decoder(args: Vec<String>) -> io::Result<(Child, ChildStdout)> {
 }
 
 impl Bolum {
-    pub(crate) fn start(path: &Path, info: &Bilgi, (w, h): (usize, usize), pos: f64, volume: &Arc<AtomicU8>) -> io::Result<Bolum> {
+    pub(crate) fn start(path: &Path, info: &Bilgi, size: (usize, usize), pos: f64, volume: &Arc<AtomicU8>) -> io::Result<Bolum> {
+        Self::start_split(path, path, info, size, pos, volume)
+    }
+
+    /// Görüntü ve sesi ayrı kaynaklardan okur (ör. YouTube'un ayrı görüntü ve ses akışları).
+    pub(crate) fn start_split(
+        path: &Path,
+        audio_path: &Path,
+        info: &Bilgi,
+        (w, h): (usize, usize),
+        pos: f64,
+        volume: &Arc<AtomicU8>,
+    ) -> io::Result<Bolum> {
         let saat = Arc::new(Saat { bas: pos, start: OnceLock::new() });
         let stop = Arc::new(AtomicBool::new(false));
         let mut b = Bolum { saat: saat.clone(), stop: stop.clone(), video: None, audio: None, opened: Instant::now() };
@@ -176,7 +188,7 @@ impl Bolum {
             b.video = Some(Goruntu { child, rx, next: None, index: 0, ended: false, got: false });
         }
         if info.ses {
-            let (child, out) = spawn_decoder(audio_args(path, pos))?;
+            let (child, out) = spawn_decoder(audio_args(audio_path, pos))?;
             let st = Arc::new(SesDurumu::default());
             b.audio = Some((child, st.clone()));
             let volume = volume.clone();

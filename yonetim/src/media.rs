@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use kilitx_common::models::{video_url, MediaItem, MediaKind};
+use kilitx_common::models::{is_youtube, video_url, MediaItem, MediaKind};
 use kilitx_common::transfer::sanitize_file_name;
 use kilitx_common::tr;
 use kilitx_common::util::{human_size, media_source_dir};
@@ -292,9 +292,10 @@ impl MediaWin {
                  Debian/Pardus paketiyle birlikte kurulur)."
             ));
             ui.weak(tr!(
-                "Video linki doğrudan bir video dosyasının ya da canlı yayının (MP4, WEBM, M3U8…) adresi \
-                 olmalıdır; YouTube gibi sayfa linkleri oynatılamaz. Linkler indirilmez, her öğrenci \
-                 bilgisayarı videoyu internetten akıtır."
+                "Video linki bir YouTube videosu ya da doğrudan bir video dosyasının veya canlı yayının \
+                 (MP4, WEBM, M3U8…) adresi olabilir. Linkler indirilmez, her öğrenci bilgisayarı videoyu \
+                 internetten akıtır. YouTube için öğrenci bilgisayarı yt-dlp aracını ilk kullanımda kendisi \
+                 indirir ve her gün günceller."
             ));
         });
     }
@@ -378,7 +379,7 @@ impl MediaWin {
                             tr!("Dosya medya klasöründe bulunamadı; silip yeniden ekleyin.").into()
                         });
                     }
-                    ui.label(if m.is_link() { tr!("Video linki") } else { m.kind.label() });
+                    ui.label(if is_youtube(&m.url) { "YouTube" } else if m.is_link() { tr!("Video linki") } else { m.kind.label() });
                     match m.kind {
                         MediaKind::Image => {
                             let mut s = m.seconds;

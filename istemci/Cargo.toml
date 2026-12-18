@@ -13,6 +13,9 @@ eframe.workspace = true
 sysinfo.workspace = true
 png.workspace = true
 image.workspace = true
+# YouTube: indirilen yt-dlp aracının özetini doğrulamak için
+sha2.workspace = true
+hex.workspace = true
 # Kilit ekranındaki tahta QR kodu
 qrcode = { version = "0.15.0", default-features = false }
 

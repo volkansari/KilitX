@@ -109,6 +109,15 @@ mod client {
             .clone()
     }
 
+    /// Panelin ve istemcinin genel HTTPS istekleri için ajan (aynı sertifika ayarlarıyla).
+    pub fn https_agent(read_timeout: Duration) -> ureq::Agent {
+        ureq::AgentBuilder::new()
+            .tls_config(tls_config())
+            .timeout_connect(Duration::from_secs(15))
+            .timeout_read(read_timeout)
+            .build()
+    }
+
     fn enc(s: &str) -> String {
         let mut out = String::new();
         for b in s.bytes() {

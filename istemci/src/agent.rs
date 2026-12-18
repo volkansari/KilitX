@@ -1440,6 +1440,16 @@ fn session(me: &AgentRef, stream: TcpStream) -> std::io::Result<()> {
 /// Çalışırken yeni paket gelirse bitince tekrar çalışır. Medya kapalıysa önbelleğe dokunulmaz
 /// (yeniden açılınca dosyalar tekrar indirilmesin).
 fn start_media_sync(me: &AgentRef) {
+    // Listede YouTube linki varsa yt-dlp indirilir / günlük güncellenir (sunucuya bağlı olmasa da).
+    let youtube = lock(me)
+        .cfg
+        .bundle
+        .as_ref()
+        .is_some_and(|b| b.settings.show_media && b.media.iter().any(|m| kilitx_common::models::is_youtube(&m.url)));
+    if youtube {
+        let me = me.clone();
+        crate::youtube::ensure(move |text| lock(&me).log(text));
+    }
     {
         let mut a = lock(me);
         if a.media_running {

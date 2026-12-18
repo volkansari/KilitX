@@ -34,6 +34,7 @@ mod ses;
 mod tray;
 mod uyandirma;
 mod yayin;
+mod youtube;
 
 const HELP: &str = kilitx_common::tr_noop!("KilitX İstemci
 

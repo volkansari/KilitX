@@ -467,6 +467,17 @@ impl MediaItem {
     }
 }
 
+/// YouTube video linki mi (youtube.com, youtu.be…)? Bunlar yt-dlp ile oynatılabilir adrese çevrilir.
+pub fn is_youtube(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = host.rsplit_once('@').map_or(host, |(_, h)| h);
+    let host = host.split(':').next().unwrap_or("");
+    let host = ["www.", "m.", "music."].iter().find_map(|p| host.strip_prefix(p)).unwrap_or(host);
+    matches!(host, "youtube.com" | "youtu.be" | "youtube-nocookie.com")
+}
+
 /// Kilit ekranına eklenebilecek video linki mi (http / https, boşluksuz)? Kırpılmış adresi döndürür.
 pub fn video_url(s: &str) -> Option<String> {
     let s = s.trim();
@@ -554,6 +565,23 @@ mod tests {
         assert!(video_url("https://").is_none());
         assert!(video_url("https://ornek.com/a b.mp4").is_none());
         assert!(video_url("C:\\video.mp4").is_none());
+    }
+
+    #[test]
+    fn youtube_links() {
+        for u in [
+            "https://www.youtube.com/watch?v=abc",
+            "https://youtu.be/abc?t=3",
+            "http://m.youtube.com/watch?v=abc",
+            "https://music.youtube.com/watch?v=abc",
+            "https://www.youtube.com/shorts/abc",
+            "https://YOUTUBE.com:443/live/abc",
+        ] {
+            assert!(is_youtube(u), "{u}");
+        }
+        for u in ["https://ornek.com/youtube.com/a.mp4", "https://notyoutube.com/x", "https://youtube.com.ornek.com/", "youtube.com/watch"] {
+            assert!(!is_youtube(u), "{u}");
+        }
     }
 }
 

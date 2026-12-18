@@ -2214,6 +2214,7 @@ version = "1.26.0"
 dependencies = [
  "chrono",
  "eframe",
+ "hex",
  "image 0.25.10",
  "kilitx-common",
  "png 0.17.16",
@@ -2221,6 +2222,7 @@ dependencies = [
  "screenshots",
  "serde",
  "serde_json",
+ "sha2",
  "sysinfo",
  "windows-sys 0.59.0",
  "winresource",
