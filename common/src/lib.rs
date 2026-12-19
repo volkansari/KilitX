@@ -7,6 +7,7 @@ pub mod bell;
 pub mod bulut;
 pub mod crypto;
 pub mod discovery;
+pub mod eklenti;
 pub mod gdrive;
 pub mod html;
 pub mod i18n;

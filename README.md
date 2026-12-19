@@ -77,6 +77,8 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 - **Transfer:** Öğretmenden öğrencilere dosya gönderimi (çoklu dosya, sürükle-bırak, ilerleme çubuğu). Öğrenci bilgisayarlarından dosya **alınmaz**: zararlı yazılım bu yolla öğretmen bilgisayarına taşınamaz.
 - **🎵 Oynat:** Seçili bilgisayarlarda, bir grupta ya da tüm açık bilgisayarlarda müzik ve video oynatır. Listeye eklenen dosyalar kopyalanmaz; bilgisayarlar yerel ağdan indirir. Ayarlar: video tam ekran ya da pencerede, ses düzeyi, bitince baştan başlama, öğrencinin kapatabilmesi, herkes dosyayı indirince **hep birlikte başlama**. Oynarken duraklatma, sarma, ses ve tam ekran değiştirilebilir; her bilgisayarın durumu pencerede görünür. Yalnızca kilidi açık bilgisayarlarda oynar, bilgisayar kilitlenince durur. ffmpeg gerekir (bkz. **ffmpeg** notu).
 - **Güncelle:** Öğrenci bilgisayarlarını panelin sürümüne uzaktan günceller (bkz. [Öğrenci bilgisayarlarını uzaktan güncelleme](#öğrenci-bilgisayarlarını-uzaktan-güncelleme)).
+- **Eklentiler (🧩):** İsteğe bağlı eklentileri bu bilgisayara ve seçilen öğrenci bilgisayarlarına kurar, günceller, ayarlar ve kaldırır (bkz. [Eklentiler](#eklentiler)). Kullanılmayan eklenti hiçbir bilgisayara kurulmaz.
+- **Pano ekranları:** Bir eklentiyle tam ekran reklam / duyuru gösteren bilgisayarlar (kiosk) ana ekranda ayrı bir **📺 Pano ekranları** bölümünde görünür. "Tümünü Seç" ve "Hepsini Kilitle" bu ekranlara dokunmaz.
 - **Drive:** Google Drive ile ortak paylaşım. Öğretmenlerin Drive'daki sınıf klasörlerine yüklediği dosyalar öğrenci bilgisayarlarına otomatik gelir (bkz. [Google Drive paylaşımı](#google-drive-paylaşımı)).
 - **Bilgisayar kartları:** Yeşil kart açık, kırmızı kart kilitli, gri kart çevrimdışı bilgisayarı gösterir. Kartlarda **öğrenci ekranlarının canlı önizlemesi** görünür (birkaç saniyede bir yenilenir; listenin üstündeki "🖼 Ekran önizlemesi" kutusuyla kapatılır). Kilidi kimin açtığı kartta yazar. Kartlara tıklayarak seçim yapılır; sağ tık menüsünden kilitle, aç, mesaj, dosya, grup ata, **adını değiştir** ve güç komutlarına ulaşılır. **Adını Değiştir** bilgisayara KilitX'te görünecek bir ad verir (ör. "Tahta 10-A"); ad panelde, kilit ekranında, tahta QR kodunda ve mobil uygulamada görünür, boş bırakılırsa bilgisayarın kendi adına döner. Windows / Linux sistem adı değişmez. Öğrenci bilgisayarı 1.11 veya sonrası olmalıdır; eski sürümlerde ad yalnızca panelde değişir. Alt çubukta grup filtresi vardır.
 
@@ -370,6 +372,27 @@ Panel ilk açılışta bir yönetici şifresi belirlemenizi ister (en az 6 karak
 - Şifre ekranı açıkken panel arka planda çalışmaya devam eder; öğrenci bilgisayarları zamanlamaya göre kilitlenir.
 - Şifreyi unuttuysanız paneli kapatıp `lab-yonetim --sifre-sifirla` çalıştırın; panel bir sonraki açılışta yeni şifre belirlemenizi ister.
 - Konsol modu (`--konsol`) şifre sormaz; yalnızca bilgisayarın yerel kullanıcısı tarafından başlatılabilir.
+
+## Eklentiler
+
+Eklentiler KilitX'e gömülü değildir; ayrı depolarda geliştirilen, isteğe bağlı programlardır. Şimdilik bir eklenti var:
+
+| Eklenti | Ne yapar |
+| --- | --- |
+| [KilitX Pano](https://github.com/volkansari/kilitx-pano) | Dijital tabela: koridor ve kantin ekranlarında, laboratuvar bilgisayarlarında resim, video ve HTML uygulamalarından oluşan yayın; anlık mesaj ve acil durum uyarısı. |
+
+Panelde **🧩 Eklentiler**:
+
+1. **💻 Bu bilgisayara sunucu olarak kur**: eklentinin yönetim tarafını bu bilgisayara kurar (yönetici onayı istenir) ve web panelini açar. Pano panelindeki kanal kodunu kopyalayın.
+2. Kanal kodunu, grubu ve **📺 Tam ekran** seçeneğini girin.
+3. Öğrenci bilgisayarlarını seçip **⬇ Kur / güncelle**. **⚙ Ayarları uygula** ayarları değiştirir, **🗑 Kaldır** eklentiyi kaldırır.
+
+Güvenlik:
+
+- Panel dosyaları eklentinin GitHub sürümünden bir kez indirir ve yerel ağdan dağıtır; öğrenci bilgisayarlarının internete çıkması gerekmez.
+- Her eklenti sürümü eklentinin **kendi** Ed25519 anahtarıyla imzalanır. KilitX bu anahtarın açık yarısını yalnızca o eklenti için tanır; KilitX'in kendi imza anahtarı başka depoya verilmez. Panel ve öğrenci bilgisayarındaki servis imzayı ayrı ayrı doğrular.
+- Kur / ayarla / kaldır komutları panel anahtarıyla, her bilgisayarın servis kimliğine ve zamana bağlı imzalanır (10 dakika geçerli); ağdaki başka biri eklenti kurduramaz.
+- Uzaktan eklenti işlemi için öğrenci bilgisayarında bu özelliği bilen KilitX sürümü ve çalışan KilitX servisi gerekir.
 
 ## KilitX Mobil (telefon uygulaması)
 

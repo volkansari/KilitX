@@ -81,6 +81,9 @@ pub enum ToServer {
     // --- Yalnızca paketteki `oynatma` doluysa gönderilir ---
     /// Müzik / video oynatmanın durumu.
     Oynatma(OynatmaDurumu),
+    // --- Yalnızca `ToClient::Eklenti` yanıtı olarak gönderilir ---
+    /// Eklenti kurma / kaldırma işleminin durumu.
+    EklentiDurum { eklenti: String, done: bool, ok: bool, message: String },
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -109,6 +112,9 @@ pub struct ClientInfo {
     /// Kurulumda verilen bilgisayar adı ve yanıtın kimliği: panel yeni bir yanıtı bir kez uygular.
     pub setup_name: String,
     pub setup_id: String,
+    /// Kurulu eklentiler. `None`: istemci ya da servisi eklentileri bilmiyor (eski sürüm); panel
+    /// `ToClient::Eklenti` göndermez.
+    pub eklentiler: Option<Vec<crate::eklenti::Kurulu>>,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.
@@ -163,6 +169,14 @@ pub enum ToClient {
     /// (bilgisayarlar hep birlikte başlasın).
     Oynat { is_no: u64, oge: OynatOge, ayar: OynatmaAyari, bekle: bool },
     Oynatici(OynaticiKomutu),
+    // --- Yalnızca istemci `ClientInfo::eklentiler` bildirdiyse gönderilir ---
+    /// Panelin imzaladığı eklenti kurma / ayarlama / kaldırma komutu (bkz. [`crate::eklenti`]).
+    /// Dosyalar panelden [`crate::eklenti::EKLENTI_FETCH_FOLDER`] klasöründen çekilir.
+    Eklenti {
+        komut: crate::eklenti::Komut,
+        #[serde(with = "crate::b64")]
+        sig: Vec<u8>,
+    },
 }
 
 /// Sınıfın kendi Google Drive hesabı: öğrenci bilgisayarındaki KilitX servisi bu klasörü

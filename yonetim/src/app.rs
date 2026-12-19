@@ -27,6 +27,8 @@ struct CardInfo {
     screen_error: bool,
     /// Uyandırma bilgisi (MAC adresleri ve servisin ayar sonucu); ipucunda gösterilir
     wake: String,
+    /// Bir eklenti tam ekran gösteriyor (ör. KilitX Pano reklam ekranı): ayrı bölümde gösterilir
+    kiosk: bool,
 }
 
 enum Action {
@@ -77,6 +79,7 @@ pub struct App {
     media: crate::media::MediaWin,
     update: crate::update::UpdateWin,
     client_update: crate::win_clientupdate::ClientUpdateWin,
+    eklenti: crate::win_eklenti::EklentiWin,
     desktop: crate::win_desktop::DesktopWin,
     textures: crate::win_desktop::ScreenTextures,
     control: win_control::ControlWin,
@@ -117,6 +120,7 @@ impl App {
             media: Default::default(),
             update: Default::default(),
             client_update: Default::default(),
+            eklenti: Default::default(),
             desktop: Default::default(),
             textures: Default::default(),
             control: Default::default(),
@@ -207,11 +211,18 @@ impl App {
                     if tool_button(ui, "⬆", tr!("Güncelle"), Color32::from_rgb(40, 130, 90)).clicked() {
                         self.client_update.open = true;
                     }
+                    if tool_button(ui, "🧩", tr!("Eklentiler"), Color32::from_rgb(110, 90, 170))
+                        .on_hover_text(tr!("İsteğe bağlı eklentileri (ör. KilitX Pano dijital tabela) kurar, günceller ve kaldırır"))
+                        .clicked()
+                    {
+                        self.eklenti.open_win(&self.sh);
+                    }
                     ui.separator();
                     if tool_button(ui, "🔒", tr!("Hepsini Kilitle"), Color32::from_rgb(200, 55, 55)).clicked() {
                         let n = {
                             let s = lock(&self.sh);
-                            let ids: Vec<String> = s.clients.values().filter(|c| c.online).map(|c| c.id.clone()).collect();
+                            // Pano ekranları (kiosk) hariç: reklam gösteren ekranın üstüne kilit gelmesin.
+                            let ids: Vec<String> = s.clients.values().filter(|c| c.online && !s.kiosk(&c.id)).map(|c| c.id.clone()).collect();
                             s.send_to(&ids, ToClient::Lock)
                         };
                         self.toast(tr!("{n} bilgisayar kilitleniyor", n = n));
@@ -314,6 +325,7 @@ impl App {
                     locked: c.locked,
                     unlocked_by: c.unlocked_by.clone(),
                     v2: c.v2(),
+                    kiosk: s.kiosk(&c.id),
                     thumb: None,
                     screen_error: false,
                 })
@@ -346,8 +358,8 @@ impl App {
                     let online = cards.iter().filter(|c| c.online).count();
                     ui.heading(tr!("Bilgisayarlar  ({online} çevrimiçi / {toplam})", online = online, toplam = cards.len()));
                     ui.add_space(16.0);
-                    if ui.button(tr!("☑ Tümünü Seç")).clicked() {
-                        for c in &cards {
+                    if ui.button(tr!("☑ Tümünü Seç")).on_hover_text(tr!("Pano ekranları (kiosk) hariç")).clicked() {
+                        for c in cards.iter().filter(|c| !c.kiosk) {
                             self.selected.insert(c.id.clone());
                         }
                     }
@@ -419,10 +431,31 @@ impl App {
                     return;
                 }
 
+                let (normal, kiosk): (Vec<&CardInfo>, Vec<&CardInfo>) = cards.iter().partition(|c| !c.kiosk);
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    for (bolum, liste) in [(false, &normal), (true, &kiosk)] {
+                    if liste.is_empty() {
+                        continue;
+                    }
+                    if bolum {
+                        ui.add_space(14.0);
+                        ui.separator();
+                        ui.horizontal(|ui| {
+                            let online = liste.iter().filter(|c| c.online).count();
+                            ui.heading(tr!("📺 Pano ekranları (kiosk)  ({online} çevrimiçi / {toplam})", online = online, toplam = liste.len()));
+                            ui.add_space(12.0);
+                            if ui.button(tr!("☑ Pano ekranlarını seç")).clicked() {
+                                for c in liste.iter() {
+                                    self.selected.insert(c.id.clone());
+                                }
+                            }
+                            ui.weak(tr!("KilitX Pano eklentisiyle tam ekran reklam / duyuru gösteren bilgisayarlar"));
+                        });
+                        ui.add_space(6.0);
+                    }
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = vec2(12.0, 12.0);
-                        for c in &cards {
+                        for c in liste.iter().copied() {
                             let selected = self.selected.contains(&c.id);
                             let resp = client_card(ui, c, selected, show_thumbs);
                             if resp.double_clicked() {
@@ -493,6 +526,7 @@ impl App {
                             });
                         }
                     });
+                    }
                 });
             });
 
@@ -945,6 +979,7 @@ impl eframe::App for App {
         }
         self.desktop.show(ctx, &self.sh, &mut self.textures);
         self.client_update.show(ctx, &self.sh);
+        self.eklenti.show(ctx, &self.sh);
         {
             let mut s = lock(&self.sh);
             let thumbs = !s.data.hide_thumbs;

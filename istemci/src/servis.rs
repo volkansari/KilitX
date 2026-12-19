@@ -22,6 +22,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use kilitx_common::net::{read_frame, write_frame};
+use kilitx_common::eklenti;
 use kilitx_common::protocol::{DirectDrive, KeyPackage, MobileOffer, MobileSecret, SealedKeys};
 use kilitx_common::release::{self, UPDATE_FETCH_FOLDER};
 use kilitx_common::sign::{self, Identity, PendingOffer};
@@ -54,6 +55,8 @@ pub enum SvcReq {
     CloudKeys { sid: String, list: kilitx_common::bulut::ImzaliListe },
     /// Bilgisayarın ortak kaydını ister; kayıt yoksa `own` kaydedilir. `update`: ad ve grup `own`dan alınır.
     Machine { own: Machine, update: bool },
+    /// Panelin imzaladığı eklenti komutu: dosyalar yönetimden (`server`, dosya portu) çekilir. Yanıtlar `Update` gibidir.
+    Eklenti { server: String, secret: String, komut: eklenti::Komut, sig: Vec<u8> },
 }
 
 /// Bilgisayarın tüm kullanıcı hesaplarında ortak kaydı: panelde her hesap değil, her bilgisayar bir kez
@@ -93,6 +96,9 @@ pub enum SvcResp {
         /// Ağ kartlarında uyandırmayı (Wake on LAN/WLAN) açma sonucu
         #[serde(default)]
         wake: String,
+        /// Kurulu eklentiler (`None`: eski servis, eklentileri bilmiyor)
+        #[serde(default)]
+        eklentiler: Option<Vec<eklenti::Kurulu>>,
     },
     Offer(MobileOffer),
     Ok,
@@ -158,6 +164,24 @@ pub fn update(server: &str, secret: &str, version: &str, mut progress: impl FnMu
     run().unwrap_or_else(|e| (false, e, false))
 }
 
+/// Eklenti komutunu servise iletir; ara durumlar `progress` ile bildirilir. Dönen: (başarılı, mesaj)
+pub fn eklenti(server: &str, secret: &str, komut: eklenti::Komut, sig: Vec<u8>, mut progress: impl FnMut(&str)) -> (bool, String) {
+    let run = || -> Result<(bool, String), String> {
+        let mut s = connect_service(Duration::from_secs(900))?;
+        let req = SvcReq::Eklenti { server: server.into(), secret: secret.into(), komut, sig };
+        write_frame(&mut s, &req).map_err(|e| e.to_string())?;
+        loop {
+            match read_frame::<_, SvcResp>(&mut s).map_err(|e| tr!("Servis bağlantısı koptu: {hata}", hata = e))? {
+                SvcResp::Progress(m) => progress(&m),
+                SvcResp::Done { ok, message, .. } => return Ok((ok, message)),
+                SvcResp::Error(e) => return Ok((false, e)),
+                _ => return Err(tr!("Beklenmeyen servis yanıtı").into()),
+            }
+        }
+    };
+    run().unwrap_or_else(|e| (false, e))
+}
+
 // ---------------------------------------------------------------- servis
 
 #[derive(Default, Serialize, Deserialize)]
@@ -198,6 +222,8 @@ struct State {
     fails: Vec<Instant>,
     used: HashSet<(u64, i64)>,
     updating: bool,
+    /// Kurulu eklentiler (arka planda yenilenir: her durum sorgusunda program çalıştırılmasın)
+    eklentiler: Vec<eklenti::Kurulu>,
 }
 
 type StateRef = Arc<Mutex<State>>;
@@ -600,7 +626,16 @@ pub fn run() {
         fails: Vec::new(),
         used: HashSet::new(),
         updating: false,
+        eklentiler: crate::servis_eklenti::kurulular(),
     }));
+    {
+        let state = state.clone();
+        thread::spawn(move || loop {
+            thread::sleep(Duration::from_secs(120));
+            let k = crate::servis_eklenti::kurulular();
+            lock(&state).eklentiler = k;
+        });
+    }
     for stream in listener.incoming().flatten() {
         let state = state.clone();
         thread::spawn(move || handle(state, stream));
@@ -624,6 +659,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                 drive_rev: crate::servis_drive::account_rev(&s.dir),
                 service_pub: s.id.public(),
                 wake: crate::uyandirma::status(),
+                eklentiler: Some(s.eklentiler.clone()),
             }
         }
         SvcReq::MobileOffer => {
@@ -741,6 +777,12 @@ fn handle(state: StateRef, mut stream: TcpStream) {
             s.used.clear();
             SvcResp::Ok
         }
+        SvcReq::Eklenti { server, secret, komut, sig } => {
+            let _ = stream.set_read_timeout(None);
+            let (ok, message) = run_eklenti(&state, &mut stream, &server, &secret, &komut, &sig);
+            let _ = write_frame(&mut stream, &SvcResp::Done { ok, message, restart_agent: false });
+            return;
+        }
         SvcReq::Update { server, secret, version } => {
             let _ = stream.set_read_timeout(None);
             let (ok, message, restart_agent) = run_update(&state, &mut stream, &server, &secret, &version);
@@ -814,6 +856,42 @@ fn run_update(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &s
     }
 }
 
+
+/// Panelin imzaladığı eklenti komutunu doğrular ve uygular. Dönen: (başarılı, mesaj)
+fn run_eklenti(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &str, komut: &eklenti::Komut, sig: &[u8]) -> (bool, String) {
+    let (e, dir) = {
+        let mut s = lock(state);
+        let e = match eklenti::komut_dogrula(s.panel_pub.as_deref(), &s.id.public(), komut, totp::unix_now(), sig) {
+            Ok(e) => e,
+            Err(e) => {
+                eprintln!("[kilitx-servis] Eklenti komutu reddedildi: {e}");
+                return (false, e);
+            }
+        };
+        if s.updating {
+            return (false, tr!("Bir kurulum zaten sürüyor.").into());
+        }
+        s.updating = true;
+        (e, s.dir.join("eklenti-indirilen"))
+    };
+    let mut progress = |m: String| {
+        let _ = write_frame(stream, &SvcResp::Progress(m));
+    };
+    let sonuc = crate::servis_eklenti::uygula(e, &komut.islem, server, secret, &dir, &mut progress);
+    let kurulular = crate::servis_eklenti::kurulular();
+    {
+        let mut s = lock(state);
+        s.updating = false;
+        s.eklentiler = kurulular;
+    }
+    match sonuc {
+        Ok(m) => {
+            eprintln!("[kilitx-servis] {m}");
+            (true, m)
+        }
+        Err(m) => (false, m),
+    }
+}
 /// Doğrulanmış dosyayı kurar. Dönen: (mesaj, ajan yeniden başlamalı)
 #[cfg(not(windows))]
 fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), String> {
@@ -1304,6 +1382,7 @@ mod tests {
             fails: Vec::new(),
             used: HashSet::new(),
             updating: false,
+            eklentiler: Vec::new(),
         };
         let code = totp::code_at(&secret, totp::step_of(totp::unix_now()));
         assert!(matches!(s.verify(&code), SvcResp::Verified { teacher: Some(t), .. } if t == "Ayşe"));
