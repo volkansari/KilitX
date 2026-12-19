@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 pub struct ServerData {
     pub school: SchoolInfo,
     pub lessons: Vec<Lesson>,
+    /// Günlere göre farklı ders saatleri (bkz. `DayLessons`)
+    pub day_lessons: kilitx_common::models::DayLessons,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
     pub settings: Settings,
@@ -322,6 +324,7 @@ impl Shared {
         ClientBundle {
             school: self.data.school.clone(),
             lessons: self.data.lessons.clone(),
+            day_lessons: self.data.day_lessons.clone(),
             announcements: self
                 .data
                 .announcements

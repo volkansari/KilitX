@@ -290,7 +290,7 @@ impl Agent {
         LockScreenData {
             media,
             school: b.school,
-            lessons: b.lessons,
+            lessons: kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, kilitx_common::models::today_number()).to_vec(),
             announcements: b.announcements,
             settings: b.settings,
             has_usb: !self.usb_keys().is_empty(),
@@ -359,7 +359,8 @@ impl Agent {
     }
 
     fn lessons(&self) -> Vec<kilitx_common::models::Lesson> {
-        self.cfg.bundle.as_ref().map(|b| b.lessons.clone()).unwrap_or_default()
+        let gun = kilitx_common::models::today_number();
+        self.cfg.bundle.as_ref().map(|b| kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, gun).to_vec()).unwrap_or_default()
     }
 
     /// Ders sayacı penceresini gerektiğinde açar, gerekmiyorsa kapatır:
@@ -1711,6 +1712,11 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
         // Dakikada bir yapılan kontroller
         if a.last_minute != Some((today, minute)) {
             let previous = a.last_minute.replace((today, minute));
+            // Gün değişti: ders saatleri günlere göre farklı olabilir.
+            if previous.is_some_and(|p| p.0 != today) {
+                a.push_lock_state();
+                a.push_timer_lessons();
+            }
             if let Some(previous) = previous {
                 for st in &settings.shutdown_times {
                     if st.enabled && st.hour * 60 + st.minute == minute {

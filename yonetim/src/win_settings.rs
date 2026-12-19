@@ -132,7 +132,10 @@ impl SettingsWin {
                     ui.label(tr!("dakika sonra kapansın."));
                 });
             });
-            let last = lock(sh).data.lessons.iter().map(|l| l.end_min).max();
+            let last = {
+                let s = lock(sh);
+                kilitx_common::models::lessons_on(&s.data.lessons, &s.data.day_lessons, kilitx_common::models::today_number()).iter().map(|l| l.end_min).max()
+            };
             ui.weak(match last {
                 Some(m) => tr!(
                     "Son ders {saat}'da bitiyor (ders programından). Bilgisayarlar bunu yönetim bağlantısı olmadan da uygular.",

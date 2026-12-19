@@ -1,5 +1,6 @@
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Okul bilgileri (kilit ekranında gösterilir).
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -56,6 +57,21 @@ pub fn generate_lessons(
             };
     }
     v
+}
+
+/// Haftanın günlerine göre ders saatleri. Anahtar gün numarasıdır: 1 Pazartesi … 7 Pazar.
+/// Kaydı olmayan günde genel ders saatleri geçerlidir; boş liste o gün ders yok demektir.
+pub type DayLessons = BTreeMap<u8, Vec<Lesson>>;
+
+/// `gun` (1 Pazartesi … 7 Pazar) için geçerli ders saatleri.
+pub fn lessons_on<'a>(general: &'a [Lesson], days: &'a DayLessons, gun: u8) -> &'a [Lesson] {
+    days.get(&gun).map_or(general, Vec::as_slice)
+}
+
+/// Bugünün gün numarası (1 Pazartesi … 7 Pazar).
+pub fn today_number() -> u8 {
+    use chrono::Datelike;
+    chrono::Local::now().weekday().number_from_monday() as u8
 }
 
 /// Kilit ekranında gösterilen duyuru.
@@ -356,6 +372,9 @@ impl KeyEntry {
 pub struct ClientBundle {
     pub school: SchoolInfo,
     pub lessons: Vec<Lesson>,
+    /// Günlere göre farklı ders saatleri (bkz. [`DayLessons`]). Eski istemciler bilmez, `lessons` ile devam eder.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub day_lessons: DayLessons,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
     pub settings: Settings,
@@ -588,6 +607,24 @@ mod tests {
 #[cfg(test)]
 mod settings_migrate_tests {
     use super::*;
+
+    #[test]
+    fn day_lessons() {
+        let general = default_lessons();
+        let mut days = DayLessons::new();
+        days.insert(5, vec![Lesson::new(510, 550)]);
+        days.insert(6, Vec::new());
+        assert_eq!(lessons_on(&general, &days, 1), general.as_slice());
+        assert_eq!(lessons_on(&general, &days, 5), [Lesson::new(510, 550)].as_slice());
+        assert!(lessons_on(&general, &days, 6).is_empty());
+        // Günlere özel program yoksa paket eskisiyle aynı yazılır; eski paket de okunur.
+        let b = ClientBundle { lessons: general.clone(), ..Default::default() };
+        let json = serde_json::to_string(&b).unwrap();
+        assert!(!json.contains("day_lessons"));
+        let b = ClientBundle { day_lessons: days.clone(), ..Default::default() };
+        let back: ClientBundle = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+        assert_eq!(back.day_lessons, days);
+    }
 
     #[test]
     fn last_lesson_shutdown() {
