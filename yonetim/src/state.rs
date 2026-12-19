@@ -56,6 +56,8 @@ pub struct ServerData {
     pub auto_login: bool,
     /// Mobil bulut köprüsü (Firebase): telefondan kilit açma ve yönetim
     pub bulut: crate::bulut::BulutConfig,
+    /// Eklenti kimliği -> öğrenci bilgisayarlarına kurulumda uygulanan ayar (Pano: kanal kodu, grup, tam ekran)
+    pub eklenti_ayarlari: BTreeMap<String, kilitx_common::eklenti::Eslestirme>,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]
@@ -67,6 +69,10 @@ pub struct KnownClient {
     /// Ağ kartları (MAC adresleri): bilgisayar kapalıyken Wake on LAN / WLAN ile uyandırmak için
     #[serde(default)]
     pub nics: Vec<kilitx_common::wol::NetIface>,
+    /// Bir eklenti bu bilgisayarda tam ekran gösteriyor (ör. Pano kiosku): ana ekranda ayrı bölümde
+    /// gösterilir. Bilgisayar kapalıyken de bilinsin diye saklanır.
+    #[serde(default)]
+    pub kiosk: bool,
 }
 
 /// Uyandırma sonucu.
@@ -131,6 +137,8 @@ pub struct ClientExt {
     pub oynatma: Option<kilitx_common::oynat::OynatmaDurumu>,
     /// İstemcinin bağlanırken bildirdiği ad (panelden verilen ad kaldırılınca eski istemcilerde kullanılır)
     pub reported_name: String,
+    /// Eklenti kimliği -> son eklenti işleminin durumu
+    pub eklenti: BTreeMap<String, UpdateState>,
 }
 
 #[derive(Clone, Debug)]
@@ -480,6 +488,63 @@ impl Shared {
             }
         }
         (sent, skipped)
+    }
+
+    /// Bilgisayarda bir eklenti tam ekran (kiosk) gösteriyor mu: bağlıysa kendi bildirdiği, değilse son bilinen.
+    pub fn kiosk(&self, id: &str) -> bool {
+        match self.clients.get(id).filter(|c| c.online).and_then(|c| c.ext.info.eklentiler.as_ref()) {
+            Some(v) => v.iter().any(|k| k.tam_ekran),
+            None => self.data.known.get(id).is_some_and(|k| k.kiosk),
+        }
+    }
+
+    /// Eklenti komutunu seçilen bilgisayarlara gönderir. Her bilgisayara kendi servis kimliğine ve zamana
+    /// bağlı, panel anahtarıyla imzalı bir komut gider (bkz. `kilitx_common::eklenti`).
+    /// `islem`: bilgisayara göre yapılacak işlem. Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
+    pub fn eklenti_komutu(
+        &mut self,
+        ids: &[String],
+        eklenti: &str,
+        islem: impl Fn(&ClientConn) -> kilitx_common::eklenti::Islem,
+    ) -> (usize, Vec<String>) {
+        use kilitx_common::eklenti::{komut_mesaji, Komut};
+        let now = kilitx_common::totp::unix_now();
+        let mut gonderilen = Vec::new();
+        let mut skipped = Vec::new();
+        for id in ids {
+            let Some(c) = self.clients.get(id) else { continue };
+            let why = if !c.online || c.tx.is_none() {
+                Some(tr!("çevrimdışı"))
+            } else if c.ext.info.eklentiler.is_none() {
+                Some(tr!("KilitX eski sürüm ya da servis çalışmıyor; önce güncelleyin"))
+            } else if c.ext.info.service_pub.len() != 32 {
+                Some(tr!("KilitX servisi çalışmıyor"))
+            } else if self
+                .data
+                .service_keys
+                .get(id)
+                .is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub))
+            {
+                Some(tr!("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)"))
+            } else {
+                None
+            };
+            if let Some(why) = why {
+                skipped.push(format!("{}: {why}", c.hostname));
+                continue;
+            }
+            let komut = Komut { eklenti: eklenti.to_string(), islem: islem(c), unix: now };
+            let sig = self.panel_id.sign(&komut_mesaji(&c.ext.info.service_pub, &komut));
+            if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::Eklenti { komut, sig }).is_ok()) {
+                gonderilen.push(id.clone());
+            }
+        }
+        for id in &gonderilen {
+            if let Some(c) = self.clients.get_mut(id) {
+                c.ext.eklenti.insert(eklenti.to_string(), UpdateState { done: false, ok: true, message: tr!("Komut gönderildi").into() });
+            }
+        }
+        (gonderilen.len(), skipped)
     }
 
     /// Seçilen bilgisayarları Wake on LAN / WLAN ile uyandırır: sihirli paket panelden genel yayına ve

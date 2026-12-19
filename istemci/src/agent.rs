@@ -106,6 +106,8 @@ struct SvcInfo {
     service_pub: Vec<u8>,
     /// Servisin ağ kartlarında uyandırmayı açma sonucu
     wake: String,
+    /// Kurulu eklentiler (`None`: servis eklentileri bilmiyor)
+    eklentiler: Option<Vec<kilitx_common::eklenti::Kurulu>>,
 }
 
 type AgentRef = Arc<Mutex<Agent>>;
@@ -253,6 +255,7 @@ impl Agent {
             old_id: self.cfg.old_id.clone(),
             setup_name: self.setup.0.clone(),
             setup_id: self.setup.1.clone(),
+            eklentiler: self.svc.as_ref().and_then(|s| s.eklentiler.clone()),
         }
     }
 
@@ -651,8 +654,8 @@ fn apply_setup_name(me: &AgentRef) {
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
-        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, .. }) => {
-            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake })
+        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, .. }) => {
+            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler })
         }
         _ => None,
     };
@@ -787,6 +790,31 @@ fn start_update(me: &AgentRef, version: String) {
     });
 }
 
+
+/// Panelin eklenti komutunu servise iletir; sonuç ve ara durumlar panele bildirilir.
+fn start_eklenti(me: &AgentRef, komut: kilitx_common::eklenti::Komut, sig: Vec<u8>) {
+    let eklenti = komut.eklenti.clone();
+    let job = {
+        let a = lock(me);
+        match (a.server_ip, a.cfg.bundle.as_ref()) {
+            (Some(ip), Some(b)) => Some((ip.to_string(), b.lab_secret.clone())),
+            _ => None,
+        }
+    };
+    let Some((server, secret)) = job else { return };
+    let me = me.clone();
+    thread::spawn(move || {
+        let status = |done: bool, ok: bool, message: String| {
+            lock(&me).send(ToServer::EklentiDurum { eklenti: eklenti.clone(), done, ok, message })
+        };
+        status(false, true, tr!("Başladı").into());
+        let (ok, message) = servis::eklenti(&server, &secret, komut, sig, |m| status(false, true, m.to_string()));
+        lock(&me).log(format!("🧩 {message}"));
+        status(true, ok, message);
+        // Kurulu eklentiler değişti: panele hemen bildirilsin.
+        refresh_service(&me);
+    });
+}
 /// Ajanı (yeni kurulan) programla yeniden başlatır.
 fn restart_self(me: &AgentRef) {
     {
@@ -1619,6 +1647,10 @@ fn handle(me: &AgentRef, msg: ToClient) {
             oynat::start(me, is_no, oge, ayar, None, bekle);
         }
         ToClient::Oynatici(k) => a.play_command(me, k),
+        ToClient::Eklenti { komut, sig } => {
+            drop(a);
+            start_eklenti(me, komut, sig);
+        }
     }
 }
 

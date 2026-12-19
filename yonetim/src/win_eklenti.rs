@@ -1,0 +1,453 @@
+//! Eklentiler penceresi: isteğe bağlı eklentileri (bkz. `kilitx_common::eklenti`) bu bilgisayara ve
+//! öğrenci bilgisayarlarına kurar, günceller, ayarlar ve kaldırır.
+//!
+//! Eklentiler KilitX'e gömülü değildir; kullanmayan okulun bilgisayarlarına hiçbir şey kurulmaz. Panel
+//! eklentinin dosyalarını kendi GitHub deposundan indirir ve eklentinin anahtarıyla doğrular; öğrenci
+//! bilgisayarlarındaki KilitX servisi dosyayı panelden çeker, imzayı yeniden doğrular ve kurar. Kur /
+//! ayarla / kaldır komutları panel anahtarıyla, her bilgisayarın servis kimliğine bağlı imzalanır.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+
+use eframe::egui::{self, Color32, RichText};
+use kilitx_common::eklenti::{katalog, Eklenti, Eslestirme, Islem, Kurulu};
+use kilitx_common::release::{is_newer, platform_label};
+use kilitx_common::{i18n, tr, tr_noop};
+
+use crate::eklenti::Surum;
+use crate::state::{lock, SharedRef, UpdateState};
+use crate::widgets::{dialog, section};
+
+#[derive(Clone, Default)]
+enum Is {
+    #[default]
+    Bos,
+    Suruyor(String),
+    Bitti(bool, String),
+}
+
+/// Arka planda öğrenilen bilgiler.
+#[derive(Default)]
+struct Bilgi {
+    /// GitHub'daki son sürüm (eklenti kimliği → sonuç)
+    son: BTreeMap<String, Result<Surum, String>>,
+    /// Bu bilgisayarda kurulu sürüm (eklenti kimliği → sürüm; kurulu değilse `None`)
+    yerel: BTreeMap<String, Option<String>>,
+    is: Is,
+}
+
+#[derive(Default)]
+pub struct EklentiWin {
+    pub open: bool,
+    /// Seçili eklentinin katalogdaki sırası
+    secili: usize,
+    selected: BTreeSet<String>,
+    ayar: Eslestirme,
+    bilgi: Arc<Mutex<Bilgi>>,
+    kaldir_onay: bool,
+}
+
+struct Row {
+    id: String,
+    hostname: String,
+    online: bool,
+    platform: String,
+    /// KilitX eklenti destekli (1.27+ servisli) mi
+    destek: bool,
+    kurulu: Option<Kurulu>,
+    durum: Option<UpdateState>,
+}
+
+impl Row {
+    /// Uzaktan işlem yapılamıyorsa nedeni (çevrilmemiş kaynak metin).
+    fn engel(&self, e: &Eklenti) -> Option<&'static str> {
+        if !self.online {
+            Some(tr_noop!("Çevrimdışı"))
+        } else if !self.destek {
+            Some(tr_noop!("KilitX eski sürüm ya da servis çalışmıyor; önce güncelleyin"))
+        } else if e.dosya(&self.platform).is_none() {
+            Some(tr_noop!("Bu platform için yok"))
+        } else {
+            None
+        }
+    }
+}
+
+fn lock_bilgi(b: &Arc<Mutex<Bilgi>>) -> std::sync::MutexGuard<'_, Bilgi> {
+    b.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl EklentiWin {
+    pub fn open_win(&mut self, sh: &SharedRef) {
+        self.open = true;
+        self.kaldir_onay = false;
+        self.secili = self.secili.min(katalog().len().saturating_sub(1));
+        self.ayar_yukle(sh);
+        self.denetle(None);
+    }
+
+    fn eklenti(&self) -> &'static Eklenti {
+        &katalog()[self.secili]
+    }
+
+    fn ayar_yukle(&mut self, sh: &SharedRef) {
+        let e = self.eklenti();
+        self.ayar = lock(sh).data.eklenti_ayarlari.get(e.id).cloned().unwrap_or_else(|| Eslestirme { tam_ekran: true, ..Default::default() });
+        self.selected.clear();
+    }
+
+    fn ayar_kaydet(&self, sh: &SharedRef) {
+        let mut s = lock(sh);
+        s.data.eklenti_ayarlari.insert(self.eklenti().id.to_string(), self.ayar.clone());
+        s.save();
+    }
+
+    /// Son sürümü ve bu bilgisayardaki sürümü arka planda öğrenir.
+    fn denetle(&self, ctx: Option<&egui::Context>) {
+        let bilgi = self.bilgi.clone();
+        let ctx = ctx.cloned();
+        std::thread::spawn(move || {
+            for e in katalog() {
+                let yerel = crate::eklenti::yerel_surum(e);
+                lock_bilgi(&bilgi).yerel.insert(e.id.into(), yerel);
+                let son = crate::eklenti::son_surum(e);
+                lock_bilgi(&bilgi).son.insert(e.id.into(), son);
+                if let Some(c) = &ctx {
+                    c.request_repaint();
+                }
+            }
+        });
+    }
+
+    fn rows(sh: &SharedRef, e: &Eklenti) -> Vec<Row> {
+        let s = lock(sh);
+        let mut v: Vec<Row> = s
+            .clients
+            .values()
+            .map(|c| Row {
+                id: c.id.clone(),
+                hostname: c.hostname.clone(),
+                online: c.online,
+                platform: c.ext.info.platform.clone(),
+                destek: c.ext.info.eklentiler.is_some() && c.ext.info.service_pub.len() == 32,
+                kurulu: c.ext.info.eklentiler.as_ref().and_then(|v| v.iter().find(|k| k.id == e.id).cloned()),
+                durum: c.ext.eklenti.get(e.id).cloned(),
+            })
+            .collect();
+        v.sort_by_key(|r| (!r.online, r.hostname.to_lowercase()));
+        v
+    }
+
+    /// Bir bilgisayara verilecek ayarlar: ekran adı bilgisayarın adı; grup boşsa KilitX grubu.
+    fn eslestirme(ayar: &Eslestirme, c: &crate::state::ClientConn) -> Eslestirme {
+        Eslestirme {
+            kod: ayar.kod.trim().to_string(),
+            ad: c.hostname.clone(),
+            grup: if ayar.grup.trim().is_empty() { c.group.clone() } else { ayar.grup.trim().to_string() },
+            tam_ekran: ayar.tam_ekran,
+        }
+    }
+
+    fn calisiyor(&self) -> bool {
+        matches!(lock_bilgi(&self.bilgi).is, Is::Suruyor(_))
+    }
+
+    fn baslat(&self, ctx: &egui::Context, f: impl FnOnce(&dyn Fn(String)) -> Result<String, String> + Send + 'static) {
+        let bilgi = self.bilgi.clone();
+        let ctx = ctx.clone();
+        lock_bilgi(&bilgi).is = Is::Suruyor(tr!("Hazırlanıyor…").into());
+        std::thread::spawn(move || {
+            let ilerleme = |m: String| {
+                lock_bilgi(&bilgi).is = Is::Suruyor(m);
+                ctx.request_repaint();
+            };
+            let sonuc = f(&ilerleme);
+            lock_bilgi(&bilgi).is = match sonuc {
+                Ok(m) => Is::Bitti(true, m),
+                Err(m) => Is::Bitti(false, m),
+            };
+            ctx.request_repaint();
+        });
+    }
+
+    /// Gönderim sonucunun metni.
+    fn sonuc_metni(n: usize, atlanan: Vec<String>) -> Result<String, String> {
+        let mut m = tr!("Komut {n} bilgisayara gönderildi; ilerleme listede görünür.", n = n).to_string();
+        if !atlanan.is_empty() {
+            m.push_str(&format!("\n{}: {}", tr!("Gönderilemeyenler"), atlanan.join(", ")));
+        }
+        if n == 0 {
+            Err(m)
+        } else {
+            Ok(m)
+        }
+    }
+
+    /// Seçilen bilgisayarlara kurar ya da günceller.
+    fn kur(&self, ctx: &egui::Context, sh: &SharedRef, surum: String, rows: &[Row]) {
+        let e = self.eklenti();
+        let ids: Vec<String> = self.selected.iter().cloned().collect();
+        let mut platformlar: Vec<String> = rows.iter().filter(|r| self.selected.contains(&r.id)).map(|r| r.platform.clone()).collect();
+        platformlar.sort();
+        platformlar.dedup();
+        let ayar = self.ayar.clone();
+        let sh = sh.clone();
+        self.ayar_kaydet(&sh);
+        self.baslat(ctx, move |ilerleme| {
+            crate::eklenti::hazirla(e, &surum, &platformlar, ilerleme)?;
+            let eslestir = e.eslestirme && !ayar.kod.trim().is_empty();
+            let (n, atlanan) = lock(&sh).eklenti_komutu(&ids, e.id, |c| Islem::Kur {
+                surum: surum.clone(),
+                eslestirme: eslestir.then(|| Self::eslestirme(&ayar, c)),
+            });
+            lock(&sh).log(tr!("🧩 {n} bilgisayara {eklenti} v{surum} kurulumu gönderildi", n = n, eklenti = e.ad, surum = surum));
+            Self::sonuc_metni(n, atlanan)
+        });
+    }
+
+    fn gonder(&self, ctx: &egui::Context, sh: &SharedRef, kaldir: bool) {
+        let e = self.eklenti();
+        let ids: Vec<String> = self.selected.iter().cloned().collect();
+        let ayar = self.ayar.clone();
+        let sh = sh.clone();
+        if !kaldir {
+            self.ayar_kaydet(&sh);
+        }
+        self.baslat(ctx, move |_| {
+            let (n, atlanan) = lock(&sh).eklenti_komutu(&ids, e.id, |c| if kaldir { Islem::Kaldir } else { Islem::Ayarla(Self::eslestirme(&ayar, c)) });
+            let ne = if kaldir { tr!("kaldırma") } else { tr!("ayar") };
+            lock(&sh).log(tr!("🧩 {n} bilgisayara {eklenti} {islem} komutu gönderildi", n = n, eklenti = e.ad, islem = ne));
+            Self::sonuc_metni(n, atlanan)
+        });
+    }
+
+    pub fn show(&mut self, ctx: &egui::Context, sh: &SharedRef) {
+        if !self.open {
+            return;
+        }
+        let mut open = self.open;
+        dialog(ctx, tr!("Eklentiler"), &mut open, [860.0, 640.0]).show(ctx, |ui| {
+            ui.weak(tr!(
+                "Eklentiler KilitX'e isteğe bağlı eklenen ayrı programlardır. Kullanmadığınız eklenti hiçbir bilgisayara kurulmaz. \
+                 Dosyalar eklentinin GitHub sayfasından bir kez indirilir, eklentinin imzasıyla doğrulanır ve yerel ağdan dağıtılır."
+            ));
+            if katalog().len() > 1 {
+                ui.horizontal(|ui| {
+                    for (i, e) in katalog().iter().enumerate() {
+                        if ui.selectable_label(self.secili == i, e.ad).clicked() && self.secili != i {
+                            self.secili = i;
+                            self.ayar_yukle(sh);
+                        }
+                    }
+                });
+            }
+            ui.add_space(4.0);
+            let e = self.eklenti();
+            let (son, yerel, is) = {
+                let b = lock_bilgi(&self.bilgi);
+                (b.son.get(e.id).cloned(), b.yerel.get(e.id).cloned(), b.is.clone())
+            };
+            let calisiyor = matches!(is, Is::Suruyor(_));
+            let son_surum = son.as_ref().and_then(|r| r.as_ref().ok()).map(|s| s.surum.clone());
+
+            section(ui, e.ad, |ui| {
+                ui.label(i18n::t(e.aciklama));
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(tr!("Son sürüm:"));
+                    match &son {
+                        None => {
+                            ui.spinner();
+                        }
+                        Some(Ok(s)) => {
+                            ui.strong(format!("v{}", s.surum));
+                            ui.hyperlink_to(tr!("sürüm notları"), &s.sayfa);
+                        }
+                        Some(Err(er)) => {
+                            ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {er}"));
+                        }
+                    }
+                    if ui.small_button("🔄").on_hover_text(tr!("Yeniden denetle")).clicked() {
+                        lock_bilgi(&self.bilgi).son.clear();
+                        self.denetle(Some(ctx));
+                    }
+                    ui.separator();
+                    ui.label(tr!("Bu bilgisayarda:"));
+                    match &yerel {
+                        None => ui.spinner(),
+                        Some(None) => ui.weak(tr!("kurulu değil")),
+                        Some(Some(v)) => ui.strong(format!("v{v}")),
+                    };
+                });
+                if e.sunucu_servisi.is_some() {
+                    ui.horizontal_wrapped(|ui| {
+                        let kurulu = matches!(yerel, Some(Some(_)));
+                        let guncel = matches!((&yerel, &son_surum), (Some(Some(y)), Some(s)) if !is_newer(s, y));
+                        let metin = if !kurulu {
+                            tr!("💻 Bu bilgisayara sunucu olarak kur")
+                        } else if guncel {
+                            tr!("💻 Bu bilgisayarda yeniden kur")
+                        } else {
+                            tr!("💻 Bu bilgisayarda güncelle")
+                        };
+                        if ui
+                            .add_enabled(!calisiyor && son_surum.is_some(), egui::Button::new(metin))
+                            .on_hover_text(tr!("Eklentinin yönetim (sunucu) tarafını bu bilgisayara kurar; yönetici onayı istenir"))
+                            .clicked()
+                        {
+                            let surum = son_surum.clone().unwrap_or_default();
+                            let bilgi = self.bilgi.clone();
+                            self.baslat(ctx, move |ilerleme| {
+                                let r = crate::eklenti::bu_bilgisayara_kur(e, &surum, ilerleme);
+                                lock_bilgi(&bilgi).yerel.insert(e.id.into(), crate::eklenti::yerel_surum(e));
+                                r
+                            });
+                        }
+                        if let Some(adres) = e.panel_adresi {
+                            if ui.add_enabled(kurulu, egui::Button::new(tr!("🌐 Yönetim panelini aç"))).clicked() {
+                                crate::update::open_url(adres);
+                            }
+                        }
+                    });
+                }
+            });
+
+            if e.eslestirme {
+                section(ui, tr!("Öğrenci bilgisayarlarına verilecek ayarlar"), |ui| {
+                    egui::Grid::new("eklenti-ayar").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
+                        ui.label(tr!("Kanal kodu:"));
+                        ui.add(egui::TextEdit::singleline(&mut self.ayar.kod).desired_width(520.0).hint_text("PANO1:…"))
+                            .on_hover_text(tr!("Pano yönetim panelinde Ayarlar bölümünde görünen kod"));
+                        ui.end_row();
+                        ui.label(tr!("Grup:"));
+                        ui.add(egui::TextEdit::singleline(&mut self.ayar.grup).desired_width(200.0).hint_text(tr!("boş: KilitX grubu")));
+                        ui.end_row();
+                        ui.label("");
+                        ui.checkbox(&mut self.ayar.tam_ekran, tr!("📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca Pano görünür"));
+                        ui.end_row();
+                    });
+                    ui.weak(tr!(
+                        "Ekran adı olarak bilgisayarın adı kullanılır. Kod boşsa kurulumda eşleştirme yapılmaz; \
+                         \"Ayarları uygula\" yalnızca grup ve tam ekran ayarını değiştirir."
+                    ));
+                });
+            }
+
+            let rows = Self::rows(sh, e);
+            ui.horizontal(|ui| {
+                if ui.button(tr!("☑ Uygun olanları seç")).clicked() {
+                    self.selected = rows.iter().filter(|r| r.engel(e).is_none()).map(|r| r.id.clone()).collect();
+                }
+                if ui.button(tr!("☑ Kurulu olanları seç")).clicked() {
+                    self.selected = rows.iter().filter(|r| r.kurulu.is_some() && r.engel(e).is_none()).map(|r| r.id.clone()).collect();
+                }
+                if ui.button(tr!("☐ Seçimi temizle")).clicked() {
+                    self.selected.clear();
+                }
+            });
+            egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
+                egui::Grid::new("eklenti-pc").striped(true).num_columns(4).spacing([14.0, 5.0]).show(ui, |ui| {
+                    ui.strong(tr!("Bilgisayar"));
+                    ui.strong(tr!("Platform"));
+                    ui.strong(e.ad);
+                    ui.strong(tr!("Durum"));
+                    ui.end_row();
+                    for r in &rows {
+                        let engel = r.engel(e);
+                        let mut on = self.selected.contains(&r.id);
+                        if ui.add_enabled(engel.is_none(), egui::Checkbox::new(&mut on, &r.hostname)).changed() {
+                            if on {
+                                self.selected.insert(r.id.clone());
+                            } else {
+                                self.selected.remove(&r.id);
+                            }
+                        }
+                        ui.label(if r.platform.is_empty() { "-".to_string() } else { platform_label(&r.platform).to_string() });
+                        match &r.kurulu {
+                            None if r.destek => ui.weak(tr!("kurulu değil")),
+                            None => ui.weak("-"),
+                            Some(k) => {
+                                let mut t = format!("v{}", k.surum);
+                                if son_surum.as_ref().is_some_and(|s| is_newer(s, &k.surum)) {
+                                    t.push_str(" ⬆");
+                                }
+                                t.push_str(" · ");
+                                t.push_str(&if !k.eslesmis {
+                                    tr!("eşleşmemiş").to_string()
+                                } else if k.tam_ekran {
+                                    tr!("📺 kiosk").to_string()
+                                } else {
+                                    tr!("arka planda").to_string()
+                                });
+                                if !k.grup.is_empty() {
+                                    t.push_str(&format!(" · {}", k.grup));
+                                }
+                                ui.label(t)
+                            }
+                        };
+                        match (&r.durum, engel) {
+                            (Some(st), _) if !st.done => ui.label(format!("⏳ {}", st.message)),
+                            (Some(st), _) if !st.ok => ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {}", st.message)),
+                            (Some(st), _) => ui.label(format!("✔ {}", st.message)),
+                            (None, Some(b)) => ui.weak(i18n::t(b)),
+                            (None, None) => ui.weak(""),
+                        };
+                        ui.end_row();
+                    }
+                });
+            });
+            ui.separator();
+            let secili = self.selected.iter().filter(|id| rows.iter().any(|r| &r.id == *id && r.engel(e).is_none())).count();
+            ui.horizontal_wrapped(|ui| {
+                let hazir = !calisiyor && secili > 0;
+                let kur_metni = match &son_surum {
+                    Some(s) => tr!("⬇ Kur / güncelle (v{surum})", surum = s),
+                    None => tr!("⬇ Kur / güncelle").into(),
+                };
+                if ui.add_enabled(hazir && son_surum.is_some(), egui::Button::new(RichText::new(kur_metni).strong())).clicked() {
+                    self.kur(ctx, sh, son_surum.clone().unwrap_or_default(), &rows);
+                }
+                if e.eslestirme && ui.add_enabled(hazir, egui::Button::new(tr!("⚙ Ayarları uygula"))).clicked() {
+                    self.gonder(ctx, sh, false);
+                }
+                if ui.add_enabled(hazir, egui::Button::new(RichText::new(tr!("🗑 Kaldır")).color(Color32::from_rgb(180, 30, 30)))).clicked() {
+                    self.kaldir_onay = true;
+                }
+                ui.weak(tr!("{n} bilgisayar seçili", n = secili));
+            });
+            if self.kaldir_onay {
+                ui.horizontal_wrapped(|ui| {
+                    ui.colored_label(
+                        Color32::from_rgb(180, 30, 30),
+                        tr!("{eklenti} seçilen {n} bilgisayardan kaldırılsın mı? Ayarları da silinir.", eklenti = e.ad, n = secili),
+                    );
+                    if ui.button(tr!("Evet, kaldır")).clicked() {
+                        self.kaldir_onay = false;
+                        self.gonder(ctx, sh, true);
+                    }
+                    if ui.button(tr!("Vazgeç")).clicked() {
+                        self.kaldir_onay = false;
+                    }
+                });
+            }
+            match &is {
+                Is::Bos => {}
+                Is::Suruyor(m) => {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(m);
+                    });
+                }
+                Is::Bitti(true, m) => {
+                    ui.colored_label(Color32::from_rgb(30, 130, 60), format!("✔ {m}"));
+                }
+                Is::Bitti(false, m) => {
+                    ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {m}"));
+                }
+            }
+        });
+        self.open = open && self.open;
+        if self.calisiyor() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        }
+    }
+}

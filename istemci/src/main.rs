@@ -29,6 +29,7 @@ mod platform;
 mod popup;
 mod servis;
 mod servis_drive;
+mod servis_eklenti;
 mod ses;
 #[cfg(not(target_os = "macos"))]
 mod tray;

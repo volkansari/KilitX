@@ -34,6 +34,8 @@ pub fn start(shared: SharedRef) {
             crate::media::fetch_path(&sh, name)
         } else if folder == kilitx_common::release::UPDATE_FETCH_FOLDER {
             crate::update::dist_path(name)
+        } else if folder == kilitx_common::eklenti::EKLENTI_FETCH_FOLDER {
+            crate::eklenti::fetch_path(name)
         } else if folder == kilitx_common::oynat::PLAY_FETCH_FOLDER {
             crate::oynat::fetch_path(&sh, name)
         } else {
@@ -139,9 +141,9 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 ext: ClientExt { update: prev_update, reported_name: reported_name.clone(), ..Default::default() },
             },
         );
-        // Ağ kartları bağlantılar arasında korunur (bilgisayar kapalıyken uyandırmak için).
-        let nics = s.data.known.get(&id).map(|k| k.nics.clone()).unwrap_or_default();
-        s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics });
+        // Ağ kartları (bilgisayar kapalıyken uyandırmak için) ve kiosk bilgisi bağlantılar arasında korunur.
+        let (nics, kiosk) = s.data.known.get(&id).map(|k| (k.nics.clone(), k.kiosk)).unwrap_or_default();
+        s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics, kiosk });
         s.save();
         s.log(tr!("{bilgisayar} ({ip}) bağlandı", bilgisayar = hostname, ip = ip));
         s.send_to(std::iter::once(&id), ToClient::Peers(Vec::new()));
@@ -256,9 +258,17 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
             ToServer::Info(info) => {
                 let nics_changed = !info.nics.is_empty()
                     && s.data.known.get(&id).is_some_and(|k| k.nics != info.nics);
-                if nics_changed {
+                // Kiosk bilgisi saklanır: bilgisayar kapalıyken de ana ekranda kendi bölümünde görünür.
+                let kiosk = info.eklentiler.as_ref().map(|v| v.iter().any(|k| k.tam_ekran));
+                let kiosk_changed = kiosk.is_some_and(|k| s.data.known.get(&id).is_some_and(|kn| kn.kiosk != k));
+                if nics_changed || kiosk_changed {
                     if let Some(k) = s.data.known.get_mut(&id) {
-                        k.nics = info.nics.clone();
+                        if nics_changed {
+                            k.nics = info.nics.clone();
+                        }
+                        if let Some(v) = kiosk {
+                            k.kiosk = v;
+                        }
                     }
                     s.save();
                 }
@@ -284,6 +294,15 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
             }
             ToServer::MobileOffer(offer) => handle_mobile_offer(&mut s, &id, &hostname, offer),
             ToServer::DriveOffer(offer) => handle_drive_offer(&mut s, &id, &hostname, offer),
+            ToServer::EklentiDurum { eklenti, done, ok, message } => {
+                if done {
+                    s.log(format!("🧩 {hostname}: {message}"));
+                }
+                if let Some(c) = s.clients.get_mut(&id) {
+                    c.ext.eklenti.insert(eklenti, UpdateState { done, ok, message });
+                }
+                s.repaint();
+            }
             ToServer::UpdateStatus { done, ok, message } => {
                 if done {
                     s.log(format!("⬆ {hostname}: {message}"));

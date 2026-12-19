@@ -32,21 +32,21 @@ pub const RELEASES_URL: &str = "https://github.com/volkansari/KilitX/releases";
 const VARIANT: Option<&str> = option_env!("KILITX_VARIANT");
 
 #[derive(Clone, Debug, Deserialize)]
-struct GhRelease {
-    tag_name: String,
-    html_url: String,
+pub(crate) struct GhRelease {
+    pub(crate) tag_name: String,
+    pub(crate) html_url: String,
     #[serde(default)]
     body: String,
     #[serde(default)]
-    assets: Vec<GhAsset>,
+    pub(crate) assets: Vec<GhAsset>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct GhAsset {
-    name: String,
-    browser_download_url: String,
+pub(crate) struct GhAsset {
+    pub(crate) name: String,
+    pub(crate) browser_download_url: String,
     #[serde(default)]
-    size: u64,
+    pub(crate) size: u64,
 }
 
 #[allow(unused_imports)]
@@ -109,7 +109,7 @@ pub struct Release {
     assets: Vec<GhAsset>,
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     crate::http::builder()
         .timeout_connect(Duration::from_secs(15))
         .timeout_read(Duration::from_secs(60))
@@ -117,7 +117,7 @@ fn agent() -> ureq::Agent {
         .build()
 }
 
-fn fetch_release(url: &str) -> Result<GhRelease, String> {
+pub(crate) fn fetch_release(url: &str) -> Result<GhRelease, String> {
     let resp = agent()
         .get(url)
         .set("Accept", "application/vnd.github+json")
@@ -150,7 +150,7 @@ pub fn dist_path(name: &str) -> Option<PathBuf> {
     p.is_file().then_some(p)
 }
 
-fn sha256_file(path: &Path) -> Option<String> {
+pub(crate) fn sha256_file(path: &Path) -> Option<String> {
     let mut f = File::open(path).ok()?;
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
@@ -164,7 +164,7 @@ fn sha256_file(path: &Path) -> Option<String> {
     Some(format!("{:x}", h.finalize()))
 }
 
-fn download_small(asset: &GhAsset) -> Result<Vec<u8>, String> {
+pub(crate) fn download_small(asset: &GhAsset) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     agent()
         .get(&asset.browser_download_url)
@@ -589,7 +589,7 @@ impl UpdateWin {
     }
 }
 
-fn open_url(url: &str) {
+pub(crate) fn open_url(url: &str) {
     #[cfg(windows)]
     let _ = std::process::Command::new("explorer").arg(url).spawn();
     #[cfg(not(windows))]
