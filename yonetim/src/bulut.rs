@@ -527,6 +527,8 @@ fn admin_state(s: &Shared) -> Value {
         "bilgisayarlar": computers,
         "okul_bilgi": s.data.school,
         "dersler": s.data.lessons,
+        // Her zaman yazılır: telefon bu alan varsa günlere göre düzenlemeyi gösterir (eski panel yazmaz).
+        "gun_dersleri": s.data.day_lessons,
         "ayarlar": s.data.settings,
         "gruplar": s.data.groups,
         // Biçimli içerik (gömülü resimler) buluta gönderilmez; telefon başlığı ve düz metni gösterir.
@@ -644,12 +646,19 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
             s.data.school = okul;
             tr!("okul bilgileri güncellendi").to_string()
         }
-        Islem::DersSaatleri { mut dersler } => {
-            if dersler.iter().any(|l| l.start_min >= l.end_min || l.end_min >= 24 * 60) {
+        Islem::DersSaatleri { mut dersler, gunler } => {
+            let gecersiz = |v: &[kilitx_common::models::Lesson]| v.iter().any(|l| l.start_min >= l.end_min || l.end_min >= 24 * 60);
+            if gecersiz(&dersler) || gunler.as_ref().is_some_and(|g| g.iter().any(|(d, v)| !kilitx_common::models::is_day_key(d) || gecersiz(v))) {
                 return Err(tr!("ders saatleri geçersiz").into());
             }
             dersler.sort_by_key(|l| l.start_min);
             s.data.lessons = dersler;
+            if let Some(mut g) = gunler {
+                for v in g.values_mut() {
+                    v.sort_by_key(|l| l.start_min);
+                }
+                s.data.day_lessons = g;
+            }
             s.data.lessons_initialized = true;
             tr!("ders saatleri güncellendi").into()
         }

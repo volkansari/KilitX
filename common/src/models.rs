@@ -1,5 +1,6 @@
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Okul bilgileri (kilit ekranında gösterilir).
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -56,6 +57,32 @@ pub fn generate_lessons(
             };
     }
     v
+}
+
+/// Haftanın günlerine göre ders saatleri. Anahtar metin olarak gün numarasıdır: "1" Pazartesi … "7" Pazar
+/// (JSON nesnesi anahtarı; telefonla aynı biçim).
+/// Kaydı olmayan günde genel ders saatleri geçerlidir; boş liste o gün ders yok demektir.
+pub type DayLessons = BTreeMap<String, Vec<Lesson>>;
+
+/// Gün numarasının (1 … 7) [`DayLessons`] anahtarı.
+pub fn day_key(gun: u8) -> String {
+    gun.to_string()
+}
+
+/// Geçerli bir [`DayLessons`] anahtarı mı ("1" … "7")?
+pub fn is_day_key(k: &str) -> bool {
+    matches!(k, "1" | "2" | "3" | "4" | "5" | "6" | "7")
+}
+
+/// `gun` (1 Pazartesi … 7 Pazar) için geçerli ders saatleri.
+pub fn lessons_on<'a>(general: &'a [Lesson], days: &'a DayLessons, gun: u8) -> &'a [Lesson] {
+    days.get(&day_key(gun)).map_or(general, Vec::as_slice)
+}
+
+/// Bugünün gün numarası (1 Pazartesi … 7 Pazar).
+pub fn today_number() -> u8 {
+    use chrono::Datelike;
+    chrono::Local::now().weekday().number_from_monday() as u8
 }
 
 /// Kilit ekranında gösterilen duyuru.
@@ -356,6 +383,9 @@ impl KeyEntry {
 pub struct ClientBundle {
     pub school: SchoolInfo,
     pub lessons: Vec<Lesson>,
+    /// Günlere göre farklı ders saatleri (bkz. [`DayLessons`]). Eski istemciler bilmez, `lessons` ile devam eder.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub day_lessons: DayLessons,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
     pub settings: Settings,
@@ -588,6 +618,24 @@ mod tests {
 #[cfg(test)]
 mod settings_migrate_tests {
     use super::*;
+
+    #[test]
+    fn day_lessons() {
+        let general = default_lessons();
+        let mut days = DayLessons::new();
+        days.insert(day_key(5), vec![Lesson::new(510, 550)]);
+        days.insert(day_key(6), Vec::new());
+        assert_eq!(lessons_on(&general, &days, 1), general.as_slice());
+        assert_eq!(lessons_on(&general, &days, 5), [Lesson::new(510, 550)].as_slice());
+        assert!(lessons_on(&general, &days, 6).is_empty());
+        // Günlere özel program yoksa paket eskisiyle aynı yazılır; eski paket de okunur.
+        let b = ClientBundle { lessons: general.clone(), ..Default::default() };
+        let json = serde_json::to_string(&b).unwrap();
+        assert!(!json.contains("day_lessons"));
+        let b = ClientBundle { day_lessons: days.clone(), ..Default::default() };
+        let back: ClientBundle = serde_json::from_str(&serde_json::to_string(&b).unwrap()).unwrap();
+        assert_eq!(back.day_lessons, days);
+    }
 
     #[test]
     fn last_lesson_shutdown() {

@@ -1054,7 +1054,9 @@ class AyarlarView extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.schedule),
         title: Text(tr('Ders saatleri')),
-        subtitle: Text(tr('{n} ders', {'n': ctx.list('dersler').length})),
+        subtitle: Text((st['gun_dersleri'] as Map?)?.isNotEmpty == true
+            ? tr('{n} ders, {g} güne özel program', {'n': ctx.list('dersler').length, 'g': (st['gun_dersleri'] as Map).length})
+            : tr('{n} ders', {'n': ctx.list('dersler').length})),
         onTap: () => _open(context, DerslerForm(ctx: ctx)),
       ),
       ListTile(
@@ -1127,6 +1129,14 @@ class _OkulFormState extends State<OkulForm> {
   }
 }
 
+/// Gün adları, pazartesiden başlayarak (gün numarası 1 … 7).
+List<String> gunAdlari() =>
+    [tr('Pazartesi'), tr('Salı'), tr('Çarşamba'), tr('Perşembe'), tr('Cuma'), tr('Cumartesi'), tr('Pazar')];
+
+typedef Ders = (int, int);
+
+/// Ders saatleri: genel program ve isteğe bağlı olarak günlere özel programlar (panelde Okul Bilgileri →
+/// Ders Saatleri ile aynı). Kendi programı olmayan günde genel program geçerlidir; boş liste o gün ders yok demektir.
 class DerslerForm extends StatefulWidget {
   const DerslerForm({super.key, required this.ctx});
   final AdminCtx ctx;
@@ -1136,12 +1146,36 @@ class DerslerForm extends StatefulWidget {
 }
 
 class _DerslerFormState extends State<DerslerForm> {
-  late List<(int, int)> _l;
+  late List<Ders> _genel;
+  final Map<int, List<Ders>> _gunler = {};
+
+  /// Düzenlenen gün: 0 genel, 1 Pazartesi … 7 Pazar.
+  int _gun = 0;
+
+  /// Panel günlere göre ders saatlerini biliyor mu (eski paneller `gun_dersleri` yazmaz).
+  late final bool _destek = widget.ctx.state?['gun_dersleri'] is Map;
+
+  static List<Ders> _oku(Object? v) => ((v as List?) ?? const [])
+      .cast<Map>()
+      .map((d) => ((d['start_min'] as num).toInt(), (d['end_min'] as num).toInt()))
+      .toList();
+
+  static List<Map<String, int>> _yaz(List<Ders> l) => [for (final d in l) {'start_min': d.$1, 'end_min': d.$2}];
+
+  /// Düzenlenen liste; gün genel programı kullanıyorsa `null`.
+  List<Ders>? get _l => _gun == 0 ? _genel : _gunler[_gun];
 
   @override
   void initState() {
     super.initState();
-    _l = widget.ctx.list('dersler').cast<Map>().map((d) => ((d['start_min'] as num).toInt(), (d['end_min'] as num).toInt())).toList();
+    _genel = _oku(widget.ctx.list('dersler'));
+    final g = widget.ctx.state?['gun_dersleri'];
+    if (g is Map) {
+      for (final e in g.entries) {
+        final d = int.tryParse('${e.key}');
+        if (d != null && d >= 1 && d <= 7) _gunler[d] = _oku(e.value);
+      }
+    }
   }
 
   Future<int?> _pick(int min) async {
@@ -1154,7 +1188,9 @@ class _DerslerFormState extends State<DerslerForm> {
   }
 
   Future<void> _edit(int? i) async {
-    final cur = i == null ? (_l.isEmpty ? (510, 550) : (_l.last.$2 + 10, _l.last.$2 + 50)) : _l[i];
+    final l = _l;
+    if (l == null) return;
+    final cur = i == null ? (l.isEmpty ? (510, 550) : (l.last.$2 + 10, l.last.$2 + 50)) : l[i];
     final s = await _pick(cur.$1);
     if (s == null) return;
     final e = await _pick(s >= cur.$2 ? s + 40 : cur.$2);
@@ -1165,32 +1201,110 @@ class _DerslerFormState extends State<DerslerForm> {
     }
     setState(() {
       if (i == null) {
-        _l.add((s, e));
+        l.add((s, e));
       } else {
-        _l[i] = (s, e);
+        l[i] = (s, e);
       }
-      _l.sort((a, b) => a.$1.compareTo(b.$1));
+      l.sort((a, b) => a.$1.compareTo(b.$1));
     });
   }
 
-  Future<void> _save() async {
-    final dersler = [for (final d in _l) {'start_min': d.$1, 'end_min': d.$2}];
-    if (await widget.ctx.change(context, {'tur': 'ders_saatleri', 'dersler': dersler}) && mounted) Navigator.pop(context);
+  /// Düzenlenen günün programını başka günlere kopyalar (0: hafta içi tüm günler).
+  void _kopyala(int hedef) {
+    final l = _l;
+    if (l == null) return;
+    setState(() {
+      for (final d in hedef == 0 ? const [1, 2, 3, 4, 5] : [hedef]) {
+        if (d != _gun) _gunler[d] = [...l];
+      }
+    });
+    toast(context, tr('Kopyalandı'));
   }
+
+  Future<void> _save() async {
+    final islem = <String, dynamic>{
+      'tur': 'ders_saatleri',
+      'dersler': _yaz(_genel),
+      if (_destek) 'gunler': {for (final e in _gunler.entries) '${e.key}': _yaz(e.value)},
+    };
+    if (await widget.ctx.change(context, islem) && mounted) Navigator.pop(context);
+  }
+
+  List<Widget> _satirlar(List<Ders> l) => [
+        for (var i = 0; i < l.length; i++)
+          ListTile(
+            leading: CircleAvatar(child: Text('${i + 1}')),
+            title: Text('${hhmm(l[i].$1)} – ${hhmm(l[i].$2)}'),
+            onTap: () => _edit(i),
+            trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => l.removeAt(i))),
+          ),
+      ];
 
   @override
   Widget build(BuildContext context) {
+    final adlar = gunAdlari();
+    final l = _l;
+    final kucuk = Theme.of(context).textTheme.bodySmall;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Ders saatleri')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(null), child: const Icon(Icons.add)),
-      body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-        for (var i = 0; i < _l.length; i++)
-          ListTile(
-            leading: CircleAvatar(child: Text('${i + 1}')),
-            title: Text('${hhmm(_l[i].$1)} – ${hhmm(_l[i].$2)}'),
-            onTap: () => _edit(i),
-            trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _l.removeAt(i))),
+      appBar: AppBar(title: Text(tr('Ders saatleri')), actions: [
+        if (_gun != 0 && l != null)
+          PopupMenuButton<int>(
+            tooltip: tr('Diğer günlere kopyala'),
+            icon: const Icon(Icons.copy_all),
+            onSelected: _kopyala,
+            itemBuilder: (_) => [
+              for (var d = 1; d <= 7; d++)
+                if (d != _gun) PopupMenuItem(value: d, child: Text(adlar[d - 1])),
+              const PopupMenuDivider(),
+              PopupMenuItem(value: 0, child: Text(tr('Hafta içi tüm günlere'))),
+            ],
           ),
+        TextButton(onPressed: _save, child: Text(tr('Kaydet'))),
+      ]),
+      floatingActionButton: l == null ? null : FloatingActionButton(onPressed: () => _edit(null), child: const Icon(Icons.add)),
+      body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+        if (_destek)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: Row(children: [
+              for (var d = 0; d <= 7; d++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(d == 0 ? tr('Genel') : (_gunler.containsKey(d) ? '${adlar[d - 1]} •' : adlar[d - 1])),
+                    selected: _gun == d,
+                    onSelected: (_) => setState(() => _gun = d),
+                  ),
+                ),
+            ]),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(tr('Günlere göre ayrı ders saatleri için yönetim panelini güncelleyin.'), style: kucuk),
+          ),
+        if (_destek && _gun == 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text(tr('Genel ders saatleri, kendine özel ders saati olmayan bütün günlerde geçerlidir.'), style: kucuk),
+          ),
+        if (_gun != 0)
+          SwitchListTile(
+            title: Text(tr('{gun} günü için ayrı ders saatleri', {'gun': adlar[_gun - 1]})),
+            subtitle: Text(l == null
+                ? tr('Genel ders saatleri kullanılıyor')
+                : tr('Liste boş bırakılırsa o gün ders yok sayılır (zil çalmaz, ders bitiminde kilitlenmez).')),
+            value: l != null,
+            onChanged: (v) => setState(() {
+              if (v) {
+                _gunler[_gun] = [..._genel];
+              } else {
+                _gunler.remove(_gun);
+              }
+            }),
+          ),
+        if (l != null) ..._satirlar(l),
       ]),
     );
   }
