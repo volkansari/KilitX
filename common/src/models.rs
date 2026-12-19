@@ -59,13 +59,24 @@ pub fn generate_lessons(
     v
 }
 
-/// Haftanın günlerine göre ders saatleri. Anahtar gün numarasıdır: 1 Pazartesi … 7 Pazar.
+/// Haftanın günlerine göre ders saatleri. Anahtar metin olarak gün numarasıdır: "1" Pazartesi … "7" Pazar
+/// (JSON nesnesi anahtarı; telefonla aynı biçim).
 /// Kaydı olmayan günde genel ders saatleri geçerlidir; boş liste o gün ders yok demektir.
-pub type DayLessons = BTreeMap<u8, Vec<Lesson>>;
+pub type DayLessons = BTreeMap<String, Vec<Lesson>>;
+
+/// Gün numarasının (1 … 7) [`DayLessons`] anahtarı.
+pub fn day_key(gun: u8) -> String {
+    gun.to_string()
+}
+
+/// Geçerli bir [`DayLessons`] anahtarı mı ("1" … "7")?
+pub fn is_day_key(k: &str) -> bool {
+    matches!(k, "1" | "2" | "3" | "4" | "5" | "6" | "7")
+}
 
 /// `gun` (1 Pazartesi … 7 Pazar) için geçerli ders saatleri.
 pub fn lessons_on<'a>(general: &'a [Lesson], days: &'a DayLessons, gun: u8) -> &'a [Lesson] {
-    days.get(&gun).map_or(general, Vec::as_slice)
+    days.get(&day_key(gun)).map_or(general, Vec::as_slice)
 }
 
 /// Bugünün gün numarası (1 Pazartesi … 7 Pazar).
@@ -612,8 +623,8 @@ mod settings_migrate_tests {
     fn day_lessons() {
         let general = default_lessons();
         let mut days = DayLessons::new();
-        days.insert(5, vec![Lesson::new(510, 550)]);
-        days.insert(6, Vec::new());
+        days.insert(day_key(5), vec![Lesson::new(510, 550)]);
+        days.insert(day_key(6), Vec::new());
         assert_eq!(lessons_on(&general, &days, 1), general.as_slice());
         assert_eq!(lessons_on(&general, &days, 5), [Lesson::new(510, 550)].as_slice());
         assert!(lessons_on(&general, &days, 6).is_empty());

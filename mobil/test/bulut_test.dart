@@ -94,4 +94,29 @@ void main() {
     // Asıl durum değişmez.
     expect((st['duyurular'] as List).length, 1);
   });
+
+  test('bekleyen ders saatleri günlere göre programı da uygular', () {
+    final st = <String, dynamic>{
+      'dersler': [],
+      'gun_dersleri': {'5': []},
+    };
+    final eski = applyPending(st, [
+      {'id': 'a', 'islem': {'tur': 'ders_saatleri', 'dersler': [{'start_min': 510, 'end_min': 550}]}},
+    ]);
+    // Eski telefonun işlemi günlere özel programa dokunmaz.
+    expect(eski['gun_dersleri'], {'5': []});
+    final v = applyPending(st, [
+      {
+        'id': 'b',
+        'islem': {
+          'tur': 'ders_saatleri',
+          'dersler': [],
+          'gunler': {
+            '1': [{'start_min': 500, 'end_min': 540}]
+          },
+        },
+      },
+    ]);
+    expect((v['gun_dersleri'] as Map).keys, ['1']);
+  });
 }

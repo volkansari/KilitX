@@ -276,6 +276,7 @@ Map<String, dynamic> applyPending(Map<String, dynamic> state, List<Map<String, d
         s['okul_bilgi'] = i['okul'];
       case 'ders_saatleri':
         s['dersler'] = i['dersler'];
+        if (i['gunler'] != null) s['gun_dersleri'] = i['gunler'];
       case 'ayarlar':
         s['ayarlar'] = i['ayarlar'];
       case 'gruplar':

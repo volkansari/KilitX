@@ -26,7 +26,7 @@ use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305};
 use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{target_matches, Announcement, ClientBundle, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
+use crate::models::{target_matches, Announcement, ClientBundle, DayLessons, Lesson, MediaItem, Notification, PowerAction, SchoolInfo, Settings};
 use crate::oynat::{BulutYukleme, OynatOge, OynaticiKomutu, OynatmaAyari};
 use crate::wol::NetIface;
 
@@ -347,7 +347,12 @@ pub struct IslemKaydi {
 #[serde(tag = "tur", rename_all = "snake_case")]
 pub enum Islem {
     Okul { okul: SchoolInfo },
-    DersSaatleri { dersler: Vec<Lesson> },
+    /// `gunler`: günlere göre ders saatleri (bkz. `DayLessons`); yoksa (eski telefon) olduğu gibi kalır.
+    DersSaatleri {
+        dersler: Vec<Lesson>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        gunler: Option<DayLessons>,
+    },
     Ayarlar { ayarlar: Settings },
     Gruplar { gruplar: Vec<String> },
     DuyuruEkle { duyuru: Announcement },
@@ -445,7 +450,12 @@ pub fn apply_to_bundle(b: &mut ClientBundle, id: &str, islem: &Islem) {
     let group = b.group.clone();
     match islem {
         Islem::Okul { okul } => b.school = okul.clone(),
-        Islem::DersSaatleri { dersler } => b.lessons = dersler.clone(),
+        Islem::DersSaatleri { dersler, gunler } => {
+            b.lessons = dersler.clone();
+            if let Some(g) = gunler {
+                b.day_lessons = g.clone();
+            }
+        }
         Islem::Ayarlar { ayarlar } => b.settings = ayarlar.clone(),
         Islem::Gruplar { .. } | Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } | Islem::DosyaGonder { .. } => {}
         Islem::DuyuruEkle { duyuru } => {
@@ -771,6 +781,7 @@ mod tests {
             r#"{"tur":"medya_sil","no":9}"#,
             r#"{"tur":"okul","okul":{"name":"O","il":"","ilce":"","adres":"","telefon":"","faks":""}}"#,
             r#"{"tur":"ders_saatleri","dersler":[{"start_min":510,"end_min":550}]}"#,
+            r#"{"tur":"ders_saatleri","dersler":[],"gunler":{"5":[{"start_min":510,"end_min":550}],"6":[]}}"#,
             r#"{"tur":"ayarlar","ayarlar":{"idle_minutes":15,"idle_action":"Shutdown","shutdown_times":[{"enabled":true,"hour":17,"minute":0}],"lock_bg":[1,2,3],"show_media":false}}"#,
             r#"{"tur":"gruplar","gruplar":["10-A","10-B"]}"#,
             r#"{"tur":"anahtar_ekle","no":1765180000000999,"ogretmen":"Ali","anahtar":"ABCD-EFGH-JKLM-NPQR","yonetici":true}"#,

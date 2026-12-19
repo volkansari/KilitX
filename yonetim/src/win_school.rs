@@ -1,5 +1,5 @@
 use eframe::egui::{self, Align, Color32, Layout, RichText};
-use kilitx_common::models::{default_lessons, generate_lessons, DayLessons, Lesson, SchoolInfo};
+use kilitx_common::models::{day_key, default_lessons, generate_lessons, DayLessons, Lesson, SchoolInfo};
 use kilitx_common::tr;
 use kilitx_common::util::{hm, GUNLER};
 
@@ -108,7 +108,7 @@ impl SchoolWin {
     fn current(&mut self) -> Option<&mut Vec<Lesson>> {
         match self.day {
             0 => Some(&mut self.lessons),
-            d => self.day_lessons.get_mut(&d),
+            d => self.day_lessons.get_mut(&day_key(d)),
         }
     }
 
@@ -119,9 +119,9 @@ impl SchoolWin {
             for (i, ad) in GUNLER.iter().enumerate() {
                 let d = i as u8 + 1;
                 let ad = kilitx_common::i18n::t(ad);
-                let text = if self.day_lessons.contains_key(&d) { RichText::new(format!("{ad} ●")).strong() } else { RichText::new(ad) };
+                let text = if self.day_lessons.contains_key(&day_key(d)) { RichText::new(format!("{ad} ●")).strong() } else { RichText::new(ad) };
                 ui.selectable_value(&mut self.day, d, text)
-                    .on_hover_text(if self.day_lessons.contains_key(&d) { tr!("Bu güne özel ders saatleri var") } else { tr!("Genel ders saatleri kullanılıyor") });
+                    .on_hover_text(if self.day_lessons.contains_key(&day_key(d)) { tr!("Bu güne özel ders saatleri var") } else { tr!("Genel ders saatleri kullanılıyor") });
             }
         });
         ui.add_space(4.0);
@@ -129,12 +129,12 @@ impl SchoolWin {
             ui.weak(tr!("Genel ders saatleri, kendine özel ders saati olmayan bütün günlerde geçerlidir."));
         } else {
             let ad = kilitx_common::i18n::t(GUNLER[self.day as usize - 1]);
-            let mut own = self.day_lessons.contains_key(&self.day);
+            let mut own = self.day_lessons.contains_key(&day_key(self.day));
             if ui.checkbox(&mut own, tr!("{gun} günü için ayrı ders saatleri kullan", gun = ad)).changed() {
                 if own {
-                    self.day_lessons.insert(self.day, self.lessons.clone());
+                    self.day_lessons.insert(day_key(self.day), self.lessons.clone());
                 } else {
-                    self.day_lessons.remove(&self.day);
+                    self.day_lessons.remove(&day_key(self.day));
                 }
             }
             if !own {
@@ -144,17 +144,17 @@ impl SchoolWin {
             ui.horizontal_wrapped(|ui| {
                 ui.weak(tr!("Liste boş bırakılırsa o gün ders yok sayılır (zil çalmaz, ders bitiminde kilitlenmez)."));
                 ui.menu_button(tr!("📋 Diğer günlere kopyala"), |ui| {
-                    let list = self.day_lessons.get(&self.day).cloned().unwrap_or_default();
+                    let list = self.day_lessons.get(&day_key(self.day)).cloned().unwrap_or_default();
                     for (i, gun) in GUNLER.iter().enumerate() {
                         let d = i as u8 + 1;
                         if d != self.day && ui.button(kilitx_common::i18n::t(gun)).clicked() {
-                            self.day_lessons.insert(d, list.clone());
+                            self.day_lessons.insert(day_key(d), list.clone());
                         }
                     }
                     ui.separator();
                     if ui.button(tr!("Hafta içi tüm günlere")).clicked() {
                         for d in 1..=5 {
-                            self.day_lessons.insert(d, list.clone());
+                            self.day_lessons.insert(day_key(d), list.clone());
                         }
                         ui.close_menu();
                     }
