@@ -34,6 +34,7 @@ mod ses;
 #[cfg(not(target_os = "macos"))]
 mod tray;
 mod uyandirma;
+mod uygulama;
 mod yayin;
 mod youtube;
 

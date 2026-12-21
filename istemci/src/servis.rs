@@ -57,6 +57,17 @@ pub enum SvcReq {
     Machine { own: Machine, update: bool },
     /// Panelin imzaladığı eklenti komutu: dosyalar yönetimden (`server`, dosya portu) çekilir. Yanıtlar `Update` gibidir.
     Eklenti { server: String, secret: String, komut: eklenti::Komut, sig: Vec<u8> },
+    /// Otomatik giriş için teklif (panel ayarı şifreleyip imzalar).
+    OtomatikGirisTeklif,
+    /// Panelden gelen şifreli ve imzalı otomatik giriş ayarı (`otomatik_giris::Ayar`). Yanıt: `Done`.
+    OtomatikGiris(SealedKeys),
+    /// Telefonun otomatik giriş komutu (bulut kaydı olduğu gibi): servis yönetici anahtarını, zamanı ve
+    /// hedefi kendisi denetler; ajan içeriği açmaz. Yanıt: `Done`.
+    OtomatikGirisBulut { sid: String, id: String, rec: kilitx_common::bulut::Kayit },
+    /// Panelin imzaladığı uygulama kaldırma komutu. Yanıtlar `Eklenti` gibidir (`Progress`…, `Done`).
+    UygulamaKaldir { komut: kilitx_common::uygulama::KaldirKomut, sig: Vec<u8> },
+    /// Telefonun uygulama kaldırma komutu (bulut kaydı olduğu gibi; bkz. `OtomatikGirisBulut`).
+    UygulamaKaldirBulut { sid: String, id: String, rec: kilitx_common::bulut::Kayit },
 }
 
 /// Bilgisayarın tüm kullanıcı hesaplarında ortak kaydı: panelde her hesap değil, her bilgisayar bir kez
@@ -99,6 +110,12 @@ pub enum SvcResp {
         /// Kurulu eklentiler (`None`: eski servis, eklentileri bilmiyor)
         #[serde(default)]
         eklentiler: Option<Vec<eklenti::Kurulu>>,
+        /// Oturum açabilen hesaplar ve otomatik giriş ayarı (`None`: eski servis)
+        #[serde(default)]
+        otomatik_giris: Option<kilitx_common::otomatik_giris::Durum>,
+        /// Kurulu uygulamalar (`None`: eski servis ya da liste henüz hazırlanmadı)
+        #[serde(default)]
+        uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
     },
     Offer(MobileOffer),
     Ok,
@@ -182,6 +199,24 @@ pub fn eklenti(server: &str, secret: &str, komut: eklenti::Komut, sig: Vec<u8>, 
     run().unwrap_or_else(|e| (false, e))
 }
 
+/// Uygulama kaldırma isteğini (`UygulamaKaldir` ya da `UygulamaKaldirBulut`) servise iletir; ara durumlar
+/// `progress` ile bildirilir. Dönen: (başarılı, mesaj)
+pub fn uygulama_kaldir(req: SvcReq, mut progress: impl FnMut(&str)) -> (bool, String) {
+    let mut run = || -> Result<(bool, String), String> {
+        let mut s = connect_service(Duration::from_secs(1800))?;
+        write_frame(&mut s, &req).map_err(|e| e.to_string())?;
+        loop {
+            match read_frame::<_, SvcResp>(&mut s).map_err(|e| tr!("Servis bağlantısı koptu: {hata}", hata = e))? {
+                SvcResp::Progress(m) => progress(&m),
+                SvcResp::Done { ok, message, .. } => return Ok((ok, message)),
+                SvcResp::Error(e) => return Ok((false, e)),
+                _ => return Err(tr!("Beklenmeyen servis yanıtı").into()),
+            }
+        }
+    };
+    run().unwrap_or_else(|e| (false, e))
+}
+
 // ---------------------------------------------------------------- servis
 
 #[derive(Default, Serialize, Deserialize)]
@@ -216,6 +251,7 @@ struct State {
     id: Identity,
     pending: Option<PendingOffer>,
     pending_drive: Option<PendingOffer>,
+    pending_otomatik: Option<PendingOffer>,
     store: Store,
     /// Sabitlenmiş yönetim paneli açık anahtarı (`panel.pub`); yalnızca onun imzaladığı paketler kabul edilir.
     panel_pub: Option<Vec<u8>>,
@@ -224,6 +260,12 @@ struct State {
     updating: bool,
     /// Kurulu eklentiler (arka planda yenilenir: her durum sorgusunda program çalıştırılmasın)
     eklentiler: Vec<eklenti::Kurulu>,
+    /// Otomatik giriş durumu (arka planda ve her ayardan sonra yenilenir)
+    otomatik: kilitx_common::otomatik_giris::Durum,
+    /// Uygulanmış telefon yönetici komutları (otomatik giriş, uygulama kaldırma): aynı kayıt ikinci kez uygulanmasın
+    otomatik_used: HashSet<String>,
+    /// Kurulu uygulamalar (arka planda yenilenir; `None`: henüz hazırlanmadı)
+    uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
 }
 
 type StateRef = Arc<Mutex<State>>;
@@ -565,6 +607,92 @@ impl State {
             Err(e) => SvcResp::Error(tr!("Kayıt doğrulanamadı: {hata}", hata = e)),
         }
     }
+
+    /// Panelin otomatik giriş paketi: yalnızca bekleyen (tek kullanımlık) teklife ve sabitlenmiş panelin
+    /// imzasıyla kabul edilir. Panel burada ilk kez sabitlenmez.
+    fn otomatik_panel(&mut self, sealed: &SealedKeys) -> Result<kilitx_common::otomatik_giris::Ayar, String> {
+        let p = self.pending_otomatik.take().ok_or(tr!("Bekleyen otomatik giriş teklifi yok"))?;
+        if self.panel_pub.is_none() {
+            return Err(tr!("Bu bilgisayar henüz bir yönetim paneline bağlanmamış (panel anahtarı yok); otomatik giriş uzaktan ayarlanamaz.").into());
+        }
+        check_panel(self.panel_pub.as_deref(), &p.eph_pub, sealed)?;
+        let plain = sign::open(p, &sealed.eph_pub, &sealed.data)?;
+        serde_json::from_slice(&plain).map_err(|e| e.to_string())
+    }
+
+    /// Telefonun otomatik giriş komutu: geçerli bir yönetici anahtarından, yeni, bu bilgisayara ve daha önce
+    /// uygulanmamış olmalı. Dönen: (ayar, gönderen öğretmen).
+    fn otomatik_bulut(&mut self, sid: &str, id: &str, rec: &kilitx_common::bulut::Kayit, now: i64) -> Result<(kilitx_common::otomatik_giris::Ayar, String), String> {
+        match self.yonetici_komutu(sid, id, rec, now)? {
+            (kilitx_common::bulut::Komut::OtomatikGiris { ayar, .. }, teacher) => Ok((ayar, teacher)),
+            _ => Err(tr!("Kayıt bir otomatik giriş komutu değil").into()),
+        }
+    }
+
+    /// Telefonun uygulama kaldırma komutu (bkz. [`Self::otomatik_bulut`]). Dönen: (uygulama adları, gönderen).
+    fn uygulama_bulut(&mut self, sid: &str, id: &str, rec: &kilitx_common::bulut::Kayit, now: i64) -> Result<(Vec<String>, String), String> {
+        match self.yonetici_komutu(sid, id, rec, now)? {
+            (kilitx_common::bulut::Komut::UygulamaKaldir { uygulamalar, .. }, _) if uygulamalar.is_empty() || uygulamalar.len() > 100 => {
+                Err(tr!("Geçersiz uygulama listesi").into())
+            }
+            (kilitx_common::bulut::Komut::UygulamaKaldir { uygulamalar, .. }, teacher) => Ok((uygulamalar, teacher)),
+            _ => Err(tr!("Kayıt bir uygulama kaldırma komutu değil").into()),
+        }
+    }
+
+    /// Telefonun yalnızca yöneticilere açık, bilgisayar listesi taşıyan komutu: geçerli bir yönetici
+    /// anahtarından, yeni, bu bilgisayara ve daha önce uygulanmamış olmalı. Dönen: (komut, gönderen öğretmen).
+    fn yonetici_komutu(&mut self, sid: &str, id: &str, rec: &kilitx_common::bulut::Kayit, now: i64) -> Result<(kilitx_common::bulut::Komut, String), String> {
+        use kilitx_common::bulut::{id_time_ms, Istek, Komut, COMMAND_WINDOW_SECS};
+        if self.otomatik_used.contains(id) {
+            return Err(tr!("Bu komut zaten uygulandı").into());
+        }
+        let (teacher, admin, plain) = match self.cloud_open(sid, "komut", id, rec) {
+            SvcResp::CloudOpened { teacher, admin, plain, .. } => (teacher, admin, plain),
+            SvcResp::Error(e) => return Err(e),
+            _ => return Err(tr!("Kayıt doğrulanamadı").into()),
+        };
+        if !admin {
+            return Err(tr!("{ogretmen}: bu işlemi yalnızca yönetici anahtarı yapabilir", ogretmen = teacher));
+        }
+        let istek: Istek = serde_json::from_slice(&plain).map_err(|e| e.to_string())?;
+        let fresh = id_time_ms(id).is_some_and(|t| (now * 1000 - t).abs() <= COMMAND_WINDOW_SECS * 1000);
+        if !fresh || (now - istek.t).abs() > COMMAND_WINDOW_SECS {
+            return Err(tr!("Komutun süresi geçmiş").into());
+        }
+        let bilgisayarlar = match &istek.komut {
+            Komut::OtomatikGiris { bilgisayarlar, .. } | Komut::UygulamaKaldir { bilgisayarlar, .. } => bilgisayarlar,
+            _ => return Err(tr!("Bu komut servise gönderilemez").into()),
+        };
+        let me = machine_id(&self.dir).ok_or(tr!("Bilgisayarın kimliği bilinmiyor"))?;
+        if !bilgisayarlar.iter().any(|b| *b == me) {
+            return Err(tr!("Komut bu bilgisayara değil").into());
+        }
+        self.otomatik_used.insert(id.to_string());
+        Ok((istek.komut, teacher))
+    }
+}
+
+/// Bilgisayarın ortak kaydındaki kimlik (bkz. [`Machine`]).
+fn machine_id(dir: &Path) -> Option<String> {
+    fs::read(dir.join("bilgisayar.json")).ok().and_then(|b| serde_json::from_slice::<Machine>(&b).ok()).filter(Machine::valid).map(|m| m.id)
+}
+
+/// Doğrulanmış otomatik giriş ayarını uygular, durumu yeniler. `kim`: isteyen (günlük için).
+fn otomatik_uygula(state: &StateRef, ayar: Result<kilitx_common::otomatik_giris::Ayar, String>, kim: String) -> SvcResp {
+    let result = ayar.and_then(|a| {
+        let r = crate::otomatik_giris::uygula(&a);
+        match &r {
+            Ok(m) => eprintln!("[kilitx-servis] Otomatik giriş ({kim}): {m}"),
+            Err(e) => eprintln!("[kilitx-servis] Otomatik giriş ayarlanamadı ({kim}): {e}"),
+        }
+        r
+    });
+    lock(state).otomatik = crate::otomatik_giris::durum();
+    match result {
+        Ok(message) => SvcResp::Done { ok: true, message, restart_agent: false },
+        Err(e) => SvcResp::Done { ok: false, message: tr!("Otomatik giriş ayarlanamadı: {hata}", hata = e), restart_agent: false },
+    }
 }
 
 pub fn run() {
@@ -621,19 +749,35 @@ pub fn run() {
         id,
         pending: None,
         pending_drive: None,
+        pending_otomatik: None,
         store,
         panel_pub,
         fails: Vec::new(),
         used: HashSet::new(),
         updating: false,
         eklentiler: crate::servis_eklenti::kurulular(),
+        otomatik: crate::otomatik_giris::durum(),
+        otomatik_used: HashSet::new(),
+        uygulamalar: None,
     }));
+    {
+        // Uygulama listesi (Linux'ta paket sorguları birkaç saniye sürebilir): açılışı geciktirmesin.
+        let state = state.clone();
+        thread::spawn(move || loop {
+            let list = crate::uygulama::liste();
+            lock(&state).uygulamalar = Some(list);
+            thread::sleep(Duration::from_secs(600));
+        });
+    }
     {
         let state = state.clone();
         thread::spawn(move || loop {
             thread::sleep(Duration::from_secs(120));
             let k = crate::servis_eklenti::kurulular();
-            lock(&state).eklentiler = k;
+            let o = crate::otomatik_giris::durum();
+            let mut s = lock(&state);
+            s.eklentiler = k;
+            s.otomatik = o;
         });
     }
     for stream in listener.incoming().flatten() {
@@ -660,6 +804,59 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                 service_pub: s.id.public(),
                 wake: crate::uyandirma::status(),
                 eklentiler: Some(s.eklentiler.clone()),
+                otomatik_giris: Some(s.otomatik.clone()),
+                uygulamalar: s.uygulamalar.clone(),
+            }
+        }
+        SvcReq::UygulamaKaldir { komut, sig } => {
+            let _ = stream.set_read_timeout(None);
+            let checked = {
+                let s = lock(&state);
+                kilitx_common::uygulama::komut_dogrula(s.panel_pub.as_deref(), &s.id.public(), &komut, totp::unix_now(), &sig)
+            };
+            let (ok, message) = match checked {
+                Ok(()) => run_kaldir(&state, &mut stream, &komut.uygulamalar, tr!("yönetim paneli").into()),
+                Err(e) => {
+                    eprintln!("[kilitx-servis] Uygulama kaldırma reddedildi: {e}");
+                    (false, e)
+                }
+            };
+            let _ = write_frame(&mut stream, &SvcResp::Done { ok, message, restart_agent: false });
+            return;
+        }
+        SvcReq::UygulamaKaldirBulut { sid, id, rec } => {
+            let _ = stream.set_read_timeout(None);
+            let opened = lock(&state).uygulama_bulut(&sid, &id, &rec, totp::unix_now());
+            let (ok, message) = match opened {
+                Ok((adlar, teacher)) => run_kaldir(&state, &mut stream, &adlar, tr!("{ogretmen} (telefon)", ogretmen = teacher)),
+                Err(e) => {
+                    eprintln!("[kilitx-servis] Uygulama kaldırma reddedildi: {e}");
+                    (false, e)
+                }
+            };
+            let _ = write_frame(&mut stream, &SvcResp::Done { ok, message, restart_agent: false });
+            return;
+        }
+        SvcReq::OtomatikGirisTeklif => {
+            let mut s = lock(&state);
+            match sign::make_offer(&s.id) {
+                Ok((pending, sig)) => {
+                    let offer = MobileOffer { service_pub: s.id.public(), eph_pub: pending.eph_pub.clone(), sig, rev: String::new() };
+                    s.pending_otomatik = Some(pending);
+                    SvcResp::Offer(offer)
+                }
+                Err(e) => SvcResp::Error(e),
+            }
+        }
+        SvcReq::OtomatikGiris(sealed) => {
+            let ayar = lock(&state).otomatik_panel(&sealed);
+            otomatik_uygula(&state, ayar, tr!("yönetim paneli").into())
+        }
+        SvcReq::OtomatikGirisBulut { sid, id, rec } => {
+            let opened = lock(&state).otomatik_bulut(&sid, &id, &rec, totp::unix_now());
+            match opened {
+                Ok((ayar, teacher)) => otomatik_uygula(&state, Ok(ayar), tr!("{ogretmen} (telefon)", ogretmen = teacher)),
+                Err(e) => otomatik_uygula(&state, Err(e), String::new()),
             }
         }
         SvcReq::MobileOffer => {
@@ -892,6 +1089,30 @@ fn run_eklenti(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &
         Err(m) => (false, m),
     }
 }
+
+/// Doğrulanmış kaldırma isteğini uygular (aynı anda tek kurulum/kaldırma), listeyi yeniler. `kim`: isteyen (günlük için).
+fn run_kaldir(state: &StateRef, stream: &mut TcpStream, adlar: &[String], kim: String) -> (bool, String) {
+    {
+        let mut s = lock(state);
+        if s.updating {
+            return (false, tr!("Bir kurulum zaten sürüyor.").into());
+        }
+        s.updating = true;
+    }
+    let mut progress = |m: String| {
+        let _ = write_frame(stream, &SvcResp::Progress(m));
+    };
+    let (ok, message) = crate::uygulama::kaldir(adlar, &mut progress);
+    eprintln!("[kilitx-servis] Uygulama kaldırma ({kim}): {message}");
+    let list = crate::uygulama::liste();
+    {
+        let mut s = lock(state);
+        s.updating = false;
+        s.uygulamalar = Some(list);
+    }
+    (ok, message)
+}
+
 /// Doğrulanmış dosyayı kurar. Dönen: (mesaj, ajan yeniden başlamalı)
 #[cfg(not(windows))]
 fn install(_dir: &Path, file: &Path, version: &str) -> Result<(String, bool), String> {
@@ -1364,6 +1585,127 @@ mod tests {
     }
 
     #[test]
+    fn auto_login_from_phone_is_checked() {
+        use kilitx_common::bulut::{aad, key_from_secret, Istek, Kayit, Komut};
+        use kilitx_common::otomatik_giris::Ayar;
+        let dir = std::env::temp_dir().join(format!("kilitx-servis-otogiris-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("bilgisayar.json"), r#"{"id":"pc1","name":"Tahta","group":"10-A"}"#).unwrap();
+        let (admin_secret, teacher_secret) = (totp::generate_secret(), totp::generate_secret());
+        let mut s = State {
+            dir: dir.clone(),
+            id: Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap(),
+            pending: None,
+            pending_drive: None,
+            pending_otomatik: None,
+            store: Store {
+                rev: "r".into(),
+                keys: vec![
+                    MobileSecret { id: 1, teacher: "Müdür".into(), secret: admin_secret.clone(), admin: true },
+                    MobileSecret { id: 2, teacher: "Ayşe".into(), secret: teacher_secret.clone(), admin: false },
+                ],
+                ..Default::default()
+            },
+            panel_pub: None,
+            fails: Vec::new(),
+            used: HashSet::new(),
+            updating: false,
+            eklentiler: Vec::new(),
+            otomatik: Default::default(),
+            otomatik_used: HashSet::new(),
+            uygulamalar: None,
+        };
+        let now = 1_800_000_000;
+        let sid = "OKUL1234567890abcdefgh";
+        let rec = |no: &str, secret: &str, id: &str, t: i64, pcs: &[&str]| {
+            let komut = Komut::OtomatikGiris {
+                bilgisayarlar: pcs.iter().map(|p| p.to_string()).collect(),
+                ayar: Ayar { hesap: "ogrenci".into(), sifre: "gizli".into() },
+            };
+            Kayit::seal(no, &key_from_secret(secret), &aad("komut", sid, id), &Istek { t, komut })
+        };
+        let id = |ms: i64, ek: &str| format!("{ms}{ek}");
+        let fresh = id(now * 1000, "a");
+        // Öğretmen anahtarı reddedilir.
+        assert!(s.otomatik_bulut(sid, &fresh, &rec("2", &teacher_secret, &fresh, now, &["pc1"]), now).is_err());
+        // Başka bilgisayara giden komut uygulanmaz.
+        assert!(s.otomatik_bulut(sid, &fresh, &rec("1", &admin_secret, &fresh, now, &["pc2"]), now).is_err());
+        // Süresi geçmiş komut reddedilir.
+        let old = id((now - 3600) * 1000, "b");
+        assert!(s.otomatik_bulut(sid, &old, &rec("1", &admin_secret, &old, now - 3600, &["pc1"]), now).is_err());
+        // Kayıt başka bir kimliğe taşınamaz (AAD).
+        let other = id(now * 1000, "c");
+        assert!(s.otomatik_bulut(sid, &other, &rec("1", &admin_secret, &fresh, now, &["pc1"]), now).is_err());
+        // Geçerli komut bir kez uygulanır.
+        let (ayar, kim) = s.otomatik_bulut(sid, &fresh, &rec("1", &admin_secret, &fresh, now, &["pc1", "pc2"]), now).unwrap();
+        assert_eq!((ayar.hesap.as_str(), ayar.sifre.as_str(), kim.as_str()), ("ogrenci", "gizli", "Müdür"));
+        assert!(s.otomatik_bulut(sid, &fresh, &rec("1", &admin_secret, &fresh, now, &["pc1"]), now).is_err());
+        // Uygulama kaldırma komutu otomatik giriş yerine kullanılamaz; kendi yolundan bir kez kabul edilir.
+        let kaldir = |id: &str, pcs: &[&str], adlar: &[&str]| {
+            let komut = Komut::UygulamaKaldir {
+                bilgisayarlar: pcs.iter().map(|p| p.to_string()).collect(),
+                uygulamalar: adlar.iter().map(|p| p.to_string()).collect(),
+            };
+            Kayit::seal("1", &key_from_secret(&admin_secret), &aad("komut", sid, id), &Istek { t: now, komut })
+        };
+        let k1 = id(now * 1000, "d");
+        assert!(s.otomatik_bulut(sid, &k1, &kaldir(&k1, &["pc1"], &["Oyun"]), now).is_err());
+        let k2 = id(now * 1000, "e");
+        assert!(s.uygulama_bulut(sid, &k2, &kaldir(&k2, &["pc1"], &[]), now).is_err());
+        let k3 = id(now * 1000, "f");
+        assert_eq!(s.uygulama_bulut(sid, &k3, &kaldir(&k3, &["pc1"], &["Oyun"]), now).unwrap(), (vec!["Oyun".to_string()], "Müdür".to_string()));
+        assert!(s.uygulama_bulut(sid, &k3, &kaldir(&k3, &["pc1"], &["Oyun"]), now).is_err());
+        let k4 = id(now * 1000, "g");
+        assert!(s.uygulama_bulut(sid, &k4, &rec("1", &admin_secret, &k4, now, &["pc1"]), now).is_err());
+        // Panel paketi bekleyen teklif ve sabitlenmiş panel olmadan kabul edilmez.
+        let sealed = SealedKeys { eph_pub: vec![], data: vec![], rev: String::new(), usb: vec![], panel_pub: vec![], panel_sig: vec![] };
+        assert!(s.otomatik_panel(&sealed).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn auto_login_from_panel_needs_pinned_panel() {
+        let panel = Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap();
+        let fake = Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap();
+        let service = Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap();
+        let ayar = kilitx_common::otomatik_giris::Ayar { hesap: "ogrenci".into(), sifre: "gizli".into() };
+        let seal_with = |s: &mut State, signer: &Identity| {
+            let (pending, sig) = sign::make_offer(&s.id).unwrap();
+            let (eph, data) = sign::seal(&s.id.public(), &pending.eph_pub, &sig, &serde_json::to_vec(&ayar).unwrap()).unwrap();
+            let msg = sign::panel_message(&pending.eph_pub, &eph, &data, "", &[]);
+            s.pending_otomatik = Some(pending);
+            SealedKeys { eph_pub: eph, data, rev: String::new(), usb: vec![], panel_pub: signer.public(), panel_sig: signer.sign(&msg) }
+        };
+        let mut s = State {
+            dir: std::env::temp_dir(),
+            id: service,
+            pending: None,
+            pending_drive: None,
+            pending_otomatik: None,
+            store: Store::default(),
+            panel_pub: None,
+            fails: Vec::new(),
+            used: HashSet::new(),
+            updating: false,
+            eklentiler: Vec::new(),
+            otomatik: Default::default(),
+            otomatik_used: HashSet::new(),
+            uygulamalar: None,
+        };
+        // Panel sabitlenmemişse (ilk görüş) kabul edilmez.
+        let p = seal_with(&mut s, &panel);
+        assert!(s.otomatik_panel(&p).is_err());
+        s.panel_pub = Some(panel.public());
+        // Başka bir panelin imzası reddedilir.
+        let p = seal_with(&mut s, &fake);
+        assert!(s.otomatik_panel(&p).is_err());
+        let p = seal_with(&mut s, &panel);
+        assert_eq!(s.otomatik_panel(&p).unwrap(), ayar);
+        // Teklif tek kullanımlık: aynı paket ikinci kez açılmaz.
+        assert!(s.otomatik_panel(&p).is_err());
+    }
+
+    #[test]
     fn mobile_codes_offline() {
         let id = Identity::from_pkcs8(&Identity::generate_pkcs8().unwrap()).unwrap();
         let secret = totp::generate_secret();
@@ -1372,6 +1714,7 @@ mod tests {
             id,
             pending: None,
             pending_drive: None,
+            pending_otomatik: None,
             store: Store {
                 rev: "r".into(),
                 keys: vec![MobileSecret { id: 1, teacher: "Ayşe".into(), secret: secret.clone(), admin: false }],
@@ -1383,6 +1726,9 @@ mod tests {
             used: HashSet::new(),
             updating: false,
             eklentiler: Vec::new(),
+            otomatik: Default::default(),
+            otomatik_used: HashSet::new(),
+            uygulamalar: None,
         };
         let code = totp::code_at(&secret, totp::step_of(totp::unix_now()));
         assert!(matches!(s.verify(&code), SvcResp::Verified { teacher: Some(t), .. } if t == "Ayşe"));

@@ -30,6 +30,15 @@ qrcode = { version = "0.15.0", default-features = false }
 ab_glyph = "0.2"
 miniz_oxide = "0.8"
 
+[target.'cfg(windows)'.dependencies]
+# Yönetici hesabıyla çalıştırma ve şifreyi kullanıcıya özel saklama (DPAPI)
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_System_Threading",
+] }
+
 [build-dependencies]
 winresource = "0.1"
 

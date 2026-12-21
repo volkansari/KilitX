@@ -293,6 +293,24 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
             }
             ToServer::MobileOffer(offer) => handle_mobile_offer(&mut s, &id, &hostname, offer),
             ToServer::DriveOffer(offer) => handle_drive_offer(&mut s, &id, &hostname, offer),
+            ToServer::OtomatikGirisTeklif(offer) => handle_otomatik_teklif(&mut s, &id, &hostname, offer),
+            ToServer::OtomatikGirisSonuc { ok, message } => {
+                s.log(format!("🔑 {hostname}: {message}"));
+                if let Some(c) = s.clients.get_mut(&id) {
+                    c.ext.otomatik_bekleyen = None;
+                    c.ext.otomatik = Some(UpdateState { done: true, ok, message });
+                }
+                s.repaint();
+            }
+            ToServer::UygulamaDurum { done, ok, message } => {
+                if done {
+                    s.log(format!("🧹 {hostname}: {message}"));
+                }
+                if let Some(c) = s.clients.get_mut(&id) {
+                    c.ext.uygulama = Some(UpdateState { done, ok, message });
+                }
+                s.repaint();
+            }
             ToServer::EklentiDurum { eklenti, done, ok, message } => {
                 if done {
                     s.log(format!("🧩 {hostname}: {message}"));
@@ -439,6 +457,47 @@ fn handle_drive_offer(s: &mut crate::state::Shared, id: &str, hostname: &str, of
         }
         Err(e) => s.log(tr!("⚠ {bilgisayar}: Drive teklifi reddedildi: {hata}", bilgisayar = hostname, hata = e)),
     }
+}
+
+/// Servisin otomatik giriş teklifi: bekleyen ayar yalnızca bu servisin açabileceği biçimde şifrelenir ve panel
+/// anahtarıyla imzalanır. Servis kimliği sabitlenmişse eşleşmeli (yoksa ilk görüşte sabitlenir); teklif tek
+/// kullanımlıktır, ayar gönderilince bellekten silinir.
+fn handle_otomatik_teklif(s: &mut crate::state::Shared, id: &str, hostname: &str, offer: kilitx_common::protocol::MobileOffer) {
+    let Some(ayar) = s.clients.get_mut(id).and_then(|c| c.ext.otomatik_bekleyen.take()) else { return };
+    let key = kilitx_common::b64::encode(&offer.service_pub);
+    let pinned = s.data.service_keys.get(id).cloned();
+    let fail = |s: &mut crate::state::Shared, message: String| {
+        s.log(format!("⚠ {hostname}: {message}"));
+        if let Some(c) = s.clients.get_mut(id) {
+            c.ext.otomatik = Some(UpdateState { done: true, ok: false, message });
+        }
+    };
+    if pinned.as_ref().is_some_and(|p| *p != key) {
+        s.key_conflicts.insert(id.to_string(), key);
+        fail(s, tr!("KilitX servisinin kimliği değişmiş; otomatik giriş ayarı gönderilmedi. Bilgisayar yeniden kurulduysa Anahtarlar penceresinden onaylayın.").into());
+        return;
+    }
+    let plain = serde_json::to_vec(&ayar).unwrap_or_default();
+    match kilitx_common::sign::seal(&offer.service_pub, &offer.eph_pub, &offer.sig, &plain) {
+        Ok((eph_pub, data)) => {
+            if pinned.is_none() {
+                s.data.service_keys.insert(id.to_string(), key);
+                s.save();
+            }
+            let (rev, usb) = (String::new(), Vec::new());
+            let msg = kilitx_common::sign::panel_message(&offer.eph_pub, &eph_pub, &data, &rev, &usb);
+            let panel_sig = s.panel_id.sign(&msg);
+            let panel_pub = s.panel_id.public();
+            if let Some(c) = s.clients.get_mut(id) {
+                if let Some(tx) = &c.tx {
+                    let _ = tx.send(ToClient::OtomatikGiris(SealedKeys { eph_pub, data, rev, usb, panel_pub, panel_sig }));
+                }
+                c.ext.otomatik = Some(UpdateState { done: false, ok: true, message: tr!("Uygulanıyor…").into() });
+            }
+        }
+        Err(e) => fail(s, tr!("otomatik giriş teklifi reddedildi: {hata}", hata = e)),
+    }
+    s.repaint();
 }
 
 /// Seçilen dosyaları seçilen istemcilere arka planda gönderir.

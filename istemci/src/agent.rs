@@ -108,6 +108,10 @@ struct SvcInfo {
     wake: String,
     /// Kurulu eklentiler (`None`: servis eklentileri bilmiyor)
     eklentiler: Option<Vec<kilitx_common::eklenti::Kurulu>>,
+    /// Oturum açabilen hesaplar ve otomatik giriş ayarı (`None`: servis bunu bilmiyor)
+    otomatik: Option<kilitx_common::otomatik_giris::Durum>,
+    /// Kurulu uygulamalar (`None`: servis bunu bilmiyor ya da liste hazır değil)
+    uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
 }
 
 type AgentRef = Arc<Mutex<Agent>>;
@@ -241,6 +245,16 @@ impl Agent {
             && self.cfg.bundle.as_ref().is_some_and(|b| release::at_least(&b.panel_version, PROTOCOL_V2))
     }
 
+    /// Servisin bildirdiği otomatik giriş durumu (buluttaki bilgisayar durumuna da yazılır).
+    fn svc_otomatik(&self) -> Option<kilitx_common::otomatik_giris::Durum> {
+        self.svc.as_ref().and_then(|s| s.otomatik.clone())
+    }
+
+    /// Servisin bildirdiği kurulu uygulamalar.
+    fn svc_uygulamalar(&self) -> Option<&Vec<kilitx_common::uygulama::Uygulama>> {
+        self.svc.as_ref().and_then(|s| s.uygulamalar.as_ref())
+    }
+
     fn client_info(&self) -> ClientInfo {
         ClientInfo {
             platform: release::platform(),
@@ -256,6 +270,8 @@ impl Agent {
             setup_name: self.setup.0.clone(),
             setup_id: self.setup.1.clone(),
             eklentiler: self.svc.as_ref().and_then(|s| s.eklentiler.clone()),
+            otomatik_giris: self.svc_otomatik(),
+            uygulamalar: self.svc_uygulamalar().cloned(),
         }
     }
 
@@ -654,8 +670,8 @@ fn apply_setup_name(me: &AgentRef) {
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
-        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, .. }) => {
-            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler })
+        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik_giris, uygulamalar, .. }) => {
+            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik: otomatik_giris, uygulamalar })
         }
         _ => None,
     };
@@ -1651,7 +1667,60 @@ fn handle(me: &AgentRef, msg: ToClient) {
             drop(a);
             start_eklenti(me, komut, sig);
         }
+        ToClient::OtomatikGirisIste => {
+            drop(a);
+            let me = me.clone();
+            thread::spawn(move || match servis::call(&SvcReq::OtomatikGirisTeklif) {
+                Ok(SvcResp::Offer(offer)) => lock(&me).send(ToServer::OtomatikGirisTeklif(offer)),
+                Ok(SvcResp::Error(e)) | Err(e) => {
+                    lock(&me).send(ToServer::OtomatikGirisSonuc { ok: false, message: tr!("Otomatik giriş ayarlanamadı: {hata}", hata = e) })
+                }
+                Ok(_) => {}
+            });
+        }
+        ToClient::OtomatikGiris(sealed) => {
+            drop(a);
+            let me = me.clone();
+            thread::spawn(move || otomatik_giris_sonuc(&me, servis::call(&SvcReq::OtomatikGiris(sealed))));
+        }
+        ToClient::UygulamaKaldir { komut, sig } => {
+            drop(a);
+            uygulama_kaldir(me, SvcReq::UygulamaKaldir { komut, sig }, true);
+        }
     }
+}
+
+/// Uygulama kaldırma isteğini servise iletir (arka planda). `panele`: ara durumlar ve sonuç panele bildirilsin
+/// (telefonun komutunda sonuç yalnızca günlüğe ve bulut durumuna yazılır). Liste değişti: durum hemen gönderilir.
+pub(crate) fn uygulama_kaldir(me: &AgentRef, req: SvcReq, panele: bool) {
+    let me = me.clone();
+    thread::spawn(move || {
+        let status = |done: bool, ok: bool, message: String| {
+            if panele {
+                lock(&me).send(ToServer::UygulamaDurum { done, ok, message });
+            }
+        };
+        status(false, true, tr!("Başladı").into());
+        let (ok, message) = servis::uygulama_kaldir(req, |m| status(false, true, m.to_string()));
+        lock(&me).log(format!("🧹 {message}"));
+        status(true, ok, message);
+        refresh_service(&me);
+    });
+}
+
+/// Servisin otomatik giriş yanıtını günlüğe yazar ve panele bildirir; yeni durum hemen gönderilir.
+pub(crate) fn otomatik_giris_sonuc(me: &AgentRef, resp: Result<SvcResp, String>) {
+    let (ok, message) = match resp {
+        Ok(SvcResp::Done { ok, message, .. }) => (ok, message),
+        Ok(SvcResp::Error(e)) | Err(e) => (false, tr!("Otomatik giriş ayarlanamadı: {hata}", hata = e)),
+        Ok(_) => (false, tr!("Otomatik giriş ayarlanamadı: beklenmeyen servis yanıtı").to_string()),
+    };
+    {
+        let a = lock(me);
+        a.log(format!("🔑 {message}"));
+        a.send(ToServer::OtomatikGirisSonuc { ok, message });
+    }
+    refresh_service(me);
 }
 
 /// Yönetimin / telefonun mesajı: kilitliyse kilit ekranında, değilse pencerede gösterilir.

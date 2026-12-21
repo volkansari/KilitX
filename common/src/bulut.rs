@@ -182,6 +182,10 @@ pub struct BilgisayarDurumu {
     pub surum: String,
     /// Ağ kartları (telefon "uyandır" komutuna MAC adreslerini ekler)
     pub nics: Vec<NetIface>,
+    /// Oturum açabilen hesaplar ve otomatik giriş ayarı (yönetici telefonu değiştirebilir; servis yoksa `None`)
+    pub otomatik_giris: Option<crate::otomatik_giris::Durum>,
+    /// Kurulu uygulamalar (kısaltılmış, bkz. `uygulama::bulut_listesi`; servis yoksa `None`)
+    pub uygulamalar: Option<Vec<crate::uygulama::Uygulama>>,
     /// Yazılma zamanı (unix saniye); eskiyse bilgisayar kapalı sayılır
     pub t: i64,
 }
@@ -324,6 +328,12 @@ pub enum Komut {
         bilgisayarlar: Vec<String>,
         islem: OynaticiKomutu,
     },
+    // Yalnızca yönetici
+    /// Seçilen bilgisayarların otomatik giriş hesabını değiştir (`ayar.hesap` boş: kapat). Ajan
+    /// kaydı açmadan servise iletir; servis yönetici anahtarını kendisi doğrular ve uygular.
+    OtomatikGiris { bilgisayarlar: Vec<String>, ayar: crate::otomatik_giris::Ayar },
+    /// Seçilen bilgisayarlardan bu adlı uygulamaları arka planda kaldır. Ajan kaydı açmadan servise iletir.
+    UygulamaKaldir { bilgisayarlar: Vec<String>, uygulamalar: Vec<String> },
 }
 
 impl Komut {
@@ -349,6 +359,9 @@ impl Komut {
             Komut::Kilitle { grup } | Komut::KilidiAc { grup } | Komut::Zil { grup } => grup,
             Komut::Mesaj { grup, .. } | Komut::Guc { grup, .. } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => grup,
             Komut::Uyandir { .. } => return true,
+            Komut::OtomatikGiris { bilgisayarlar, .. } | Komut::UygulamaKaldir { bilgisayarlar, .. } => {
+                return bilgisayarlar.iter().any(|b| b == id)
+            }
         };
         g.as_ref().is_none_or(|h| h.list().iter().any(|t| target_matches(t, group, id)))
     }
@@ -716,6 +729,34 @@ mod rtdb {
 mod tests {
     use super::*;
     use crate::models::targets;
+
+    #[test]
+    fn auto_login_command_from_phone() {
+        // mobil/test/otomatik_giris_test.dart ile aynı biçim.
+        let j = r#"{"tur":"otomatik_giris","bilgisayarlar":["1","2"],"ayar":{"hesap":"ogrenci","sifre":"gizli"}}"#;
+        let k: Komut = serde_json::from_str(j).unwrap();
+        assert!(!k.teacher_allowed());
+        assert!(k.targets("10-A", "2") && !k.targets("10-A", "3"));
+        let Komut::OtomatikGiris { ayar, .. } = k else { panic!() };
+        assert_eq!((ayar.hesap.as_str(), ayar.sifre.as_str()), ("ogrenci", "gizli"));
+        // Eski telefonun / panelin bilmediği alan yok; durum kaydı eski istemcide de okunur.
+        let d: BilgisayarDurumu = serde_json::from_str(r#"{"ad":"pc","t":1}"#).unwrap();
+        assert!(d.otomatik_giris.is_none());
+    }
+
+    #[test]
+    fn app_removal_command_from_phone() {
+        // mobil/test/uygulama_test.dart ile aynı biçim.
+        let j = r#"{"tur":"uygulama_kaldir","bilgisayarlar":["1","5"],"uygulamalar":["Oyun"]}"#;
+        let k: Komut = serde_json::from_str(j).unwrap();
+        assert!(!k.teacher_allowed());
+        assert!(k.targets("", "5") && !k.targets("", "2"));
+        let Komut::UygulamaKaldir { uygulamalar, .. } = k else { panic!() };
+        assert_eq!(uygulamalar, ["Oyun"]);
+        // Telefonun okuduğu durum kaydı
+        let d: BilgisayarDurumu = serde_json::from_str(r#"{"ad":"pc","t":1,"uygulamalar":[{"ad":"Oyun","surum":"1.0","sessiz":true}]}"#).unwrap();
+        assert_eq!(d.uygulamalar.unwrap()[0].ad, "Oyun");
+    }
 
     #[test]
     fn same_mac_keeps_newest_record() {

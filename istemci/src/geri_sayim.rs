@@ -1,7 +1,7 @@
 //! Geriye sayan süre sayacı. Kilit açıkken bildirim alanındaki simgenin menüsünden ayrı bir pencerede
-//! (`kilitx-istemci geri-sayim`), kilitliyken kilit ekranının içinde kurulur ve izlenir. Süreyi ajan tutar:
-//! bilgisayar kilitlense ya da kilidi açılsa da sayaç sürer. Süre dolunca ajan sesi çalar; animasyon kilit
-//! ekranında ya da tam ekran ayrı bir pencerede (`kilitx-istemci geri-sayim bitti`) gösterilir.
+//! (`kilitx-istemci geri-sayim`) kurulur ve izlenir; kilit ekranında gösterilmez. Süreyi ajan tutar:
+//! bilgisayar kilitlense ya da kilidi açılsa da sayaç sürer. Süre dolunca ajan sesi çalar; kilit açıksa
+//! animasyon tam ekran ayrı bir pencerede (`kilitx-istemci geri-sayim bitti`) gösterilir.
 
 use std::io::{self, BufRead, Write};
 use std::sync::{Arc, Mutex};
@@ -150,13 +150,6 @@ fn paint_time(p: &egui::Painter, rect: Rect, r: &Running, text: Color32) {
     let bar = Rect::from_min_max(pos2(rect.left(), rect.bottom() - bar_h), rect.max);
     p.rect_filled(bar, bar_h / 2.0, text.gamma_multiply(0.25));
     p.rect_filled(Rect::from_min_size(bar.min, vec2(bar.width() * r.fraction(), bar_h)), bar_h / 2.0, text);
-}
-
-/// Kilit ekranında sayacın kutusu.
-pub fn paint_badge(p: &egui::Painter, rect: Rect, r: &Running) {
-    p.rect_filled(rect.translate(vec2(0.0, 3.0)), 14.0, Color32::from_black_alpha(60));
-    p.rect(rect, 14.0, color(r.secs()), Stroke::new(1.5_f32, Color32::from_white_alpha(150)), egui::StrokeKind::Inside);
-    paint_time(p, rect.shrink2(vec2(16.0, 9.0)), r, Color32::WHITE);
 }
 
 /// Süren sayaç ve "Sayacı durdur" düğmesi; düğmeye basıldıysa `true`.

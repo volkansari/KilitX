@@ -139,6 +139,12 @@ pub struct ClientExt {
     pub reported_name: String,
     /// Eklenti kimliği -> son eklenti işleminin durumu
     pub eklenti: BTreeMap<String, UpdateState>,
+    /// Servisin teklifini bekleyen otomatik giriş ayarı (şifre teklif gelince şifrelenip silinir)
+    pub otomatik_bekleyen: Option<kilitx_common::otomatik_giris::Ayar>,
+    /// Son otomatik giriş ayarının durumu
+    pub otomatik: Option<UpdateState>,
+    /// Son uygulama kaldırma işleminin durumu
+    pub uygulama: Option<UpdateState>,
 }
 
 #[derive(Clone, Debug)]
@@ -451,6 +457,84 @@ impl Shared {
         n
     }
 
+    /// Seçilen bilgisayarlarda otomatik giriş hesabını değiştirir (`ayar.hesap` boş: kapatır). Her bilgisayarın
+    /// servisinden tek kullanımlık bir teklif istenir; ayar gelen teklife şifrelenip imzalanır (`net::handle_otomatik_teklif`).
+    /// Dönen: (gönderilen sayısı, atlananlar: "ad: neden").
+    pub fn otomatik_giris(&mut self, ids: &[String], ayar: &kilitx_common::otomatik_giris::Ayar) -> (usize, Vec<String>) {
+        let mut sent = 0;
+        let mut skipped = Vec::new();
+        for id in ids {
+            let Some(c) = self.clients.get_mut(id) else { continue };
+            let why = otomatik_engel(c, &ayar.hesap);
+            if let Some(why) = why {
+                skipped.push(format!("{}: {why}", c.hostname));
+                continue;
+            }
+            if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::OtomatikGirisIste).is_ok()) {
+                c.ext.otomatik_bekleyen = Some(ayar.clone());
+                c.ext.otomatik = Some(UpdateState { done: false, ok: true, message: tr!("Gönderildi").into() });
+                sent += 1;
+            }
+        }
+        let what = if ayar.hesap.is_empty() { tr!("kapatma").to_string() } else { ayar.hesap.clone() };
+        self.log(tr!("🔑 {n} bilgisayara otomatik giriş ayarı gönderildi ({hesap})", n = sent, hesap = what));
+        (sent, skipped)
+    }
+
+    /// Seçilen uygulamaları bilgisayarlardan arka planda kaldırır. Her bilgisayara yalnızca orada kurulu
+    /// olanlar, kendi servis kimliğine ve zamana bağlı, panel anahtarıyla imzalı bir komutla gider
+    /// (bkz. `kilitx_common::uygulama`). Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
+    pub fn uygulama_kaldir(&mut self, ids: &[String], adlar: &[String]) -> (usize, Vec<String>) {
+        use kilitx_common::uygulama::{komut_mesaji, KaldirKomut};
+        let now = kilitx_common::totp::unix_now();
+        let mut gonderilen = Vec::new();
+        let mut skipped = Vec::new();
+        for id in ids {
+            let Some(c) = self.clients.get(id) else { continue };
+            let kurulu: Vec<String> = c
+                .ext
+                .info
+                .uygulamalar
+                .as_ref()
+                .map(|l| adlar.iter().filter(|a| l.iter().any(|u| u.ad == **a)).cloned().collect())
+                .unwrap_or_default();
+            let why = if !c.online || c.tx.is_none() {
+                Some(tr!("çevrimdışı").to_string())
+            } else if c.ext.info.uygulamalar.is_none() {
+                Some(tr!("KilitX servisi çalışmıyor ya da istemci eski (1.29 gerekir)").to_string())
+            } else if c.ext.info.service_pub.len() != 32 {
+                Some(tr!("KilitX servisi çalışmıyor").to_string())
+            } else if self
+                .data
+                .service_keys
+                .get(id)
+                .is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub))
+            {
+                Some(tr!("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)").to_string())
+            } else if kurulu.is_empty() {
+                Some(tr!("seçilen uygulamalar kurulu değil").to_string())
+            } else {
+                None
+            };
+            if let Some(why) = why {
+                skipped.push(format!("{}: {why}", c.hostname));
+                continue;
+            }
+            let komut = KaldirKomut { uygulamalar: kurulu.into_iter().take(100).collect(), unix: now };
+            let sig = self.panel_id.sign(&komut_mesaji(&c.ext.info.service_pub, &komut));
+            if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::UygulamaKaldir { komut, sig }).is_ok()) {
+                gonderilen.push(id.clone());
+            }
+        }
+        for id in &gonderilen {
+            if let Some(c) = self.clients.get_mut(id) {
+                c.ext.uygulama = Some(UpdateState { done: false, ok: true, message: tr!("Komut gönderildi").into() });
+            }
+        }
+        self.log(tr!("🧹 {n} bilgisayara uygulama kaldırma komutu gönderildi: {uygulamalar}", n = gonderilen.len(), uygulamalar = adlar.join(", ")));
+        (gonderilen.len(), skipped)
+    }
+
     /// KilitX'i seçilen bilgisayarlardan kaldırır. Her bilgisayara, kendi servis kimliğine ve zamana
     /// bağlı, panel anahtarıyla imzalı bir komut gider; servis yalnızca sabitlediği panelin imzasını
     /// kabul eder. Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
@@ -732,6 +816,24 @@ impl Shared {
             }
         }
     }
+}
+
+/// Bu bilgisayara otomatik giriş ayarı gönderilemiyorsa nedeni. `hesap` boşsa kapatma.
+pub fn otomatik_engel(c: &ClientConn, hesap: &str) -> Option<String> {
+    if !c.online || c.tx.is_none() {
+        return Some(tr!("çevrimdışı").into());
+    }
+    let Some(d) = &c.ext.info.otomatik_giris else {
+        return Some(tr!("KilitX servisi çalışmıyor ya da istemci eski (1.29 gerekir)").into());
+    };
+    if !d.hata.is_empty() {
+        return Some(d.hata.clone());
+    }
+    // Windows etki alanı hesabı (ALAN\hesap) listede olmayabilir; şifreyi servis doğrular.
+    if !hesap.is_empty() && !d.var(hesap) && !(d.sifre_gerekir && hesap.contains('\\')) {
+        return Some(tr!("'{hesap}' hesabı bu bilgisayarda yok", hesap = hesap));
+    }
+    None
 }
 
 /// Panelin imza kimliğini yükler; yoksa üretip `panel.key` dosyasına kaydeder.

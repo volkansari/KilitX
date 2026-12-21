@@ -20,6 +20,8 @@ import 'giris.dart';
 import 'hedef.dart';
 import 'i18n.dart';
 import 'main.dart' show MobileKey;
+import 'otomatik_giris.dart';
+import 'uygulama.dart';
 import 'oynat.dart';
 import 'tahta.dart' show DosyaGonderPage;
 import 'totp.dart';
@@ -417,6 +419,19 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
     await _send(null, {'tur': 'uyandir', 'macs': macs}, tr('Uyandırma'));
   }
 
+  Future<void> _otomatik(Object? hedef, List<Bilgisayar> pcs) async {
+    final komut = await otomatikGirisSor(context, pcs);
+    if (komut == null || !mounted) return;
+    final ayar = komut['ayar'] as Map;
+    await _send(hedef, komut, (ayar['hesap'] as String).isEmpty ? tr('Otomatik girişi kapatma') : tr('Otomatik giriş'));
+  }
+
+  Future<void> _uygulama(Object? hedef, List<Bilgisayar> pcs) async {
+    final komut = await Navigator.push<Map<String, dynamic>>(context, MaterialPageRoute(builder: (_) => UygulamaKaldirPage(pcs: pcs)));
+    if (komut == null || !mounted) return;
+    await _send(hedef, komut, tr('Uygulama kaldırma'));
+  }
+
   void _play(Object? hedef, List<Bilgisayar> pcs) {
     Navigator.push(context,
         MaterialPageRoute<void>(builder: (_) => OynatPage(okul: widget.okul, hedef: hedef, pcs: pcs, baslik: hedefMetni(hedef))));
@@ -472,6 +487,10 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
                 _power(hedef, 'Logoff', tr('Oturumu kapat'));
               case 'uyandir':
                 _wake(pcs);
+              case 'otomatik':
+                _otomatik(hedef, pcs);
+              case 'uygulama':
+                _uygulama(hedef, pcs);
               case 'dosya':
                 Navigator.push(context, MaterialPageRoute<void>(builder: (_) => DosyaGonderPage(okul: widget.okul, hedefler: _dosyaHedefi(hedef, pcs))));
             }
@@ -481,6 +500,8 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
             PopupMenuItem(value: 'dosya', child: ListTile(leading: const Icon(Icons.upload_file), title: Text(tr('Dosya gönder')))),
             PopupMenuItem(value: 'zil', child: ListTile(leading: const Icon(Icons.notifications_active_outlined), title: Text(tr('Zil çal')))),
             PopupMenuItem(value: 'uyandir', child: ListTile(leading: const Icon(Icons.alarm), title: Text(tr('Kapalıları uyandır')))),
+            PopupMenuItem(value: 'otomatik', child: ListTile(leading: const Icon(Icons.key), title: Text(tr('Otomatik giriş')))),
+            PopupMenuItem(value: 'uygulama', child: ListTile(leading: const Icon(Icons.cleaning_services_outlined), title: Text(tr('Uygulamaları kaldır')))),
             PopupMenuItem(value: 'kapat', child: ListTile(leading: const Icon(Icons.power_settings_new), title: Text(tr('Kapat')))),
             PopupMenuItem(value: 'yeniden', child: ListTile(leading: const Icon(Icons.restart_alt), title: Text(tr('Yeniden başlat')))),
             PopupMenuItem(value: 'oturum', child: ListTile(leading: const Icon(Icons.logout), title: Text(tr('Oturumu kapat')))),

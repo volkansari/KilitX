@@ -110,6 +110,8 @@ class Bilgisayar {
         acan = j['acan']?.toString(),
         surum = j['surum']?.toString() ?? '',
         nics = (j['nics'] as List? ?? []).whereType<Map>().toList(),
+        otomatikGiris = OtomatikDurum.fromJson(j['otomatik_giris']),
+        uygulamalar = j['uygulamalar'] is List ? (j['uygulamalar'] as List).whereType<Map>().map(Uygulama.fromJson).toList() : null,
         t = (j['t'] as num?)?.toInt() ?? 0;
   final String id;
   final String ad;
@@ -118,10 +120,55 @@ class Bilgisayar {
   final String? acan;
   final String surum;
   final List<Map> nics;
+
+  /// Oturum açabilen hesaplar ve otomatik giriş ayarı (null: KilitX servisi yok ya da eski sürüm)
+  final OtomatikDurum? otomatikGiris;
+
+  /// Kurulu uygulamalar (null: KilitX servisi yok ya da eski sürüm)
+  final List<Uygulama>? uygulamalar;
   final int t;
 
   bool get online => (unixNow() - t).abs() <= onlineSecs;
   List<String> get macs => nics.map((n) => n['mac']?.toString() ?? '').where((m) => m.isNotEmpty).toList();
+}
+
+/// Kurulu bir uygulama (common/src/uygulama.rs: Uygulama).
+class Uygulama {
+  const Uygulama(this.ad, this.surum, this.sessiz);
+  final String ad;
+  final String surum;
+
+  /// Soru sormadan kaldırılabilir mi
+  final bool sessiz;
+
+  static Uygulama fromJson(Map j) => Uygulama(j['ad']?.toString() ?? '', j['surum']?.toString() ?? '', j['sessiz'] == true);
+}
+
+/// Bir bilgisayarın otomatik giriş durumu (common/src/otomatik_giris.rs: Durum).
+class OtomatikDurum {
+  const OtomatikDurum({required this.hesaplar, required this.hesap, required this.sifreGerekir, required this.hata});
+  final List<String> hesaplar;
+
+  /// Otomatik açılan hesap (boş: kapalı)
+  final String hesap;
+
+  /// Windows: hesabın şifresi gerekir
+  final bool sifreGerekir;
+
+  /// Ayarlanamıyorsa nedeni (boş: ayarlanabilir)
+  final String hata;
+
+  static OtomatikDurum? fromJson(Object? j) {
+    if (j is! Map) return null;
+    return OtomatikDurum(
+      hesaplar: (j['hesaplar'] as List? ?? []).map((e) => '$e').toList(),
+      hesap: j['hesap']?.toString() ?? '',
+      sifreGerekir: j['sifre_gerekir'] == true,
+      hata: j['hata']?.toString() ?? '',
+    );
+  }
+
+  bool iceriyor(String h) => hesaplar.any((x) => x.toLowerCase() == h.toLowerCase());
 }
 
 /// Üreticinin karta verdiği kalıcı MAC adresi (büyük harf, ":" ile); boş, çok noktaya yayın ya da yerel
