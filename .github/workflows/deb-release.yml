@@ -85,15 +85,15 @@ jobs:
           $arch = "${{ matrix.arch }}"
           $bin = "target/${{ matrix.target }}/release"
           New-Item -ItemType Directory -Force dist, pkg | Out-Null
-          Copy-Item "$bin/kilitx-istemci.exe", "$bin/lab-yonetim.exe" pkg/
-          $files = @("pkg/kilitx-istemci.exe", "pkg/lab-yonetim.exe")
+          Copy-Item "$bin/kilitx-istemci.exe", "$bin/kilitx-yonetim.exe" pkg/
+          $files = @("pkg/kilitx-istemci.exe", "pkg/kilitx-yonetim.exe")
           if (Test-Path "$bin/ffmpeg.exe") {
             Copy-Item "$bin/ffmpeg.exe", "$bin/ffmpeg-LICENSE.txt" pkg/
             $files += @("pkg/ffmpeg.exe", "pkg/ffmpeg-LICENSE.txt")
           }
           Compress-Archive -Path $files -DestinationPath "dist/kilitx-windows-$arch.zip"
           # x64 için ayrı .exe dosyaları da yayınlanır (önceki sürümlerle aynı adlar); x86 yalnızca zip ve kurulum.
-          if ($arch -eq "x64") { Copy-Item pkg/kilitx-istemci.exe, pkg/lab-yonetim.exe dist/ }
+          if ($arch -eq "x64") { Copy-Item pkg/kilitx-istemci.exe, pkg/kilitx-yonetim.exe dist/ }
           $sums = if ($arch -eq "x64") { "dist/WINDOWS-SHA256SUMS.txt" } else { "dist/WINDOWS-X86-SHA256SUMS.txt" }
           Get-ChildItem dist -File -Include *.exe, *.zip -Recurse | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))" } | Set-Content $sums
           Get-Content $sums
@@ -134,11 +134,12 @@ jobs:
         run: |
           cargo deb -p kilitx-istemci --no-build
           cargo deb -p kilitx-istemci --variant lab-istemci --no-build
-          cargo deb -p lab-yonetim --no-build
+          cargo deb -p kilitx-yonetim --no-build
+          cargo deb -p kilitx-yonetim --variant lab-yonetim --no-build
           mkdir -p dist
           cp target/debian/*.deb dist/
           mkdir -p dist/kilitx-linux-amd64
-          cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-amd64/
+          cp target/release/kilitx-istemci target/release/kilitx-yonetim dist/kilitx-linux-amd64/
           tar -C dist -czf dist/kilitx-linux-amd64.tar.gz kilitx-linux-amd64
           ls -lh dist
 
@@ -153,12 +154,12 @@ jobs:
         run: |
           RUN=$(ls dist/KilitX-Setup-*-amd64.run)
           sudo sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
-          dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version)"
+          dpkg -s kilitx-istemci kilitx-yonetim | grep -E "^(Package|Status|Version)"
           grep -q '"server": "10.0.0.5"' /etc/kilitx/kurulum.json
           grep -q '"group": "10-A"' /etc/kilitx/kurulum.json
           test -f /etc/xdg/autostart/kilitx.desktop
-          test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
-          test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
+          test -x /usr/bin/kilitx-istemci && test -x /usr/bin/kilitx-yonetim && test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
+          test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/kilitx-yonetim.png
           sudo sh "$RUN" --kaldir --sessiz
           if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi
           test ! -f /etc/kilitx/kurulum.json
@@ -207,12 +208,13 @@ jobs:
             cargo build --release --workspace
             cargo deb -p kilitx-istemci --no-build
             cargo deb -p kilitx-istemci --variant lab-istemci --no-build
-            cargo deb -p lab-yonetim --no-build
+            cargo deb -p kilitx-yonetim --no-build
+            cargo deb -p kilitx-yonetim --variant lab-yonetim --no-build
 
             VERSION="${TAG#v}"
             mkdir -p dist dist/kilitx-linux-i386 setup-payload
             cp target/debian/*.deb dist/
-            cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-i386/
+            cp target/release/kilitx-istemci target/release/kilitx-yonetim dist/kilitx-linux-i386/
             tar -C dist -czf dist/kilitx-linux-i386.tar.gz kilitx-linux-i386
             rm -rf dist/kilitx-linux-i386
             sh packaging/linux/run-olustur.sh "$VERSION" i386 "" target/debian "dist/KilitX-Setup-$VERSION-i386.run"
@@ -228,11 +230,11 @@ jobs:
             apt-get update
             RUN=$(ls /dist/KilitX-Setup-*-i386.run)
             sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
-            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
+            dpkg -s kilitx-istemci kilitx-yonetim | grep -E "^(Package|Status|Version|Architecture)"
             grep -q "\"server\": \"10.0.0.5\"" /etc/kilitx/kurulum.json
             test -f /etc/xdg/autostart/kilitx.desktop
-            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
-            test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
+            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/kilitx-yonetim && test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
+            test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/kilitx-yonetim.png
             /usr/bin/kilitx-istemci --help | head -1
             sh "$RUN" --kaldir --sessiz
             if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi
@@ -282,12 +284,13 @@ jobs:
             cargo build --release --workspace
             cargo deb -p kilitx-istemci --no-build --deb-revision 1pardus23
             cargo deb -p kilitx-istemci --variant lab-istemci --no-build --deb-revision 1pardus23
-            cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-yonetim --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-yonetim --variant lab-yonetim --no-build --deb-revision 1pardus23
 
             VERSION="${TAG#v}"
             mkdir -p dist/kilitx-linux-pardus23-amd64
             cp target/debian/*pardus23*.deb dist/
-            cp target/release/kilitx-istemci target/release/lab-yonetim dist/kilitx-linux-pardus23-amd64/
+            cp target/release/kilitx-istemci target/release/kilitx-yonetim dist/kilitx-linux-pardus23-amd64/
             tar -C dist -czf dist/kilitx-linux-pardus23-amd64.tar.gz kilitx-linux-pardus23-amd64
             rm -rf dist/kilitx-linux-pardus23-amd64
             mkdir -p pardus-debs
@@ -311,12 +314,12 @@ jobs:
             RUN=$(ls /dist/KilitX-Setup-*-pardus23-amd64.run)
             sh "$RUN" --tam --sunucu 10.0.0.5 --grup 10-A --sessiz
             command -v ffmpeg || { echo "ffmpeg (Recommends) kurulmadı"; exit 1; }
-            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Architecture)"
+            dpkg -s kilitx-istemci kilitx-yonetim | grep -E "^(Package|Status|Version|Architecture)"
             grep -q "\"server\": \"10.0.0.5\"" /etc/kilitx/kurulum.json
             grep -q "\"group\": \"10-A\"" /etc/kilitx/kurulum.json
             test -f /etc/xdg/autostart/kilitx.desktop
-            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/lab-yonetim
-            test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/lab-yonetim.png
+            test -x /usr/bin/kilitx-istemci && test -x /usr/bin/kilitx-yonetim && test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
+            test -f /usr/share/icons/hicolor/256x256/apps/kilitx.png && test -f /usr/share/icons/hicolor/256x256/apps/kilitx-yonetim.png
             /usr/bin/kilitx-istemci --help | head -1
             sh "$RUN" --kaldir --sessiz
             if dpkg -s kilitx-istemci >/dev/null 2>&1; then echo "kilitx-istemci kaldırılmadı"; exit 1; fi

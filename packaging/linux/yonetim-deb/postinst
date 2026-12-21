@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+if [ "$1" = "configure" ]; then
+    # Programın adı 1.30'da lab-yonetim -> kilitx-yonetim oldu. Eski yol yeni programa bağlantı olarak kalır:
+    # 1.29 ve öncesinin paneli güncellemeden sonra kendini o yoldan yeniden açar; kullanıcıların kısayolları ve
+    # komutları (lab-yonetim --konsol) da çalışmaya devam eder.
+    if [ ! -e /usr/bin/lab-yonetim ] || [ -L /usr/bin/lab-yonetim ]; then
+        ln -sf kilitx-yonetim /usr/bin/lab-yonetim
+    fi
+fi
+#DEBHELPER#
+exit 0

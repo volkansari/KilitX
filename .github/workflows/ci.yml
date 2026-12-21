@@ -58,7 +58,7 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           $bin = "target\iss-test"
           New-Item -ItemType Directory -Force $bin, dist | Out-Null
-          "lab-yonetim.exe", "kilitx-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
+          "kilitx-yonetim.exe", "kilitx-istemci.exe" | ForEach-Object { Set-Content "$bin\$_" "test" }
           & $iscc /Q "/DAppVersion=0.0.0" "/DBinDir=..\$bin" installer/kilitx.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Eski adlı (LabKilit) gerçek 1.20.0 kurulumunun üzerine sessiz güncelleme: uzaktan güncellemenin yaptığı gibi.
@@ -104,6 +104,7 @@ jobs:
           Assert ((Get-Content "$new\kurulum.json" -Raw -Encoding utf8) -match '"name": "Tahta 10-A"') "bilgisayarın adı kaydedildi"
           Assert (-not (Test-Path $old)) "eski program klasörü kalktı"
           Assert ((Test-Path "$new\kilitx-istemci.exe") -and -not (Test-Path "$new\lab-istemci.exe")) "istemci yeni adıyla kuruldu"
+          Assert ((Test-Path "$new\kilitx-yonetim.exe") -and -not (Test-Path "$new\lab-yonetim.exe")) "panel yeni adıyla kuruldu"
           Assert ($(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run").KilitX -like "*\kilitx-istemci.exe*") "otomatik başlatma yeni adla"
           Assert ((Test-Path $newKey) -and (Get-FileHash $newKey).Hash -eq $id) "servis kimliği ve anahtarları taşındı"
           Assert (-not (Test-Path "$env:ProgramData\LabKilit")) "eski servis klasörü kalktı"
@@ -170,7 +171,8 @@ jobs:
             cargo build --release --workspace
             cargo deb -p kilitx-istemci --no-build --deb-revision 1pardus23
             cargo deb -p kilitx-istemci --variant lab-istemci --no-build --deb-revision 1pardus23
-            cargo deb -p lab-yonetim --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-yonetim --no-build --deb-revision 1pardus23
+            cargo deb -p kilitx-yonetim --variant lab-yonetim --no-build --deb-revision 1pardus23
             mkdir -p /tmp/debs && cp target/debian/*pardus23*.deb /tmp/debs/
             sh packaging/linux/run-olustur.sh 0.0.0 amd64 -pardus23 /tmp/debs /tmp/kurulum.run
             # Eski adlı (lab-kilit) gerçek bir 1.20.0 kurulumunun üzerine: ayarlar ve anahtarlar yeni adlara taşınmalı.
@@ -188,11 +190,19 @@ jobs:
                 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
             }
             # 1. adım: eski istemci lab-istemci adlı dosyayı ister; program yeni adına geçer, eski yol da çalışır.
+            # Panel de öyle: eski panel lab-yonetim adlı dosyayı ister ve kendini /usr/bin/lab-yonetim yolundan açar.
             uzak /tmp/debs/lab-istemci_*.deb /tmp/debs/lab-yonetim_*.deb
             test "$(readlink /usr/bin/lab-istemci)" = kilitx-istemci
             /usr/bin/lab-istemci --help > /dev/null
+            test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
+            test -x /usr/bin/kilitx-yonetim
             # 2. adım: sonraki güncelleme paketin adını da değiştirir.
             uzak /tmp/debs/kilitx-istemci_*.deb
+            uzak /tmp/debs/kilitx-yonetim_*.deb
+            if dpkg -s lab-yonetim 2>/dev/null | grep -q "ok installed"; then echo "eski panel paketi kaldı"; exit 1; fi
+            test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
+            grep -qx "Exec=/usr/bin/kilitx-yonetim" /usr/share/applications/kilitx-yonetim.desktop
+            test ! -e /usr/share/applications/lab-yonetim.desktop
             cat /tmp/systemctl.log
             if grep -E "^(stop|disable).* ?kilitx-servis|^restart" /tmp/systemctl.log; then echo "güncelleme servisi durdurdu"; exit 1; fi
             test "$(readlink /usr/bin/lab-istemci)" = kilitx-istemci
@@ -247,7 +257,8 @@ jobs:
             grep -q "\"name\": \"Laboratuvar\"" /etc/kilitx/kurulum.json
             grep -qx "autologin-user=yonetici" /etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf
             rm /etc/X11/default-display-manager
-            dpkg -s kilitx-istemci lab-yonetim | grep -E "^(Package|Status|Version|Depends)"
+            dpkg -s kilitx-istemci kilitx-yonetim | grep -E "^(Package|Status|Version|Depends)"
+            test "$(readlink /usr/bin/lab-yonetim)" = kilitx-yonetim
             /usr/bin/kilitx-istemci --help | head -1
             # KilitX servisi: systemd birimi paketle gelir; root olarak açılınca gizli klasörünü kurar.
             test -f /lib/systemd/system/kilitx-servis.service

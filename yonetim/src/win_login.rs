@@ -3,7 +3,7 @@
 //! planda öğrenci bilgisayarlarını yönetmeye devam eder; yalnızca arayüz kapalıdır.
 //!
 //! Şifre Argon2id ile özetlenip `yonetim.json` içinde saklanır. Unutulursa:
-//! `lab-yonetim --sifre-sifirla` (bir sonraki açılışta yeni şifre belirlenir).
+//! `kilitx-yonetim --sifre-sifirla` (bir sonraki açılışta yeni şifre belirlenir).
 
 use std::time::{Duration, Instant};
 
@@ -326,7 +326,7 @@ impl LoginGate {
         }
         ui.add_space(6.0);
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new(tr!("Şifreyi unuttuysanız: lab-yonetim --sifre-sifirla")).size(12.0).color(MUTED));
+            ui.label(RichText::new(tr!("Şifreyi unuttuysanız: kilitx-yonetim --sifre-sifirla")).size(12.0).color(MUTED));
         });
     }
 }

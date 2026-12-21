@@ -2,7 +2,7 @@
 Type=Application
 Name=KilitX Yönetim
 Comment=Bilgisayar laboratuvarı yönetim paneli
-Exec=/usr/bin/lab-yonetim
-Icon=lab-yonetim
+Exec=/usr/bin/kilitx-yonetim
+Icon=kilitx-yonetim
 Terminal=false
 Categories=Education;Network;

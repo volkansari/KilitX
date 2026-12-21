@@ -9,7 +9,7 @@ Okul bilgisayar laboratuvarları ve akıllı tahtalar için kilit ve uzaktan yö
 
 | Program | Nerede çalışır | Görevi |
 |---|---|---|
-| `lab-yonetim` | Öğretmen / yönetim bilgisayarı | Bilgisayarları listeler, kilitler, açar, mesaj, dosya ve komut gönderir; anahtar, duyuru, bildirim ve ayarları yönetir |
+| `kilitx-yonetim` | Öğretmen / yönetim bilgisayarı | Bilgisayarları listeler, kilitler, açar, mesaj, dosya ve komut gönderir; anahtar, duyuru, bildirim ve ayarları yönetir |
 | `kilitx-istemci` | Her öğrenci bilgisayarı | Arka planda çalışır; kilit ekranını gösterir, komutları uygular, gönderilen dosyaları alır |
 
 Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
@@ -105,7 +105,7 @@ Gerekenler: [Rust](https://rustup.rs) 1.87 veya üzeri.
 cargo build --release
 ```
 
-Çıktılar `target/release/` altında oluşur: `lab-yonetim(.exe)` ve `kilitx-istemci(.exe)`.
+Çıktılar `target/release/` altında oluşur: `kilitx-yonetim(.exe)` ve `kilitx-istemci(.exe)`.
 
 - **Windows:** Ek bir şey gerekmez (MSVC araç zinciri). Release derlemesinde konsol penceresi açılmaz.
 - **Linux:** Grafik arayüz için X11/Wayland ve OpenGL kütüphaneleri gerekir (masaüstü dağıtımlarında hazır gelir).
@@ -118,7 +118,7 @@ Her sürümde 64 bit Windows için `KilitX-Setup-<sürüm>-x64.exe`, 32 bit Wind
 
 | Kurulum türü | Kurulanlar |
 |---|---|
-| Öğretmen / yönetim bilgisayarı | `lab-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, UDP 7879) |
+| Öğretmen / yönetim bilgisayarı | `kilitx-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, UDP 7879) |
 | Öğrenci bilgisayarı | `kilitx-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "KilitX" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
 | Tam kurulum | İkisi birden |
 
@@ -198,7 +198,7 @@ Pardus 23 için her sürümde Debian 12 üzerinde derlenmiş ayrı dosyalar yay�
 | Dosya | İçerik |
 |---|---|
 | `KilitX-Setup-<sürüm>-pardus23-amd64.run` | Kurulum programı (önerilen) |
-| `kilitx-istemci_<sürüm>-1pardus23_amd64.deb`, `lab-yonetim_<sürüm>-1pardus23_amd64.deb` | Debian paketleri |
+| `kilitx-istemci_<sürüm>-1pardus23_amd64.deb`, `kilitx-yonetim_<sürüm>-1pardus23_amd64.deb` | Debian paketleri |
 | `lab-istemci_<sürüm>-1pardus23_amd64.deb` | Geçiş paketi: 1.24 ve öncesi istemciler uzaktan güncellemede bu adı arar (programın eski adı). Elle kurmayın |
 | `kilitx-linux-pardus23-amd64.tar.gz` | Yalnızca çalıştırılabilir dosyalar |
 | `LINUX-PARDUS23-SHA256SUMS.txt` | Sağlama toplamları |
@@ -234,13 +234,13 @@ GNOME 49 ve sonrası X11 oturumunu kaldırdı. Bu sürümlerde öğrenci bilgisa
 Paketleri elle kurmak isterseniz:
 ```bash
 sudo apt install ./kilitx-istemci_*.deb   # öğrenci (eski lab-istemci paketinin yerine geçer)
-sudo apt install ./lab-yonetim_*.deb   # öğretmen
+sudo apt install ./kilitx-yonetim_*.deb   # öğretmen
 ```
 
 ### Elle kurulum
 
 #### 1. Öğretmen bilgisayarı
-1. `lab-yonetim.exe` dosyasını çalıştırın.
+1. `kilitx-yonetim.exe` dosyasını çalıştırın.
 2. Güvenlik duvarında şu portlara izin verin (yönetici komut isteminde):
    ```bat
    netsh advfirewall firewall add rule name="KilitX TCP" dir=in action=allow protocol=TCP localport=7877,7878
@@ -270,9 +270,10 @@ Yönetim paneli açılışta GitHub'daki son sürümü denetler. Yeni sürüm va
 | Panelin kurulu olduğu sistem | İndirilen dosya | Nasıl kurulur |
 |---|---|---|
 | Windows 64 / 32 bit | `KilitX-Setup-<sürüm>-x64.exe` / `-x86.exe` | Yönetici onayıyla sessiz kurulum. Önceki bileşen seçimi ve istemci ayarları korunur. Panel kapanır, kurulum bitince yeniden açılır. |
-| Debian / Ubuntu (amd64, i386) | `lab-yonetim_<sürüm>-1_<mimari>.deb` | `pkexec apt-get install` (yönetici parolası sorulur). Panel yeniden açılır. |
-| Pardus 23 / Debian 12 | `lab-yonetim_<sürüm>-1pardus23_amd64.deb` | Aynı şekilde. Pardus sürümü her zaman Pardus paketlerini indirir. |
+| Debian / Ubuntu (amd64, i386) | `kilitx-yonetim_<sürüm>-1_<mimari>.deb` | `apt-get install`, yönetici yetkisiyle (bkz. Yönetici yetkisi gereken işler). Panel yeniden açılır. |
+| Pardus 23 / Debian 12 | `kilitx-yonetim_<sürüm>-1pardus23_amd64.deb` | Aynı şekilde. Pardus sürümü her zaman Pardus paketlerini indirir. |
 
+- Panelin programı ve paketi 1.30'da `lab-yonetim` adından `kilitx-yonetim` adına geçti. 1.29 ve öncesi paneller güncellemeyi eski adla ister: her sürümde `lab-yonetim_…deb` adlı, içeriği aynı bir geçiş paketi yayımlanır; bir sonraki güncellemede paketin adı da değişir. Linux'ta `/usr/bin/lab-yonetim` yeni programa bağlantı olarak kalır, Windows'ta kurulum eski `lab-yonetim.exe` dosyasını ve kısayolları yeniler.
 - Aynı bilgisayarda öğrenci istemcisi de kuruluysa (tam kurulum) o da birlikte güncellenir. Linux'ta çalışan istemci, oturum yeniden açılınca yeni sürüme geçer.
 - Taşınabilir zip ile çalıştırılan panel kendini kurmaz; sürüm sayfasını açar.
 - Açılıştaki denetim güncelleme penceresindeki kutuyla kapatılabilir.
@@ -368,7 +369,7 @@ Silinen bir mobil anahtar, çevrimdışı bilgisayarlardan ancak yönetime yenid
 
 ### Konsol modu (grafik arayüz olmadan)
 ```bash
-lab-yonetim --konsol
+kilitx-yonetim --konsol
 > liste
 > kilitle hepsi
 > ac PC-05
@@ -383,7 +384,7 @@ Panel ilk açılışta bir yönetici şifresi belirlemenizi ister (en az 6 karak
 - **Otomatik giriş:** şifre belirlerken ya da **Ayarlar → 🔐 Panel** sekmesinden "Bu bilgisayarda panel açılırken şifre sorma" seçilebilir. Bu durumda bilgisayarınızın oturumunu kilitli tutun.
 - Aynı sekmeden şifre değiştirilir ve **🔒 Paneli şimdi kilitle** ile panel şifre ekranına döner.
 - Şifre ekranı açıkken panel arka planda çalışmaya devam eder; öğrenci bilgisayarları zamanlamaya göre kilitlenir.
-- Şifreyi unuttuysanız paneli kapatıp `lab-yonetim --sifre-sifirla` çalıştırın; panel bir sonraki açılışta yeni şifre belirlemenizi ister.
+- Şifreyi unuttuysanız paneli kapatıp `kilitx-yonetim --sifre-sifirla` çalıştırın; panel bir sonraki açılışta yeni şifre belirlemenizi ister.
 - Konsol modu (`--konsol`) şifre sormaz; yalnızca bilgisayarın yerel kullanıcısı tarafından başlatılabilir.
 
 ### Yönetici yetkisi gereken işler
@@ -625,7 +626,7 @@ Ayrıntılar: [locales/README.md](locales/README.md).
 ```
            UDP 7879 (keşif)
  ┌──────────────┐ <──────────────────── ┌──────────────┐
- │ lab-yonetim  │  TCP 7878 (komutlar)   │ kilitx-istemci  │──┐ kilit ekranı (ayrı süreç,
+ │kilitx-yonetim│  TCP 7878 (komutlar)   │ kilitx-istemci  │──┐ kilit ekranı (ayrı süreç,
  │ (öğretmen)   │ <────────────────────> │  (öğrenci)   │  │ kapatılırsa yeniden açılır)
  │  TCP 7877 ◄──┼── Drive, medya çekme   │  TCP 7880 ◄──┼──┘ dosya alma
  └──────────────┘    güncelleme          └──────────────┘

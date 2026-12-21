@@ -59,7 +59,7 @@ SolidCompression=yes
 WizardStyle=modern
 LicenseFile=..\LICENSE
 SetupIconFile=..\assets\ikon\kilitx.ico
-UninstallDisplayIcon={app}\lab-yonetim.exe
+UninstallDisplayIcon={app}\kilitx-yonetim.exe
 UninstallDisplayName={#AppName}
 CloseApplications=yes
 
@@ -73,7 +73,7 @@ Name: "tam"; Description: "Tam kurulum (yönetim + istemci)"
 Name: "ozel"; Description: "Özel kurulum"; Flags: iscustom
 
 [Components]
-Name: "yonetim"; Description: "Yönetim paneli (lab-yonetim)"; Types: ogretmen tam
+Name: "yonetim"; Description: "Yönetim paneli (kilitx-yonetim)"; Types: ogretmen tam
 Name: "istemci"; Description: "Öğrenci istemcisi (kilitx-istemci, kilit ekranı)"; Types: ogrenci tam
 
 [Tasks]
@@ -82,7 +82,7 @@ Name: "gonderkisayol"; Description: "Masaüstüne KilitX kısayolu koy"; GroupDe
 Name: "masaustu"; Description: "Masaüstüne yönetim paneli kısayolu koy"; GroupDescription: "Yönetim:"; Components: yonetim
 
 [Files]
-Source: "{#BinDir}\lab-yonetim.exe"; DestDir: "{app}"; Components: yonetim; Flags: ignoreversion
+Source: "{#BinDir}\kilitx-yonetim.exe"; DestDir: "{app}"; Components: yonetim; Flags: ignoreversion
 Source: "{#BinDir}\kilitx-istemci.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
 ; KilitX servisi (uzaktan güncelleme, çevrimdışı mobil kod): SYSTEM olarak ayrı adlı kopyadan çalışır,
 ; böylece güncelleme sırasında kilitx-istemci.exe kilitli kalmaz.
@@ -100,6 +100,8 @@ Source: "..\README.md"; DestDir: "{app}"; DestName: "BENIOKU.md"; Flags: ignorev
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [InstallDelete]
+; 1.29 ve öncesi: yönetim panelinin eski adı
+Type: files; Name: "{app}\lab-yonetim.exe"
 ; 1.24 ve öncesi: istemcinin eski adı
 Type: files; Name: "{app}\lab-istemci.exe"
 Type: files; Name: "{app}\dagitim\lab-istemci.exe"
@@ -117,9 +119,9 @@ Type: files; Name: "{commondesktop}\KilitX Dosya Gönder.lnk"
 Type: files; Name: "{group}\KilitX Dosya Gönder.lnk"
 
 [Icons]
-Name: "{group}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim
-Name: "{group}\KilitX Yönetim (konsol)"; Filename: "{app}\lab-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
-Name: "{autodesktop}\KilitX Yönetim"; Filename: "{app}\lab-yonetim.exe"; Components: yonetim; Tasks: masaustu
+Name: "{group}\KilitX Yönetim"; Filename: "{app}\kilitx-yonetim.exe"; Components: yonetim
+Name: "{group}\KilitX Yönetim (konsol)"; Filename: "{app}\kilitx-yonetim.exe"; Parameters: "--konsol"; Components: yonetim
+Name: "{autodesktop}\KilitX Yönetim"; Filename: "{app}\kilitx-yonetim.exe"; Components: yonetim; Tasks: masaustu
 Name: "{group}\KilitX"; Filename: "{app}\kilitx-istemci.exe"; Parameters: "pencere"; Components: istemci
 Name: "{commondesktop}\KilitX"; Filename: "{app}\kilitx-istemci.exe"; Parameters: "pencere"; Components: istemci; Tasks: gonderkisayol
 Name: "{group}\KilitX Kaldır"; Filename: "{uninstallexe}"
@@ -143,9 +145,9 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""K
 ; KilitX servisini zamanlanmış görev olarak kaydet ve başlat (açılışta, SYSTEM)
 Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kur"; Flags: runhidden; Components: istemci; StatusMsg: "KilitX servisi kuruluyor..."
 ; Kurulum bitince
-Filename: "{app}\lab-yonetim.exe"; Description: "KilitX Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
+Filename: "{app}\kilitx-yonetim.exe"; Description: "KilitX Yönetim panelini başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser; Components: yonetim
 ; Panelden yapılan güncellemede (/PANELIBASLAT=1) kurulum bitince panel yeniden açılır.
-Filename: "{app}\lab-yonetim.exe"; Flags: nowait runasoriginaluser; Components: yonetim; Check: PanelBaslat
+Filename: "{app}\kilitx-yonetim.exe"; Flags: nowait runasoriginaluser; Components: yonetim; Check: PanelBaslat
 Filename: "{app}\kilitx-istemci.exe"; Description: "KilitX istemcisini şimdi başlat"; Flags: postinstall nowait skipifsilent runasoriginaluser unchecked; Components: istemci
 
 [UninstallRun]
@@ -155,7 +157,8 @@ Filename: "{app}\kilitx-servis.exe"; Parameters: "servis-kaldir"; Flags: runhidd
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-servis.exe"; Flags: runhidden; RunOnceId: "KillServis"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-istemci.exe"; Flags: runhidden; RunOnceId: "KillIstemci"
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-istemci.exe"; Flags: runhidden; RunOnceId: "KillEskiIstemci"
-Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-yonetim.exe"; Flags: runhidden; RunOnceId: "KillYonetim"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im kilitx-yonetim.exe"; Flags: runhidden; RunOnceId: "KillYonetim"
+Filename: "{sys}\taskkill.exe"; Parameters: "/f /im lab-yonetim.exe"; Flags: runhidden; RunOnceId: "KillEskiYonetim"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX TCP"""; Flags: runhidden; RunOnceId: "FwTcp"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX UDP"""; Flags: runhidden; RunOnceId: "FwUdp"
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX Dosya"""; Flags: runhidden; RunOnceId: "FwDosya"
@@ -520,6 +523,8 @@ begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   { 1.24 ve öncesindeki adı }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-istemci.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-yonetim.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  { 1.29 ve öncesindeki adı }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im lab-yonetim.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Result := '';
 end;

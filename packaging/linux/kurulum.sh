@@ -1,7 +1,7 @@
 #!/bin/sh
 # KilitX @VERSION@ - Debian / Ubuntu / Pardus kurulum programı
 #
-# Bu dosya kendi içinde lab-yonetim ve kilitx-istemci .deb paketlerini taşır.
+# Bu dosya kendi içinde kilitx-yonetim ve kilitx-istemci .deb paketlerini taşır.
 #
 # Kullanım:
 #   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run                 (soru sorarak kurar)
@@ -10,7 +10,7 @@
 #   sudo sh KilitX-Setup-@VERSION@@SUFFIX@-@ARCH@.run --kaldir
 #
 # Seçenekler:
-#   --ogretmen         yönetim panelini kurar (lab-yonetim)
+#   --ogretmen         yönetim panelini kurar (kilitx-yonetim)
 #   --ogrenci          öğrenci istemcisini kurar (kilitx-istemci)
 #   --tam              ikisini birden kurar
 #   --sunucu <adres>   öğrenci bilgisayarı için yönetim bilgisayarının adresi (boş: ağda otomatik bul)
@@ -207,9 +207,10 @@ do_uninstall() {
   fi
   pkill -x kilitx-istemci 2>/dev/null || true
   pkill -x lab-istemci 2>/dev/null || true
+  pkill -x kilitx-yonetim 2>/dev/null || true
   pkill -x lab-yonetim 2>/dev/null || true
-  # lab-istemci: istemci paketinin 1.24 ve öncesindeki adı
-  for p in kilitx-istemci lab-istemci lab-yonetim; do
+  # lab-istemci / lab-yonetim: paketlerin 1.24 / 1.29 ve öncesindeki adları
+  for p in kilitx-istemci lab-istemci kilitx-yonetim lab-yonetim; do
     if dpkg -s "$p" >/dev/null 2>&1; then
       # purge: /etc altındaki autostart dosyası da silinsin
       apt-get purge -y "$p" 2>/dev/null || dpkg -P "$p"
@@ -696,9 +697,9 @@ extract_payload "$TMP"
 
 PKGS=""
 case "$ROLE" in
-  ogretmen) PKGS="$(ls "$TMP"/lab-yonetim_*.deb)" ;;
+  ogretmen) PKGS="$(ls "$TMP"/kilitx-yonetim_*.deb)" ;;
   ogrenci) PKGS="$(ls "$TMP"/kilitx-istemci_*.deb)" ;;
-  tam) PKGS="$(ls "$TMP"/lab-yonetim_*.deb) $(ls "$TMP"/kilitx-istemci_*.deb)" ;;
+  tam) PKGS="$(ls "$TMP"/kilitx-yonetim_*.deb) $(ls "$TMP"/kilitx-istemci_*.deb)" ;;
   *) die "Geçersiz kurulum türü: $ROLE" ;;
 esac
 

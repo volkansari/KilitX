@@ -100,7 +100,7 @@ fn main() {
         }),
     ) {
         eprintln!("{}", kilitx_common::tr!("Arayüz başlatılamadı: {hata}", hata = e));
-        eprintln!("{}", kilitx_common::tr!("Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol"));
+        eprintln!("{}", kilitx_common::tr!("Grafik arayüz olmadan çalıştırmak için: kilitx-yonetim --konsol"));
     }
 }
 

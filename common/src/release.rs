@@ -63,6 +63,17 @@ impl ClientFiles {
     }
 }
 
+/// Yönetim paneli .deb paketinin `version` sürümündeki adı (1.29 ve öncesinde `lab-yonetim`). Sürümde eski adla
+/// bir geçiş paketi de yayımlanır: 1.29 ve öncesi paneller kendi güncellemelerinde onu indirir.
+pub fn panel_package(version: &str) -> &'static str {
+    if at_least(version, "1.30.0") { "kilitx-yonetim" } else { "lab-yonetim" }
+}
+
+/// Bu klasörde yönetim paneli kurulu mu (Windows; 1.29 ve öncesinde programın adı lab-yonetim.exe)?
+pub fn panel_installed_in(dir: &std::path::Path) -> bool {
+    ["kilitx-yonetim.exe", "lab-yonetim.exe"].iter().any(|n| dir.join(n).is_file())
+}
+
 /// İstemci .deb paketinin `version` sürümündeki adı (1.24 ve öncesinde `lab-istemci`).
 pub fn client_package(version: &str) -> &'static str {
     if at_least(version, "1.25.0") { "kilitx-istemci" } else { "lab-istemci" }

@@ -2231,7 +2231,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lab-yonetim"
+name = "kilitx-yonetim"
 version = "1.29.0"
 dependencies = [
  "ab_glyph",

@@ -79,7 +79,8 @@ pub fn plan_for(version: &str, os: &str, arch: &str, variant: Option<&str>, with
                 (_, Some("pardus23")) => ("amd64", "1pardus23", "LINUX-PARDUS23-SHA256SUMS.txt"),
                 _ => ("amd64", "1", "LINUX-SHA256SUMS.txt"),
             };
-            let mut files = vec![format!("lab-yonetim_{version}-{rev}_{deb_arch}.deb")];
+            let panel = kilitx_common::release::panel_package(version);
+            let mut files = vec![format!("{panel}_{version}-{rev}_{deb_arch}.deb")];
             if with_client {
                 let client = kilitx_common::release::client_package(version);
                 files.push(format!("{client}_{version}-{rev}_{deb_arch}.deb"));
@@ -381,7 +382,8 @@ fn install(files: &[PathBuf]) -> Result<(), String> {
             return Err(tr!("Paketler kurulamadı (yetki verilmemiş olabilir). {elle}", elle = manual));
         }
         // Yeni paneli başlat; bu süreç ardından kapanır.
-        let _ = std::process::Command::new("/usr/bin/lab-yonetim").spawn();
+        let yeni = ["/usr/bin/kilitx-yonetim", "/usr/bin/lab-yonetim"].into_iter().find(|p| Path::new(p).exists()).unwrap_or("/usr/bin/kilitx-yonetim");
+        let _ = std::process::Command::new(yeni).spawn();
         Ok(())
     }
 }
@@ -631,6 +633,10 @@ mod tests {
         let p = plan_for("1.25.0", "linux", "x86_64", None, true).unwrap();
         assert_eq!(p.files, ["lab-yonetim_1.25.0-1_amd64.deb", "kilitx-istemci_1.25.0-1_amd64.deb"]);
         assert_eq!(p.sums, "LINUX-SHA256SUMS.txt");
+        // 1.30'da panel paketinin adı değişti.
+        let p = plan_for("1.30.0", "linux", "x86_64", None, true).unwrap();
+        assert_eq!(p.files, ["kilitx-yonetim_1.30.0-1_amd64.deb", "kilitx-istemci_1.30.0-1_amd64.deb"]);
+        assert_eq!(plan_for("1.30.0", "linux", "x86", Some("pardus23"), false).unwrap().files, ["kilitx-yonetim_1.30.0-1_i386.deb"]);
         let p = plan_for("1.5.0", "linux", "x86_64", Some("pardus23"), false).unwrap();
         assert_eq!(p.files, ["lab-yonetim_1.5.0-1pardus23_amd64.deb"]);
         assert_eq!(p.sums, "LINUX-PARDUS23-SHA256SUMS.txt");

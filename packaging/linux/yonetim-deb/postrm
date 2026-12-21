@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+# kilitx-yonetim duruyorsa yalnızca eski adlı (lab-yonetim) paket kalkıyordur: bağlantı kalır.
+if [ ! -e /usr/bin/kilitx-yonetim ] && { [ "$1" = "remove" ] || [ "$1" = "purge" ]; }; then
+    if [ -L /usr/bin/lab-yonetim ]; then
+        rm -f /usr/bin/lab-yonetim
+    fi
+fi
+#DEBHELPER#
+exit 0
