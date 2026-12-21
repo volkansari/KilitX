@@ -84,6 +84,12 @@ pub enum ToServer {
     // --- Yalnızca `ToClient::Eklenti` yanıtı olarak gönderilir ---
     /// Eklenti kurma / kaldırma işleminin durumu.
     EklentiDurum { eklenti: String, done: bool, ok: bool, message: String },
+    /// `ToClient::OtomatikGirisIste` yanıtı: servisin imzalı geçici anahtarı (panel ayarı buna şifreler).
+    OtomatikGirisTeklif(MobileOffer),
+    /// Otomatik giriş ayarının sonucu
+    OtomatikGirisSonuc { ok: bool, message: String },
+    /// Uygulama kaldırmanın durumu (`done`: bitti)
+    UygulamaDurum { done: bool, ok: bool, message: String },
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -115,6 +121,12 @@ pub struct ClientInfo {
     /// Kurulu eklentiler. `None`: istemci ya da servisi eklentileri bilmiyor (eski sürüm); panel
     /// `ToClient::Eklenti` göndermez.
     pub eklentiler: Option<Vec<crate::eklenti::Kurulu>>,
+    /// Oturum açabilen hesaplar ve otomatik giriş ayarı. `None`: istemci ya da servisi bunu bilmiyor
+    /// (eski sürüm) ya da servis çalışmıyor; panel otomatik giriş ayarı göndermez.
+    pub otomatik_giris: Option<crate::otomatik_giris::Durum>,
+    /// Kurulu uygulamalar. `None`: istemci ya da servisi bunu bilmiyor ya da servis çalışmıyor; panel
+    /// `ToClient::UygulamaKaldir` göndermez.
+    pub uygulamalar: Option<Vec<crate::uygulama::Uygulama>>,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.
@@ -174,6 +186,18 @@ pub enum ToClient {
     /// Dosyalar panelden [`crate::eklenti::EKLENTI_FETCH_FOLDER`] klasöründen çekilir.
     Eklenti {
         komut: crate::eklenti::Komut,
+        #[serde(with = "crate::b64")]
+        sig: Vec<u8>,
+    },
+    // --- Yalnızca istemci `ClientInfo::otomatik_giris` bildirdiyse gönderilir ---
+    /// Otomatik giriş ayarlanacak: servisten geçici anahtar iste (`ToServer::OtomatikGirisTeklif`).
+    OtomatikGirisIste,
+    /// Servisin teklifine şifrelenmiş ve panelce imzalanmış [`crate::otomatik_giris::Ayar`].
+    OtomatikGiris(SealedKeys),
+    // --- Yalnızca istemci `ClientInfo::uygulamalar` bildirdiyse gönderilir ---
+    /// Panelin imzaladığı uygulama kaldırma komutu (bkz. [`crate::uygulama::komut_mesaji`]).
+    UygulamaKaldir {
+        komut: crate::uygulama::KaldirKomut,
         #[serde(with = "crate::b64")]
         sig: Vec<u8>,
     },

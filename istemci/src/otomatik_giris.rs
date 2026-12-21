@@ -7,7 +7,7 @@
 //! Şifre, kayıt defterine düz metin yazılmaz; Windows'un LSA gizli deposunda ("DefaultPassword")
 //! saklanır (Sysinternals Autologon ile aynı yöntem). Şifre önce doğrulanır: yanlışsa otomatik
 //! giriş açılmaz, çünkü Windows açılışta hata verip giriş ekranında kalırdı.
-//! Linux'ta otomatik giriş kurulum betiğinde (kurulum.sh) ayarlanır.
+//! Linux'ta kurulum betiği (kurulum.sh) ve servis (`linux` modülü, panelden / telefondan) aynı dosyaları ayarlar.
 
 /// Kurulumun şifreyi verdiği ortam değişkeni (komut satırında görünmesin diye).
 pub const PASSWORD_ENV: &str = "KILITX_OTOMATIK_GIRIS_SIFRE";
@@ -80,6 +80,364 @@ pub fn split_user(s: &str) -> (String, String) {
 #[cfg(windows)]
 pub fn keep() {
     win::keep();
+}
+
+/// Oturum açabilen hesaplar ve şimdiki otomatik giriş ayarı (servis panele ve telefona bildirir).
+pub fn durum() -> kilitx_common::otomatik_giris::Durum {
+    #[cfg(windows)]
+    return win::durum();
+    #[cfg(target_os = "linux")]
+    return linux::durum(std::path::Path::new("/"));
+    #[cfg(not(any(windows, target_os = "linux")))]
+    kilitx_common::otomatik_giris::Durum { hata: tr!("bu işletim sisteminde desteklenmiyor").into(), ..Default::default() }
+}
+
+/// Panelin ya da yönetici telefonunun isteğini uygular (servis, yönetici yetkisiyle). Dönen: sonuç metni.
+pub fn uygula(ayar: &kilitx_common::otomatik_giris::Ayar) -> Result<String, String> {
+    let hesap = ayar.hesap.trim();
+    if !hesap.is_empty() && !kilitx_common::otomatik_giris::gecerli_hesap(hesap) {
+        return Err(tr!("geçersiz hesap adı: {hesap}", hesap = hesap));
+    }
+    #[cfg(windows)]
+    {
+        if hesap.is_empty() {
+            win::disable_any()?;
+            return Ok(tr!("Otomatik giriş kapatıldı; açılışta Windows şifre sorar.").into());
+        }
+        win::enable(hesap, &ayar.sifre)?;
+        Ok(tr!("Otomatik giriş açıldı: '{kullanici}' hesabıyla şifre sormadan açılır.", kullanici = hesap))
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let root = std::path::Path::new("/");
+        if hesap.is_empty() {
+            linux::kapat(root)?;
+            return Ok(tr!("Otomatik giriş kapatıldı; açılışta giriş ekranı şifre sorar.").into());
+        }
+        let dm = linux::ac(root, hesap)?;
+        Ok(tr!("Otomatik giriş açıldı: '{kullanici}' hesabıyla şifre sormadan açılır ({yonetici}).", kullanici = hesap, yonetici = dm))
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    Err(tr!("bu işletim sisteminde desteklenmiyor").into())
+}
+
+/// Linux: giriş yöneticisinin (LightDM, GDM, SDDM) otomatik giriş ayarı. Kurulum betiğiyle
+/// (`packaging/linux/kurulum.sh`: `autologin_on` / `autologin_off`) aynı dosyaları ve işaretleri kullanır;
+/// biri ayarladığını öteki kapatabilir. Testler için tüm yollar `root` altında aranır.
+#[cfg(any(target_os = "linux", test))]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod linux {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    use kilitx_common::otomatik_giris::Durum;
+    use kilitx_common::tr;
+
+    const LIGHTDM: &str = "etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf";
+    const SDDM: &str = "etc/sddm.conf.d/90-kilitx-otomatik-giris.conf";
+    /// KilitX'in SDDM'i X11'e zorladığı dosya (varsa otomatik oturum da X11 olur)
+    const SDDM_X11: &str = "etc/sddm.conf.d/10-kilitx-x11.conf";
+    const GDM_CONFS: [&str; 3] = ["etc/gdm3/daemon.conf", "etc/gdm3/custom.conf", "etc/gdm/custom.conf"];
+    /// GDM dosyasında KilitX'in eklediği iki satırın başındaki işaret
+    const MARK: &str = "# kilitx-otomatik-giris";
+    /// KilitX'in devre dışı bıraktığı eski satırların öneki (geri alınırken silinir)
+    const OFF: &str = "#kilitx# ";
+    const HEADER: &str = "# KilitX: öğrenci bilgisayarı şifre sormadan açılır (geri almak için: --otomatik-giris-kaldir)";
+
+    fn p(root: &Path, rel: &str) -> PathBuf {
+        root.join(rel)
+    }
+
+    /// Kullanılan giriş yöneticisi (`lightdm`, `gdm3`, `sddm` ...; bilinmiyorsa boş).
+    pub fn giris_yoneticisi(root: &Path) -> String {
+        if let Ok(s) = fs::read_to_string(p(root, "etc/X11/default-display-manager")) {
+            if let Some(name) = Path::new(s.trim()).file_name() {
+                return name.to_string_lossy().into_owned();
+            }
+        }
+        let unit = p(root, "etc/systemd/system/display-manager.service");
+        fs::read_link(&unit)
+            .ok()
+            .and_then(|t| t.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .unwrap_or_default()
+    }
+
+    /// Oturum açabilen hesaplar: `passwd` satırlarından UID 1000–59999 ve kabuğu olanlar.
+    pub fn hesaplar_passwd(passwd: &str) -> Vec<String> {
+        let mut v: Vec<String> = passwd
+            .lines()
+            .filter_map(|l| {
+                let f: Vec<&str> = l.split(':').collect();
+                let uid: u32 = f.get(2)?.parse().ok()?;
+                let shell = f.get(6).copied().unwrap_or("");
+                ((1000..60000).contains(&uid) && !shell.ends_with("nologin") && !shell.ends_with("false")).then(|| f[0].to_string())
+            })
+            .filter(|u| kilitx_common::otomatik_giris::gecerli_hesap(u))
+            .collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    /// Ağ hesapları da görünsün diye `getent passwd`; yoksa `/etc/passwd`.
+    fn hesaplar(root: &Path) -> Vec<String> {
+        let text = if root == Path::new("/") {
+            std::process::Command::new("getent")
+                .arg("passwd")
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        } else {
+            None
+        };
+        hesaplar_passwd(&text.unwrap_or_else(|| fs::read_to_string(p(root, "etc/passwd")).unwrap_or_default()))
+    }
+
+    /// `[bolum]` içindeki etkin `anahtar=` değeri (bölüm boşsa tüm dosya). Son tanım geçerlidir.
+    fn deger(text: &str, bolum: Option<&str>, anahtar: &str) -> Option<String> {
+        let mut icinde = bolum.is_none();
+        let mut bulunan = None;
+        for l in text.lines() {
+            let t = l.trim();
+            if t.starts_with('[') {
+                icinde = bolum.is_none_or(|b| t.eq_ignore_ascii_case(b) || (b == "[Seat:*]" && t.starts_with("[Seat")));
+                continue;
+            }
+            if !icinde || t.starts_with('#') {
+                continue;
+            }
+            if let Some((k, v)) = t.split_once('=') {
+                if k.trim() == anahtar {
+                    bulunan = Some(v.trim().to_string());
+                }
+            }
+        }
+        bulunan.filter(|v| !v.is_empty())
+    }
+
+    /// Şimdi otomatik açılan hesap (KilitX'in ya da başkasının ayarı; yoksa boş).
+    pub fn secili(root: &Path, dm: &str) -> String {
+        let oku = |rel: &str| fs::read_to_string(p(root, rel)).unwrap_or_default();
+        match dm {
+            "lightdm" => {
+                // lightdm.conf, conf.d dosyalarından sonra okunur.
+                let mut u = None;
+                if let Ok(rd) = fs::read_dir(p(root, "etc/lightdm/lightdm.conf.d")) {
+                    let mut files: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|f| f.extension().is_some_and(|x| x == "conf")).collect();
+                    files.sort();
+                    for f in files {
+                        if let Some(v) = deger(&fs::read_to_string(f).unwrap_or_default(), Some("[Seat:*]"), "autologin-user") {
+                            u = Some(v);
+                        }
+                    }
+                }
+                deger(&oku("etc/lightdm/lightdm.conf"), Some("[Seat:*]"), "autologin-user").or(u).unwrap_or_default()
+            }
+            "gdm3" | "gdm" => {
+                let text = fs::read_to_string(gdm_conf(root)).unwrap_or_default();
+                match deger(&text, Some("[daemon]"), "AutomaticLoginEnable") {
+                    Some(on) if on.eq_ignore_ascii_case("true") => deger(&text, Some("[daemon]"), "AutomaticLogin").unwrap_or_default(),
+                    _ => String::new(),
+                }
+            }
+            "sddm" => {
+                let kendi = deger(&oku(SDDM), Some("[Autologin]"), "User");
+                deger(&oku("etc/sddm.conf"), Some("[Autologin]"), "User").or(kendi).unwrap_or_default()
+            }
+            _ => String::new(),
+        }
+    }
+
+    pub fn durum(root: &Path) -> Durum {
+        let dm = giris_yoneticisi(root);
+        let hata = if matches!(dm.as_str(), "lightdm" | "gdm3" | "gdm" | "sddm") {
+            String::new()
+        } else {
+            tr!("giriş yöneticisi tanınmadı ({yonetici}); otomatik girişi sistem ayarlarından açın", yonetici = if dm.is_empty() { "?" } else { dm.as_str() })
+        };
+        Durum { hesaplar: hesaplar(root), hesap: secili(root, &dm), sifre_gerekir: false, hata }
+    }
+
+    fn gdm_conf(root: &Path) -> PathBuf {
+        GDM_CONFS.iter().map(|r| p(root, r)).find(|f| f.is_file()).unwrap_or_else(|| p(root, GDM_CONFS[0]))
+    }
+
+    fn yaz(f: &Path, text: &str) -> Result<(), String> {
+        if let Some(d) = f.parent() {
+            fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+        fs::write(f, text).map_err(|e| format!("{}: {e}", f.display()))
+    }
+
+    /// Dosyadaki etkin `anahtar=` satırlarını geri alınabilir biçimde yorum yapar (`#kilitx# anahtar=`).
+    pub fn yorum_yap(text: &str, anahtarlar: &[&str]) -> String {
+        let mut out = String::with_capacity(text.len());
+        for l in text.split_inclusive('\n') {
+            let t = l.trim_start();
+            let etkin = anahtarlar.iter().any(|k| t.strip_prefix(k).is_some_and(|r| r.trim_start().starts_with('=')));
+            if etkin {
+                out.push_str(OFF);
+            }
+            out.push_str(l);
+        }
+        out
+    }
+
+    fn yorum_yap_dosya(f: &Path, anahtarlar: &[&str]) -> Result<(), String> {
+        let Ok(text) = fs::read_to_string(f) else { return Ok(()) };
+        let yeni = yorum_yap(&text, anahtarlar);
+        if yeni != text { yaz(f, &yeni) } else { Ok(()) }
+    }
+
+    /// KilitX'in GDM'e eklediği satırları siler ve devre dışı bıraktığı satırları geri açar.
+    pub fn geri_al(text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut atla = 0;
+        for l in text.split_inclusive('\n') {
+            if atla > 0 {
+                atla -= 1;
+                continue;
+            }
+            if l.trim_end_matches(['\r', '\n']) == MARK {
+                atla = 2;
+                continue;
+            }
+            out.push_str(l.strip_prefix(OFF).unwrap_or(l));
+        }
+        out
+    }
+
+    /// KilitX'in açtığı otomatik girişi kapatır, önceki ayarı geri getirir (kurulum betiğindeki `autologin_off`).
+    pub fn eski_haline(root: &Path) -> Result<(), String> {
+        for rel in [LIGHTDM, SDDM] {
+            let f = p(root, rel);
+            if f.exists() {
+                fs::remove_file(&f).map_err(|e| format!("{}: {e}", f.display()))?;
+            }
+        }
+        let mut files: Vec<PathBuf> =
+            ["etc/lightdm/lightdm.conf", "etc/sddm.conf", GDM_CONFS[0], GDM_CONFS[1], GDM_CONFS[2]].iter().map(|r| p(root, r)).collect();
+        // `kapat` başkalarının conf.d dosyalarındaki satırları da devre dışı bırakır.
+        for d in ["etc/lightdm/lightdm.conf.d", "etc/sddm.conf.d"] {
+            if let Ok(rd) = fs::read_dir(p(root, d)) {
+                files.extend(rd.flatten().map(|e| e.path()));
+            }
+        }
+        for f in files {
+            if let Ok(text) = fs::read_to_string(&f) {
+                let yeni = geri_al(&text);
+                if yeni != text {
+                    yaz(&f, &yeni)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Otomatik girişi kapatır: KilitX'in ayarını kaldırır, başkasının ayarını da devre dışı bırakır
+    /// (KilitX kaldırılınca geri gelir).
+    pub fn kapat(root: &Path) -> Result<(), String> {
+        eski_haline(root)?;
+        yorum_yap_dosya(&p(root, "etc/lightdm/lightdm.conf"), &["autologin-user", "autologin-user-timeout"])?;
+        if let Ok(rd) = fs::read_dir(p(root, "etc/lightdm/lightdm.conf.d")) {
+            for e in rd.flatten() {
+                yorum_yap_dosya(&e.path(), &["autologin-user", "autologin-user-timeout"])?;
+            }
+        }
+        for rel in GDM_CONFS {
+            yorum_yap_dosya(&p(root, rel), &["AutomaticLoginEnable", "AutomaticLogin"])?;
+        }
+        yorum_yap_dosya(&p(root, "etc/sddm.conf"), &["User", "Session"])?;
+        if let Ok(rd) = fs::read_dir(p(root, "etc/sddm.conf.d")) {
+            for e in rd.flatten() {
+                yorum_yap_dosya(&e.path(), &["User", "Session"])?;
+            }
+        }
+        Ok(())
+    }
+
+    /// SDDM için masaüstü oturumu: son kullanılan, yoksa ilk bulunan (X11 zorlandıysa X11).
+    fn sddm_oturumu(root: &Path) -> String {
+        if let Some(s) = fs::read_to_string(p(root, "var/lib/sddm/state.conf"))
+            .ok()
+            .and_then(|t| t.lines().filter_map(|l| l.strip_prefix("Session=")).last().map(str::to_string))
+            .filter(|s| !s.is_empty())
+        {
+            return Path::new(&s).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(s);
+        }
+        let dirs: &[&str] = if p(root, SDDM_X11).exists() {
+            &["usr/share/xsessions"]
+        } else {
+            &["usr/share/wayland-sessions", "usr/share/xsessions"]
+        };
+        for d in dirs {
+            if let Ok(rd) = fs::read_dir(p(root, d)) {
+                let mut v: Vec<String> = rd
+                    .flatten()
+                    .map(|e| e.file_name().to_string_lossy().into_owned())
+                    .filter(|n| n.ends_with(".desktop"))
+                    .collect();
+                v.sort();
+                if let Some(first) = v.into_iter().next() {
+                    return first;
+                }
+            }
+        }
+        String::new()
+    }
+
+    /// `hesap` için otomatik girişi açar. Dönen: giriş yöneticisinin adı.
+    pub fn ac(root: &Path, hesap: &str) -> Result<String, String> {
+        if !hesaplar(root).iter().any(|h| h == hesap) {
+            return Err(tr!("'{kullanici}' hesabı bu bilgisayarda yok", kullanici = hesap));
+        }
+        let dm = giris_yoneticisi(root);
+        if !matches!(dm.as_str(), "lightdm" | "gdm3" | "gdm" | "sddm") {
+            return Err(tr!("giriş yöneticisi tanınmadı ({yonetici}); otomatik girişi sistem ayarlarından açın", yonetici = if dm.is_empty() { "?" } else { dm.as_str() }));
+        }
+        eski_haline(root)?;
+        match dm.as_str() {
+            "lightdm" => {
+                // lightdm.conf, conf.d dosyalarından sonra okunur: oradaki eski ayar bizimkini ezmesin.
+                yorum_yap_dosya(&p(root, "etc/lightdm/lightdm.conf"), &["autologin-user", "autologin-user-timeout"])?;
+                yaz(&p(root, LIGHTDM), &format!("{HEADER}\n[Seat:*]\nautologin-user={hesap}\nautologin-user-timeout=0\n"))?;
+                // Bazı dağıtımlarda (Ubuntu) LightDM otomatik girişi "autologin" grubundaki kullanıcılara izin verir.
+                if root == Path::new("/") && fs::read_to_string("/etc/group").is_ok_and(|g| g.lines().any(|l| l.starts_with("autologin:"))) {
+                    let _ = std::process::Command::new("usermod").args(["-aG", "autologin", hesap]).status();
+                }
+            }
+            "gdm3" | "gdm" => {
+                let f = gdm_conf(root);
+                let text = fs::read_to_string(&f).unwrap_or_else(|_| "[daemon]\n".into());
+                let text = yorum_yap(&text, &["AutomaticLoginEnable", "AutomaticLogin"]);
+                let ekle = format!("{MARK}\nAutomaticLoginEnable=true\nAutomaticLogin={hesap}\n");
+                let mut out = String::with_capacity(text.len() + ekle.len());
+                let mut eklendi = false;
+                for l in text.split_inclusive('\n') {
+                    out.push_str(l);
+                    if !eklendi && l.trim() == "[daemon]" {
+                        if !l.ends_with('\n') {
+                            out.push('\n');
+                        }
+                        out.push_str(&ekle);
+                        eklendi = true;
+                    }
+                }
+                if !eklendi {
+                    out.push_str(&format!("\n[daemon]\n{ekle}"));
+                }
+                yaz(&f, &out)?;
+            }
+            _ => {
+                // /etc/sddm.conf, conf.d dosyalarını ezer.
+                yorum_yap_dosya(&p(root, "etc/sddm.conf"), &["User", "Session"])?;
+                let s = sddm_oturumu(root);
+                yaz(&p(root, SDDM), &format!("{HEADER}\n[Autologin]\nUser={hesap}\nSession={s}\nRelogin=false\n"))?;
+            }
+        }
+        Ok(dm)
+    }
 }
 
 #[cfg(windows)]
@@ -343,6 +701,28 @@ mod win {
         }
     }
 
+    /// Oturum açabilen hesaplar ve şimdiki ayar (KilitX'in ya da başkasının).
+    pub fn durum() -> kilitx_common::otomatik_giris::Durum {
+        let mut hesap = String::new();
+        if get_sz(WINLOGON, "AutoAdminLogon").as_deref() == Some("1") {
+            let user = get_sz(WINLOGON, "DefaultUserName").unwrap_or_default();
+            let domain = get_sz(WINLOGON, "DefaultDomainName").unwrap_or_default();
+            let local = std::env::var("COMPUTERNAME").unwrap_or_default();
+            hesap = if domain.is_empty() || domain == "." || domain.eq_ignore_ascii_case(&local) { user } else { format!("{domain}\\{user}") };
+        }
+        kilitx_common::otomatik_giris::Durum { hesaplar: accounts(), hesap, sifre_gerekir: true, hata: String::new() }
+    }
+
+    /// Otomatik girişi kim açmış olursa olsun kapatır (panelin ya da yöneticinin isteği).
+    pub fn disable_any() -> Result<(), String> {
+        set_sz(WINLOGON, "AutoAdminLogon", "0")?;
+        store_secret(None)?;
+        delete(WINLOGON, "DefaultPassword");
+        delete(MARK_KEY, MARK_VALUE);
+        delete(OLD_MARK_KEY, MARK_VALUE);
+        Ok(())
+    }
+
     /// Yalnızca KilitX'in açtığı otomatik girişi kapatır. Kapattıysa `true`.
     pub fn disable() -> Result<bool, String> {
         if get_sz(MARK_KEY, MARK_VALUE).is_none() && get_sz(OLD_MARK_KEY, MARK_VALUE).is_none() {
@@ -354,6 +734,116 @@ mod win {
         delete(MARK_KEY, MARK_VALUE);
         delete(OLD_MARK_KEY, MARK_VALUE);
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod linux_tests {
+    use super::linux::*;
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn root(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("kilitx-otogiris-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(d.join("etc/X11")).unwrap();
+        fs::write(
+            d.join("etc/passwd"),
+            "root:x:0:0:root:/root:/bin/bash\nogrenci:x:1000:1000:Öğrenci,,,:/home/ogrenci:/bin/bash\n\
+             yonetici:x:1001:1001::/home/yonetici:/bin/zsh\nnobody:x:65534:65534::/:/usr/sbin/nologin\n\
+             servis:x:1002:1002::/:/bin/false\n",
+        )
+        .unwrap();
+        d
+    }
+
+    fn dm(r: &Path, name: &str) {
+        fs::write(r.join("etc/X11/default-display-manager"), format!("/usr/sbin/{name}\n")).unwrap();
+    }
+
+    fn read(r: &Path, rel: &str) -> String {
+        fs::read_to_string(r.join(rel)).unwrap_or_default()
+    }
+
+    #[test]
+    fn lists_login_accounts() {
+        let r = root("hesap");
+        dm(&r, "lightdm");
+        let d = durum(&r);
+        assert_eq!(d.hesaplar, ["ogrenci", "yonetici"]);
+        assert!(!d.sifre_gerekir && d.hata.is_empty() && d.hesap.is_empty());
+        dm(&r, "xdm");
+        assert!(!durum(&r).hata.is_empty());
+        assert!(ac(&r, "ogrenci").is_err());
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn lightdm_on_switch_and_off() {
+        let r = root("lightdm");
+        dm(&r, "lightdm");
+        fs::create_dir_all(r.join("etc/lightdm")).unwrap();
+        fs::write(r.join("etc/lightdm/lightdm.conf"), "[Seat:*]\nautologin-user=eski\ngreeter-session=x\n").unwrap();
+        assert_eq!(durum(&r).hesap, "eski");
+        assert!(ac(&r, "yok").is_err());
+        assert_eq!(ac(&r, "ogrenci").unwrap(), "lightdm");
+        assert!(read(&r, "etc/lightdm/lightdm.conf").contains("#kilitx# autologin-user=eski"));
+        assert!(read(&r, "etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf").contains("autologin-user=ogrenci\n"));
+        assert_eq!(durum(&r).hesap, "ogrenci");
+        ac(&r, "yonetici").unwrap();
+        assert_eq!(durum(&r).hesap, "yonetici");
+        // Kapatınca başkasının ayarı da devre dışı kalır; eski hâline dönünce geri gelir.
+        kapat(&r).unwrap();
+        assert_eq!(durum(&r).hesap, "");
+        assert!(!r.join("etc/lightdm/lightdm.conf.d/90-kilitx-otomatik-giris.conf").exists());
+        eski_haline(&r).unwrap();
+        assert_eq!(read(&r, "etc/lightdm/lightdm.conf"), "[Seat:*]\nautologin-user=eski\ngreeter-session=x\n");
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn gdm_on_and_off() {
+        let r = root("gdm");
+        dm(&r, "gdm3");
+        fs::create_dir_all(r.join("etc/gdm3")).unwrap();
+        let orig = "[daemon]\nAutomaticLoginEnable=false\nWaylandEnable=false\n\n[security]\n";
+        fs::write(r.join("etc/gdm3/daemon.conf"), orig).unwrap();
+        ac(&r, "ogrenci").unwrap();
+        let t = read(&r, "etc/gdm3/daemon.conf");
+        assert!(t.starts_with("[daemon]\n# kilitx-otomatik-giris\nAutomaticLoginEnable=true\nAutomaticLogin=ogrenci\n"), "{t}");
+        assert!(t.contains("#kilitx# AutomaticLoginEnable=false"));
+        assert_eq!(durum(&r).hesap, "ogrenci");
+        ac(&r, "yonetici").unwrap();
+        assert_eq!(durum(&r).hesap, "yonetici");
+        assert_eq!(read(&r, "etc/gdm3/daemon.conf").matches("AutomaticLogin=").count(), 1);
+        eski_haline(&r).unwrap();
+        assert_eq!(read(&r, "etc/gdm3/daemon.conf"), orig);
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn sddm_on_and_off() {
+        let r = root("sddm");
+        dm(&r, "sddm");
+        fs::create_dir_all(r.join("usr/share/xsessions")).unwrap();
+        fs::write(r.join("usr/share/xsessions/plasma.desktop"), "").unwrap();
+        fs::write(r.join("etc/sddm.conf"), "[Autologin]\nUser=eski\nSession=x.desktop\n").unwrap();
+        ac(&r, "ogrenci").unwrap();
+        let t = read(&r, "etc/sddm.conf.d/90-kilitx-otomatik-giris.conf");
+        assert!(t.contains("User=ogrenci\nSession=plasma.desktop\n"), "{t}");
+        assert!(read(&r, "etc/sddm.conf").contains("#kilitx# User=eski"));
+        assert_eq!(durum(&r).hesap, "ogrenci");
+        eski_haline(&r).unwrap();
+        assert_eq!(read(&r, "etc/sddm.conf"), "[Autologin]\nUser=eski\nSession=x.desktop\n");
+        let _ = fs::remove_dir_all(&r);
+    }
+
+    #[test]
+    fn comment_and_restore_text() {
+        let t = "a=1\n  autologin-user = x\nautologin-user-timeout=0\n#autologin-user=y\n";
+        let c = yorum_yap(t, &["autologin-user"]);
+        assert_eq!(c, "a=1\n#kilitx#   autologin-user = x\nautologin-user-timeout=0\n#autologin-user=y\n");
+        assert_eq!(geri_al(&c), t);
     }
 }
 

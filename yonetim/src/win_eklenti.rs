@@ -33,7 +33,8 @@ struct Bilgi {
     son: BTreeMap<String, Result<Surum, String>>,
     /// Bu bilgisayarda kurulu sürüm (eklenti kimliği → sürüm; kurulu değilse `None`)
     yerel: BTreeMap<String, Option<String>>,
-    is: Is,
+    /// Eklenti kimliği -> süren / biten iş (her eklentinin işi ayrı yürür)
+    is: BTreeMap<String, Is>,
 }
 
 #[derive(Default)]
@@ -45,6 +46,8 @@ pub struct EklentiWin {
     ayar: Eslestirme,
     bilgi: Arc<Mutex<Bilgi>>,
     kaldir_onay: bool,
+    /// Eklenti listesindeki arama
+    ara: String,
 }
 
 struct Row {
@@ -148,24 +151,30 @@ impl EklentiWin {
         }
     }
 
+    /// Herhangi bir eklentide iş sürüyor mu?
     fn calisiyor(&self) -> bool {
-        matches!(lock_bilgi(&self.bilgi).is, Is::Suruyor(_))
+        lock_bilgi(&self.bilgi).is.values().any(|i| matches!(i, Is::Suruyor(_)))
     }
 
+    /// Seçili eklentide iş başlatır.
     fn baslat(&self, ctx: &egui::Context, f: impl FnOnce(&dyn Fn(String)) -> Result<String, String> + Send + 'static) {
         let bilgi = self.bilgi.clone();
         let ctx = ctx.clone();
-        lock_bilgi(&bilgi).is = Is::Suruyor(tr!("Hazırlanıyor…").into());
+        let id = self.eklenti().id.to_string();
+        lock_bilgi(&bilgi).is.insert(id.clone(), Is::Suruyor(tr!("Hazırlanıyor…").into()));
         std::thread::spawn(move || {
             let ilerleme = |m: String| {
-                lock_bilgi(&bilgi).is = Is::Suruyor(m);
+                lock_bilgi(&bilgi).is.insert(id.clone(), Is::Suruyor(m));
                 ctx.request_repaint();
             };
             let sonuc = f(&ilerleme);
-            lock_bilgi(&bilgi).is = match sonuc {
-                Ok(m) => Is::Bitti(true, m),
-                Err(m) => Is::Bitti(false, m),
-            };
+            lock_bilgi(&bilgi).is.insert(
+                id.clone(),
+                match sonuc {
+                    Ok(m) => Is::Bitti(true, m),
+                    Err(m) => Is::Bitti(false, m),
+                },
+            );
             ctx.request_repaint();
         });
     }
@@ -226,26 +235,109 @@ impl EklentiWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, tr!("Eklentiler"), &mut open, [860.0, 640.0]).show(ctx, |ui| {
+        dialog(ctx, tr!("Eklentiler"), &mut open, [1040.0, 680.0]).show(ctx, |ui| {
             ui.weak(tr!(
                 "Eklentiler KilitX'e isteğe bağlı eklenen ayrı programlardır. Kullanmadığınız eklenti hiçbir bilgisayara kurulmaz. \
                  Dosyalar eklentinin GitHub sayfasından bir kez indirilir, eklentinin imzasıyla doğrulanır ve yerel ağdan dağıtılır."
             ));
-            if katalog().len() > 1 {
-                ui.horizontal(|ui| {
-                    for (i, e) in katalog().iter().enumerate() {
-                        if ui.selectable_label(self.secili == i, e.ad).clicked() && self.secili != i {
-                            self.secili = i;
-                            self.ayar_yukle(sh);
+            ui.add_space(4.0);
+            egui::SidePanel::left("eklenti-liste").resizable(true).default_width(270.0).width_range(220.0..=380.0).show_inside(ui, |ui| {
+                self.liste(ui, sh);
+            });
+            egui::CentralPanel::default().show_inside(ui, |ui| {
+                egui::ScrollArea::vertical().id_salt("eklenti-detay").auto_shrink([false, false]).show(ui, |ui| {
+                    self.detay(ui, ctx, sh);
+                });
+            });
+        });
+        self.open = open && self.open;
+        if self.calisiyor() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(500));
+        }
+    }
+
+    /// Sol taraftaki eklenti listesi: arama, her eklentinin özeti (kaç bilgisayarda kurulu, güncelleme var mı).
+    fn liste(&mut self, ui: &mut egui::Ui, sh: &SharedRef) {
+        ui.add(egui::TextEdit::singleline(&mut self.ara).hint_text(tr!("🔍 Eklenti ara")).desired_width(f32::INFINITY));
+        ui.add_space(4.0);
+        // Eklenti kimliği -> (kurulu bilgisayar, eski sürümlü bilgisayar)
+        let mut sayilar: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+        let (son, yerel, isler) = {
+            let b = lock_bilgi(&self.bilgi);
+            (b.son.clone(), b.yerel.clone(), b.is.clone())
+        };
+        {
+            let s = lock(sh);
+            for c in s.clients.values() {
+                for k in c.ext.info.eklentiler.iter().flatten() {
+                    let n = sayilar.entry(katalog().iter().find(|e| e.id == k.id).map_or("", |e| e.id)).or_default();
+                    n.0 += 1;
+                    if son.get(&k.id).and_then(|r| r.as_ref().ok()).is_some_and(|s| is_newer(&s.surum, &k.surum)) {
+                        n.1 += 1;
+                    }
+                }
+            }
+        }
+        let ara = self.ara.trim().to_lowercase();
+        let mut secilen = None;
+        egui::ScrollArea::vertical().id_salt("eklenti-liste-kaydir").auto_shrink([false, false]).show(ui, |ui| {
+            let mut gorunen = 0;
+            for (i, e) in katalog().iter().enumerate() {
+                if !ara.is_empty() && !e.ad.to_lowercase().contains(&ara) && !i18n::t(e.aciklama).to_lowercase().contains(&ara) {
+                    continue;
+                }
+                gorunen += 1;
+                let (kurulu, eski) = sayilar.get(e.id).copied().unwrap_or_default();
+                let secili = self.secili == i;
+                let fill = if secili { ui.visuals().selection.bg_fill.gamma_multiply(0.35) } else { ui.visuals().faint_bg_color };
+                let kart = egui::Frame::group(ui.style()).fill(fill).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(format!("🧩 {}", e.ad)).strong());
+                        if matches!(isler.get(e.id), Some(Is::Suruyor(_))) {
+                            ui.spinner();
                         }
+                    });
+                    let mut satir = Vec::new();
+                    satir.push(match son.get(e.id) {
+                        Some(Ok(s)) => format!("v{}", s.surum),
+                        Some(Err(_)) => tr!("sürüm alınamadı").to_string(),
+                        None => "…".to_string(),
+                    });
+                    satir.push(if kurulu == 0 { tr!("kurulu değil").to_string() } else { tr!("{n} bilgisayarda", n = kurulu) });
+                    if let Some(Some(v)) = yerel.get(e.id) {
+                        satir.push(tr!("burada v{surum}", surum = v));
+                    }
+                    ui.weak(satir.join(" · "));
+                    if eski > 0 {
+                        ui.colored_label(Color32::from_rgb(200, 120, 0), tr!("⬆ {n} bilgisayarda güncelleme var", n = eski));
                     }
                 });
+                let r = kart.response.interact(egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                if r.clicked() && !secili {
+                    secilen = Some(i);
+                }
+                ui.add_space(2.0);
             }
-            ui.add_space(4.0);
+            if gorunen == 0 {
+                ui.weak(tr!("Aramaya uyan eklenti yok."));
+            }
+        });
+        if let Some(i) = secilen {
+            self.secili = i;
+            self.kaldir_onay = false;
+            self.ayar_yukle(sh);
+        }
+        ui.weak(tr!("{n} eklenti", n = katalog().len()));
+    }
+
+    /// Seçili eklentinin ayrıntısı: sürüm, bu bilgisayara kurulum, ayarlar ve öğrenci bilgisayarları.
+    fn detay(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, sh: &SharedRef) {
+        {
             let e = self.eklenti();
             let (son, yerel, is) = {
                 let b = lock_bilgi(&self.bilgi);
-                (b.son.get(e.id).cloned(), b.yerel.get(e.id).cloned(), b.is.clone())
+                (b.son.get(e.id).cloned(), b.yerel.get(e.id).cloned(), b.is.get(e.id).cloned().unwrap_or_default())
             };
             let calisiyor = matches!(is, Is::Suruyor(_));
             let son_surum = son.as_ref().and_then(|r| r.as_ref().ok()).map(|s| s.surum.clone());
@@ -315,14 +407,14 @@ impl EklentiWin {
                 section(ui, tr!("Öğrenci bilgisayarlarına verilecek ayarlar"), |ui| {
                     egui::Grid::new("eklenti-ayar").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                         ui.label(tr!("Kanal kodu:"));
-                        ui.add(egui::TextEdit::singleline(&mut self.ayar.kod).desired_width(520.0).hint_text("PANO1:…"))
-                            .on_hover_text(tr!("Pano yönetim panelinde Ayarlar bölümünde görünen kod"));
+                        ui.add(egui::TextEdit::singleline(&mut self.ayar.kod).desired_width(520.0))
+                            .on_hover_text(tr!("{eklenti} yönetim panelinin ayarlarında görünen kanal kodu", eklenti = e.ad));
                         ui.end_row();
                         ui.label(tr!("Grup:"));
                         ui.add(egui::TextEdit::singleline(&mut self.ayar.grup).desired_width(200.0).hint_text(tr!("boş: KilitX grubu")));
                         ui.end_row();
                         ui.label("");
-                        ui.checkbox(&mut self.ayar.tam_ekran, tr!("📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca Pano görünür"));
+                        ui.checkbox(&mut self.ayar.tam_ekran, tr!("📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca {eklenti} görünür", eklenti = e.ad));
                         ui.end_row();
                     });
                     ui.weak(tr!(
@@ -444,10 +536,6 @@ impl EklentiWin {
                     ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {m}"));
                 }
             }
-        });
-        self.open = open && self.open;
-        if self.calisiyor() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(500));
         }
     }
 }

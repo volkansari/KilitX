@@ -142,6 +142,28 @@ fn process(me: &AgentRef, sid: &str, tree: &Value, seen: &mut HashSet<String>) {
             Opened::Ok { teacher, admin, plain } => {
                 seen.insert(id.clone());
                 match serde_json::from_slice::<Istek>(&plain) {
+                    // Otomatik giriş: servis kaydı kendisi doğrulayıp uygular (şifre ajandan geçmesin diye
+                    // ajan yalnızca iletir; yönetici olmayan anahtar `run_command`da reddedilir).
+                    Ok(Istek { t, komut: k @ Komut::OtomatikGiris { .. } }) if admin && (now - t).abs() <= COMMAND_WINDOW_SECS => {
+                        let my_id = lock(me).cfg.id.clone();
+                        if k.targets("", &my_id) {
+                            if let Ok(rec) = serde_json::from_value::<Kayit>(cmds[id].clone()) {
+                                let (me, req) = (me.clone(), SvcReq::OtomatikGirisBulut { sid: sid.into(), id: id.clone(), rec });
+                                lock(&me).log(tr!("🔑 {ogretmen} (telefon) otomatik girişi değiştiriyor", ogretmen = teacher));
+                                thread::spawn(move || super::otomatik_giris_sonuc(&me, servis::call(&req)));
+                            }
+                        }
+                    }
+                    // Uygulama kaldırma: aynı yoldan servise gider (servis yetkiyi ve hedefi yeniden denetler).
+                    Ok(Istek { t, komut: k @ Komut::UygulamaKaldir { .. } }) if admin && (now - t).abs() <= COMMAND_WINDOW_SECS => {
+                        let my_id = lock(me).cfg.id.clone();
+                        if k.targets("", &my_id) {
+                            if let Ok(rec) = serde_json::from_value::<Kayit>(cmds[id].clone()) {
+                                lock(me).log(tr!("🧹 {ogretmen} (telefon) uygulama kaldırıyor", ogretmen = teacher));
+                                super::uygulama_kaldir(me, SvcReq::UygulamaKaldirBulut { sid: sid.into(), id: id.clone(), rec }, false);
+                            }
+                        }
+                    }
                     Ok(istek) if (now - istek.t).abs() <= COMMAND_WINDOW_SECS => run_command(me, &teacher, admin, istek.komut),
                     Ok(_) => {}
                     Err(e) => eprintln!("[kilitx-istemci] Telefon komutu anlaşılamadı ({teacher}): {e}"),
@@ -288,6 +310,8 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
             super::oynat::start(me, 0, oge, ayar, bulut, false);
         }
         Komut::Oynatici { islem, .. } => a.play_command(me, islem),
+        // Servise iletilir (bkz. `process`).
+        Komut::OtomatikGiris { .. } | Komut::UygulamaKaldir { .. } => {}
     }
 }
 
@@ -487,6 +511,8 @@ fn status_loop(me: AgentRef) {
                 acan: if a.locked { None } else { a.unlocked_by.clone() },
                 surum: VERSION.into(),
                 nics: a.nics.clone(),
+                otomatik_giris: a.svc_otomatik(),
+                uygulamalar: a.svc_uygulamalar().map(|l| kilitx_common::uygulama::bulut_listesi(l)),
                 t: 0,
             };
             (a.cfg.id.clone(), durum)

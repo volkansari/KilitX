@@ -166,6 +166,8 @@ Aynı pencerede sessiz kurulum komutu hazır olarak gösterilir; paket oluşturu
 
 Soru sorulabilecek bir konsol yoksa (ör. terminalsiz uzaktan dağıtım) kurulum beklemez. Windows'ta otomatik giriş ayarlanmaz. Linux'ta önceki seçim korunur; seçim yoksa ve bilgisayarda tek kullanıcı hesabı varsa o kullanılır, birden çok hesap varsa ayarlanmaz.
 
+**Sonradan değiştirmek (panel ve telefon):** Ana ekranda bilgisayarları seçip sağ tıklayın, **🔑 Otomatik Giriş…**. Pencerede bilgisayarların hesap listesi ve şimdiki ayar görünür; hesabı seçin (Windows'ta şifresini de yazın) ve **Otomatik girişi aç**ın ya da **kapat**ın. Ayar o bilgisayarın KilitX servisine şifreli ve panelce imzalı gider; şifre ağda açık dolaşmaz, öğrenci hesabındaki program göremez. Telefonda yönetici anahtarıyla **⋯ → Otomatik giriş**. İstemci 1.29 ve çalışan KilitX servisi gerekir.
+
 Bilgisayar açılınca seçilen hesapta KilitX hemen başlar ve ekranı kilitler. Bunun için panelde "açılışta kilitle" ayarının açık ve bir kilit açma anahtarının tanımlı olması gerekir. Windows'ta başka biri kendi hesabıyla oturum açsa da sonraki açılışta yine seçilen hesap kullanılır. Hesabın şifresi sonradan değişirse kurulumu yeniden çalıştırıp yeni şifreyi yazın.
 
 ### Linux kurulum programı (Debian / Ubuntu / Pardus, önerilen)
@@ -282,6 +284,11 @@ Ana ekranda bilgisayarları seçip **🗑 Programı Kaldır**'a basın ve onayla
 - Windows'ta kurulum programıyla kurulduysa onun kaldırıcısı çalışır (Programlar listesinden de silinir). Panelin kurulum paketiyle (`kur.bat`) kurulduysa `kaldir.bat` adımları uygulanır. Linux'ta paket (`apt-get purge kilitx-istemci`) ya da `kaldir.sh` adımları çalışır.
 - Gerekenler: istemci 1.8.0 veya üstü, KilitX servisi çalışıyor ve bilgisayar çevrimiçi. Yönetim paneli de kurulu olan (öğretmen) bilgisayarlar uzaktan kaldırılmaz.
 
+### Öğrenci bilgisayarlarından uygulama kaldırma
+Bilgisayarları seçip sağ tıklayın, **🧹 Uygulamaları Kaldır…**. Pencerede seçilen bilgisayarlarda kurulu uygulamalar, kaç bilgisayarda olduklarıyla birlikte listelenir. Arayıp işaretleyin ve onaylayın; uygulamalar öğrenciye soru sorulmadan arka planda kaldırılır. Telefonda yönetici anahtarıyla **⋯ → Uygulamaları kaldır**.
+- Listeyi ve kaldırmayı bilgisayardaki KilitX servisi yapar. Windows'ta kayıt defterindeki kaldırma kayıtları (Windows Installer, Inno Setup, NSIS ve sessiz kaldırma komutu olanlar) kullanılır; kaldırıcısı soru soran uygulamalar listede gri görünür. Linux'ta menüde görünen Debian paketleri ve Flatpak uygulamaları listelenir; `apt` başka paketleri de kaldıracaksa kaldırma yapılmaz.
+- KilitX'in kendisi ve eklentileri listede yoktur. Komut her bilgisayarın servis kimliğine ve zamana bağlı, panelce imzalıdır (telefonda yönetici anahtarıyla şifreli). İstemci 1.29 gerekir.
+
 ### Bilgisayarları uzaktan açma (Wake on LAN / WLAN)
 Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandır** (seçili bilgisayarlar) ya da kartın sağ tık menüsündeki **Uyandır** ile açın. Konsolda: `uyandir hepsi` veya `uyandir PC-05`.
 - İstemci, fiziksel ağ kartlarının MAC adreslerini (kablolu ve Wi-Fi) panele bildirir. Panel bunları saklar, bilgisayar kapalıyken de kullanır. Kartın ipucunda MAC adresleri ve kartlarda uyandırmanın durumu görünür.
@@ -304,11 +311,11 @@ Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandı
 Öğrencinin programı kapatabileceği bir "Çıkış" seçeneği yoktur. Windows simgeyi "gizli simgeler" (^) altına koyabilir; her zaman görünmesi için görev çubuğu ayarlarından açılabilir. Linux'ta simge Cinnamon (Pardus), KDE ve XFCE'de görünür; GNOME'da AppIndicator eklentisi gerekir.
 
 ### Süre sayacı
-Sınav, etkinlik ya da sunum için geriye sayan sayaç. Kilit ekranında alttaki **⏳ Süre Sayacı** düğmesinden, kilit açıkken bildirim alanındaki simgenin sağ tık menüsünden açılır.
+Sınav, etkinlik ya da sunum için geriye sayan sayaç. Kilit açıkken bildirim alanındaki simgenin sağ tık menüsünden açılır; kilit ekranında gösterilmez.
 
 - Saat ve dakika seçilir (en fazla 23:59) ya da hazır sürelerden birine basılır. Kalan süre saat ve dakika olarak büyük, saniye küçük gösterilir; son dakikada turuncuya döner.
-- Bilgisayar kilitlenince ya da kilidi açılınca sayaç sürer ve diğer ekranda görünür. Sayaç penceresini kapatmak sayacı durdurmaz; **Sayacı durdur** durdurur.
-- Süre dolunca ses çalar ve tam ekran "SÜRE DOLDU!" animasyonu çıkar. Tıklayınca ya da 15 saniye sonra kapanır.
+- Bilgisayar kilitlense de sayaç sürer; kilit açılınca simgenin menüsünden yeniden görülebilir. Sayaç penceresini kapatmak sayacı durdurmaz; **Sayacı durdur** durdurur.
+- Süre dolunca ses çalar; kilit açıksa tam ekran "SÜRE DOLDU!" animasyonu çıkar. Tıklayınca ya da 15 saniye sonra kapanır.
 
 ### Aynı bilgisayarda birden çok kullanıcı
 İstemci bilgisayardaki **tüm kullanıcı hesaplarında** başlar. "Kullanıcı değiştir" ile birden çok oturum açık kalırsa ekrandaki oturumun istemcisi çalışır, arka plandakiler bekler ve oturumları öne gelince devam eder. Kurulum sırasında arka planda açık duran Windows oturumlarında istemciyi KilitX servisi başlatır. Hangi hesap açık olursa olsun bilgisayar panelde **tek kayıt** olarak görünür; ad ve grup tüm hesaplarda ortaktır (kaydı KilitX servisi tutar). 1.24.0 ve öncesinde ayrı görünen hesapların kayıtları, o hesapla ilk girişte kendiliğinden birleşir.
@@ -373,9 +380,14 @@ Panel ilk açılışta bir yönetici şifresi belirlemenizi ister (en az 6 karak
 - Şifreyi unuttuysanız paneli kapatıp `lab-yonetim --sifre-sifirla` çalıştırın; panel bir sonraki açılışta yeni şifre belirlemenizi ister.
 - Konsol modu (`--konsol`) şifre sormaz; yalnızca bilgisayarın yerel kullanıcısı tarafından başlatılabilir.
 
+### Yönetici yetkisi gereken işler
+Panelin kendi güncellemesi ve eklentiyi bu bilgisayara kurmak yönetici yetkisi ister. Panel yönetici yetkisiyle çalışmıyorsa KilitX bir pencerede yönetici hesabının adını ve şifresini sorar. Şifre doğrulanır ve bu bilgisayarda yalnızca sizin kullanıcı hesabınızın açabileceği biçimde şifrelenip saklanır (Windows: DPAPI; Linux: size özel, bilgisayara bağlı şifreli dosya). Sonraki işlemlerde sorulmaz; şifre değişirse yeniden sorulur. Güncelleme penceresindeki **Unut** kayıtlı şifreyi siler.
+- Linux: komut `sudo` ile çalışır; panelin açık olduğu hesabın şifresi kullanılır ve hesap `sudo` grubunda olmalıdır. Pencere kapatılırsa sistemin kendi yetki penceresi (pkexec) açılır.
+- Windows: hesabınız yöneticiyse yalnızca Windows'un Evet / Hayır onayı çıkar. Standart hesapta işlem kayıtlı yönetici hesabıyla başlatılır; Windows güvenlik gereği yine bir kez Evet / Hayır onayı ister, şifre sormaz.
+
 ## Eklentiler
 
-Eklentiler KilitX'e gömülü değildir; ayrı depolarda geliştirilen, isteğe bağlı programlardır. Şimdilik bir eklenti var:
+Eklentiler KilitX'e gömülü değildir; ayrı depolarda geliştirilen, isteğe bağlı programlardır. Panelin **🧩 Eklentiler** penceresi solda aranabilir eklenti listesini (her eklentinin son sürümü, kaç bilgisayarda kurulu olduğu ve güncelleme bekleyen bilgisayarlar), sağda seçilen eklentinin ayrıntısını gösterir; eklentilerin işleri birbirinden bağımsız yürür. Yeni bir eklenti kendi deposu ve imza anahtarıyla `common/src/eklenti.rs` kataloğuna eklenir. Eklentiler:
 
 | Eklenti | Ne yapar |
 | --- | --- |

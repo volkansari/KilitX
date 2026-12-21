@@ -18,8 +18,7 @@ use kilitx_common::models::{Announcement, KeyKind};
 use kilitx_common::tr;
 use kilitx_common::util::{countdown, lesson_status, now_min, now_secs, tr_date};
 
-use crate::geri_sayim::{self, Running};
-use crate::ipc::{CountdownCmd, LockIn, LockOut, LockScreenData};
+use crate::ipc::{LockIn, LockOut, LockScreenData};
 use crate::media_player::{MediaSlot, SlotState};
 use crate::yayin::{announcement_duration, scroll_offset, Cur, Sequencer, SCROLL_HOLD};
 
@@ -29,9 +28,6 @@ struct Incoming {
     admin_msg: Option<(String, String)>,
     stdin_closed: bool,
     code_rejected: Option<String>,
-    countdown: Option<Running>,
-    /// Geri sayımın bittiği an (animasyon gösteriliyor)
-    finished: Option<Instant>,
 }
 
 /// Çözülmüş duyuru (HTML her karede yeniden çözülmesin).
@@ -62,9 +58,6 @@ struct LockApp {
     panel: bool,
     /// Panelde son işlem anı
     panel_touched: Instant,
-    /// Süre sayacı paneli açık
-    timer_panel: bool,
-    timer_setup: geri_sayim::Setup,
     /// Yayın döngüsü
     seq: Sequencer,
     /// Oynayan medya öğesi
@@ -214,14 +207,8 @@ pub fn run() {
                         }
                         Ok(LockIn::AdminMessage { title, body }) => sh3.lock().unwrap().admin_msg = Some((title, body)),
                         Ok(LockIn::CodeRejected { message }) => sh3.lock().unwrap().code_rejected = Some(message),
-                        Ok(LockIn::Countdown(s)) => {
-                            let mut sh = sh3.lock().unwrap();
-                            sh.countdown = s.map(Running::from);
-                            if s.is_some() {
-                                sh.finished = None;
-                            }
-                        }
-                        Ok(LockIn::CountdownFinished) => sh3.lock().unwrap().finished = Some(Instant::now()),
+                        // Süre sayacı kilit ekranında gösterilmez (kilit açıkken bildirim alanından kullanılır).
+                        Ok(LockIn::Countdown(_) | LockIn::CountdownFinished) => {}
                         Err(e) => eprintln!("[kilitx-istemci] Kilit ekranı durumu okunamadı: {e}"),
                     }
                     ctx.request_repaint();
@@ -240,8 +227,6 @@ pub fn run() {
                 last_focus: Instant::now(),
                 panel: preview_panel,
                 panel_touched: Instant::now(),
-                timer_panel: preview_env.as_deref() == Some("sayac"),
-                timer_setup: Default::default(),
                 seq: Sequencer::default(),
                 slot: None,
                 no_ffmpeg: false,
@@ -272,7 +257,6 @@ impl LockApp {
 
     fn open_panel(&mut self) {
         self.panel = true;
-        self.timer_panel = false;
         self.panel_touched = Instant::now();
     }
 
@@ -301,40 +285,6 @@ impl LockApp {
         let mut out = io::stdout();
         let _ = writeln!(out, "{}", serde_json::to_string(msg).unwrap_or_default());
         let _ = out.flush();
-    }
-
-    /// Süre sayacı paneli: süre seçimi ya da süren sayaç.
-    fn paint_timer_panel(&mut self, ctx: &egui::Context, running: Option<Running>) {
-        let mut close = false;
-        let mut cmd = None;
-        let modal = egui::Modal::new(egui::Id::new("timer_panel"))
-            .backdrop_color(Color32::from_black_alpha(150))
-            .frame(egui::Frame::default().fill(Color32::WHITE).corner_radius(20.0).inner_margin(24.0))
-            .show(ctx, |ui| {
-                ui.set_width(280.0);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr!("⏳ Süre Sayacı")).size(22.0).strong().color(Color32::from_gray(25)));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let x = egui::Button::new(RichText::new("×").size(26.0).color(Color32::from_gray(60)))
-                            .fill(Color32::from_gray(240))
-                            .corner_radius(18.0)
-                            .min_size(vec2(36.0, 36.0));
-                        close = ui.add(x).on_hover_text(tr!("Kapat (Esc)")).clicked();
-                    });
-                });
-                ui.add_space(8.0);
-                cmd = match &running {
-                    Some(r) => geri_sayim::show_running(ui, r).then_some(CountdownCmd::Stop),
-                    None => self.timer_setup.show(ui).map(|secs| CountdownCmd::Start { secs }),
-                };
-            });
-        if let Some(c) = cmd {
-            Self::send(&LockOut::Countdown(c));
-            close = matches!(c, CountdownCmd::Start { .. });
-        }
-        if close || modal.should_close() || self.panel_touched.elapsed() > PANEL_IDLE {
-            self.timer_panel = false;
-        }
     }
 
     /// 5 haneli mobil kodu ajana gönderir; doğrulamayı yönetim bilgisayarı (çevrimdışıyken
@@ -672,9 +622,9 @@ impl LockApp {
 impl eframe::App for LockApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint_after(Duration::from_millis(500));
-        let (data, admin, closed, timer, finished) = {
+        let (data, admin, closed) = {
             let s = self.sh.lock().unwrap();
-            (s.data.clone(), s.admin_msg.clone(), s.stdin_closed, s.countdown, s.finished)
+            (s.data.clone(), s.admin_msg.clone(), s.stdin_closed)
         };
         let d = data.unwrap_or_default();
         let has_usb = d.has_usb || d.keys.iter().any(|k| matches!(k.kind, KeyKind::Usb { .. }));
@@ -740,7 +690,6 @@ impl eframe::App for LockApp {
         let bot_h = (screen.height() * 0.09).clamp(58.0, 104.0);
         let content = Rect::from_min_max(pos2(screen.left(), screen.top() + top_h), pos2(screen.right(), screen.bottom() - bot_h));
         let mut open_clicked = false;
-        let mut timer_clicked = false;
 
         egui::CentralPanel::default().frame(egui::Frame::default().fill(bg)).show(ctx, |ui| {
             let painter = ui.painter().clone();
@@ -819,14 +768,6 @@ impl eframe::App for LockApp {
                 None => self.paint_idle(ui, content, &d),
             }
 
-            // Süren geri sayım: yayın alanının sağ üst köşesinde
-            if let Some(r) = &timer {
-                let h = (screen.height() * 0.11).clamp(70.0, 130.0);
-                let at = pos2(content.right() - h * 2.6 - 20.0, content.top() + 12.0);
-                geri_sayim::paint_badge(&painter, Rect::from_min_size(at, vec2(h * 2.6, h)), r);
-                ctx.request_repaint_after(Duration::from_millis(200));
-            }
-
             // Alt şerit: durum ve "Kilidi Aç" düğmesi
             let bottom = Rect::from_min_max(pos2(screen.left(), content.bottom()), screen.max);
             painter.rect_filled(bottom, 0.0, bg);
@@ -851,24 +792,10 @@ impl eframe::App for LockApp {
                 if ui.put(btn_rect, btn).clicked() {
                     open_clicked = true;
                 }
-                let timer_size = vec2(size.x * 0.8, size.y * 0.8);
-                let timer_rect = Rect::from_min_size(pos2(btn_rect.right() + 18.0, btn_rect.center().y - timer_size.y / 2.0), timer_size);
-                let timer_btn = egui::Button::new(RichText::new(tr!("⏳ Süre Sayacı")).size(size.y * 0.32).color(Color32::WHITE))
-                    .fill(Color32::from_white_alpha(30))
-                    .stroke(Stroke::new(1.5_f32, Color32::from_white_alpha(130)))
-                    .corner_radius(timer_size.y / 2.0);
-                timer_clicked = ui.put(timer_rect, timer_btn).clicked();
             }
         });
         if open_clicked {
             self.open_panel();
-        }
-        if timer_clicked {
-            self.timer_panel = true;
-            self.panel_touched = Instant::now();
-        }
-        if self.timer_panel {
-            self.paint_timer_panel(ctx, timer);
         }
 
         if self.panel {
@@ -898,15 +825,5 @@ impl eframe::App for LockApp {
                 });
         }
 
-        // Geri sayım bitti: her şeyin üstünde animasyon
-        if let Some(at) = finished {
-            let shown = at.elapsed();
-            let layer = egui::LayerId::new(egui::Order::Debug, egui::Id::new("sure_doldu"));
-            geri_sayim::paint_finished(&ctx.layer_painter(layer), screen, shown.as_secs_f32());
-            if shown > geri_sayim::FINISH_SHOW || geri_sayim::finish_dismissed(ctx, shown) {
-                self.sh.lock().unwrap().finished = None;
-            }
-            ctx.request_repaint_after(Duration::from_millis(16));
-        }
     }
 }

@@ -45,6 +45,8 @@ enum Action {
     Wake(Vec<String>),
     Remove(String),
     Desktop(String),
+    AutoLogin(Vec<String>),
+    Apps(Vec<String>),
 }
 
 struct GroupDlg {
@@ -80,6 +82,9 @@ pub struct App {
     update: crate::update::UpdateWin,
     client_update: crate::win_clientupdate::ClientUpdateWin,
     eklenti: crate::win_eklenti::EklentiWin,
+    otomatik: crate::win_otomatik::OtomatikWin,
+    uygulama: crate::win_uygulama::UygulamaWin,
+    yetki: crate::yetki::YetkiWin,
     desktop: crate::win_desktop::DesktopWin,
     textures: crate::win_desktop::ScreenTextures,
     control: win_control::ControlWin,
@@ -121,6 +126,9 @@ impl App {
             update: Default::default(),
             client_update: Default::default(),
             eklenti: Default::default(),
+            otomatik: Default::default(),
+            uygulama: Default::default(),
+            yetki: Default::default(),
             desktop: Default::default(),
             textures: Default::default(),
             control: Default::default(),
@@ -505,6 +513,14 @@ impl App {
                                     actions.push(Action::Rename(c.id.clone()));
                                     ui.close_menu();
                                 }
+                                if ui.button(tr!("🔑 Otomatik Giriş…")).clicked() {
+                                    actions.push(Action::AutoLogin(targets.clone()));
+                                    ui.close_menu();
+                                }
+                                if ui.button(tr!("🧹 Uygulamaları Kaldır…")).clicked() {
+                                    actions.push(Action::Apps(targets.clone()));
+                                    ui.close_menu();
+                                }
                                 ui.separator();
                                 if ui.button(tr!("⏰ Uyandır (Wake on LAN)")).clicked() {
                                     actions.push(Action::Wake(targets.clone()));
@@ -550,6 +566,8 @@ impl App {
                 let n = lock(&self.sh).send_to(&ids, ToClient::Unlock);
                 self.toast(tr!("🔓 {n} bilgisayarın kilidi açılıyor", n = n));
             }
+            Action::AutoLogin(ids) => self.otomatik.open_for(ids),
+            Action::Apps(ids) => self.uygulama.open_for(ids),
             Action::Message(ids) => {
                 self.msg_dlg = Some(MsgDlg { ids, title: tr!("Öğretmen Mesajı").into(), body: String::new() });
             }
@@ -951,6 +969,9 @@ fn wake_info(nics: &[kilitx_common::wol::NetIface], status: &str) -> String {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint_after(Duration::from_secs(1));
+        crate::yetki::baslat(ctx);
+        // Güncelleme / eklenti kurulumu arka planda yönetici şifresini bekleyebilir: panel kilitliyken de sorulur.
+        self.yetki.show(ctx);
         // Şifre sorulurken arayüz kapalıdır; ağ ve öğrenci bilgisayarları arka planda çalışmaya devam eder.
         if !self.login.show(ctx, &self.sh) {
             return;
@@ -980,6 +1001,8 @@ impl eframe::App for App {
         self.desktop.show(ctx, &self.sh, &mut self.textures);
         self.client_update.show(ctx, &self.sh);
         self.eklenti.show(ctx, &self.sh);
+        self.otomatik.show(ctx, &self.sh);
+        self.uygulama.show(ctx, &self.sh);
         {
             let mut s = lock(&self.sh);
             let thumbs = !s.data.hide_thumbs;

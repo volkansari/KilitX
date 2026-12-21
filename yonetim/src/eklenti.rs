@@ -152,20 +152,15 @@ pub fn bu_bilgisayara_kur(e: &Eklenti, surum: &str, ilerleme: &dyn Fn(String)) -
         let mut b = vec![0xef, 0xbb, 0xbf];
         b.extend_from_slice(betik.as_bytes());
         fs::write(&yol, b).map_err(|er| er.to_string())?;
-        let dis = format!(
-            "$p = Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
-             -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','\"{}\"'; exit $p.ExitCode",
-            q(&yol)
-        );
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-Command", &dis]);
-        {
-            use std::os::windows::process::CommandExt;
-            c.creation_flags(0x0800_0000);
-        }
-        let st = c.status();
+        // Yönetici yetkisi `yetki` ile alınır (gerekirse kayıtlı yönetici hesabı).
+        let args: Vec<String> = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"]
+            .map(String::from)
+            .into_iter()
+            .chain([yol.to_string_lossy().into_owned()])
+            .collect();
+        let st = crate::yetki::calistir(Path::new("powershell.exe"), &args);
         let _ = fs::remove_file(&yol);
-        if !st.map_err(|er| er.to_string())?.success() {
+        if st? != 0 {
             return Err(tr!("Kurulum yapılmadı (yönetici onayı verilmedi ya da hata oluştu).").into());
         }
     }
@@ -175,8 +170,7 @@ pub fn bu_bilgisayara_kur(e: &Eklenti, surum: &str, ilerleme: &dyn Fn(String)) -
             "DEBIAN_FRONTEND=noninteractive apt-get install -y '{}' && systemctl enable --now {servis}.service",
             dosya.to_string_lossy().replace('\'', "")
         );
-        let st = Command::new("pkexec").args(["sh", "-c", &betik]).status().map_err(|er| tr!("pkexec çalıştırılamadı: {hata}", hata = er))?;
-        if !st.success() {
+        if crate::yetki::calistir(Path::new("sh"), &["-c".into(), betik])? != 0 {
             return Err(tr!("Kurulum yapılmadı (yönetici onayı verilmedi ya da hata oluştu).").into());
         }
     }

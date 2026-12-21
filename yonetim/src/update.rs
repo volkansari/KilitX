@@ -35,10 +35,16 @@ const VARIANT: Option<&str> = option_env!("KILITX_VARIANT");
 pub(crate) struct GhRelease {
     pub(crate) tag_name: String,
     pub(crate) html_url: String,
-    #[serde(default)]
+    /// Sürüm notu. Notu olmayan sürümde GitHub `null` döndürür.
+    #[serde(default, deserialize_with = "null_as_empty")]
     body: String,
     #[serde(default)]
     pub(crate) assets: Vec<GhAsset>,
+}
+
+/// `null` metni boş metin olarak okur.
+fn null_as_empty<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.unwrap_or_default())
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -343,32 +349,22 @@ fn install(files: &[PathBuf]) -> Result<(), String> {
     {
         let exe = files.first().ok_or(tr!("Kurulum dosyası yok."))?;
         // Sessiz kurulum: önceki bileşen seçimi ve istemci ayarları korunur; bitince panel
-        // normal kullanıcı olarak yeniden açılır. Yönetici onayını kurulum programı kendisi ister.
-        // Onaylanırsa kurulum bu paneli kapatır (PrepareToInstall), yani buraya ancak
+        // normal kullanıcı olarak yeniden açılır. Yönetici yetkisi `yetki` ile alınır (gerekirse kayıtlı
+        // yönetici hesabı). Onaylanırsa kurulum bu paneli kapatır (PrepareToInstall), yani buraya ancak
         // onay verilmezse veya kurulum başarısız olursa dönülür.
-        const ARGS: [&str; 4] = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/PANELIBASLAT=1"];
-        let status = match std::process::Command::new(exe).args(ARGS).status() {
-            Ok(s) => s,
-            // ERROR_ELEVATION_REQUIRED: yükseltmeyi PowerShell ile iste.
-            Err(e) if e.raw_os_error() == Some(740) => {
-                let ps = format!(
-                    "$p = Start-Process -FilePath '{}' -ArgumentList '{}' -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
-                    exe.display().to_string().replace('\'', "''"),
-                    ARGS.join("','")
-                );
-                std::process::Command::new("powershell")
-                    .args(["-NoProfile", "-Command", &ps])
-                    .status()
-                    .map_err(|e| tr!("PowerShell çalıştırılamadı: {hata}", hata = e))?
-            }
-            Err(e) => return Err(tr!("Kurulum başlatılamadı: {hata}", hata = e)),
-        };
-        if status.success() {
+        let mut args: Vec<String> = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"].map(String::from).to_vec();
+        // Kurulum başka (yönetici) hesapla çalışıyorsa kendi açacağı panel o hesapla açılırdı: paneli bu
+        // kullanıcıyla bekçi açar.
+        if !(crate::yetki::baska_hesapla() && crate::yetki::panel_bekcisi(exe)) {
+            args.push("/PANELIBASLAT=1".into());
+        }
+        let code = crate::yetki::calistir(exe, &args).map_err(|e| tr!("Kurulum başlatılamadı: {hata}", hata = e))?;
+        if code == 0 {
             Ok(())
         } else {
             Err(tr!(
                 "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {kod}).",
-                kod = status.code().unwrap_or(-1)
+                kod = code
             ))
         }
     }
@@ -378,12 +374,10 @@ fn install(files: &[PathBuf]) -> Result<(), String> {
             "Terminalde elle kurabilirsiniz: {komut}",
             komut = format!("sudo apt install {}", files.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(" "))
         );
-        let status = std::process::Command::new("pkexec")
-            .args(["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--allow-downgrades"])
-            .args(files)
-            .status()
-            .map_err(|e| tr!("pkexec çalıştırılamadı: {hata}. {elle}", hata = e, elle = manual))?;
-        if !status.success() {
+        let mut args: Vec<String> = ["DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--allow-downgrades"].map(String::from).to_vec();
+        args.extend(files.iter().map(|f| f.to_string_lossy().into_owned()));
+        let code = crate::yetki::calistir(std::path::Path::new("env"), &args).map_err(|e| format!("{e}. {manual}"))?;
+        if code != 0 {
             return Err(tr!("Paketler kurulamadı (yetki verilmemiş olabilir). {elle}", elle = manual));
         }
         // Yeni paneli başlat; bu süreç ardından kapanır.
@@ -543,9 +537,10 @@ impl UpdateWin {
                             tr!("Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince \
                              yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.")
                         } else {
-                            tr!("Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. \
+                            tr!("Paketler yönetici yetkisiyle kurulur ve panel yeniden açılır. \
                              Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.")
                         });
+                        crate::yetki::kayit_satiri(ui);
                     } else {
                         ui.weak(tr!("Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin."));
                     }
@@ -599,6 +594,18 @@ pub(crate) fn open_url(url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_without_notes() {
+        // Notu olmayan sürümde GitHub "body": null döndürür (ör. eklenti depoları).
+        let j = r#"{"tag_name":"v0.1.0","html_url":"u","body":null,"assets":[{"name":"a","browser_download_url":"d","size":1,"label":null}]}"#;
+        let r: GhRelease = serde_json::from_str(j).unwrap();
+        assert_eq!((r.body.as_str(), r.assets.len()), ("", 1));
+        let r: GhRelease = serde_json::from_str(r#"{"tag_name":"v1","html_url":"u","body":"not"}"#).unwrap();
+        assert_eq!(r.body, "not");
+        let r: GhRelease = serde_json::from_str(r#"{"tag_name":"v1","html_url":"u"}"#).unwrap();
+        assert!(r.body.is_empty() && r.assets.is_empty());
+    }
 
     #[test]
     fn versions() {

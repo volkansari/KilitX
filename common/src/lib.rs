@@ -17,6 +17,7 @@ pub mod ikon;
 pub mod kurulum;
 pub mod models;
 pub mod net;
+pub mod otomatik_giris;
 pub mod oynat;
 pub mod protocol;
 pub mod release;
@@ -26,6 +27,7 @@ pub mod tahta;
 pub mod totp;
 pub mod transfer;
 pub mod util;
+pub mod uygulama;
 pub mod wol;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
