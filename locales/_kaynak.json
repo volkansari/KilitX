@@ -349,7 +349,7 @@
   },
   "Aramaya uyan eklenti yok.": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:375"
+      "yonetim/src/win_eklenti.rs:378"
     ]
   },
   "Arayüz başlatılamadı: {hata}": {
@@ -644,7 +644,7 @@
   "Bilgisayar": {
     "yerler": [
       "yonetim/src/win_clientupdate.rs:167",
-      "yonetim/src/win_eklenti.rs:534",
+      "yonetim/src/win_eklenti.rs:537",
       "yonetim/src/win_otomatik.rs:95",
       "yonetim/src/win_uygulama.rs:127"
     ]
@@ -937,7 +937,7 @@
   },
   "Bu bilgisayarda:": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:430"
+      "yonetim/src/win_eklenti.rs:433"
     ]
   },
   "Bu bilgisayarların KilitX servisi farklı bir kimlikle bağlandı; mobil kod anahtarları gönderilmedi. Bilgisayar yeniden kurulduysa onaylayın. Beklemediğiniz bir değişiklikse onaylamayın.": {
@@ -1390,7 +1390,7 @@
       "yonetim/src/win_announce.rs:461",
       "yonetim/src/win_bulut.rs:592",
       "yonetim/src/win_clientupdate.rs:171",
-      "yonetim/src/win_eklenti.rs:537",
+      "yonetim/src/win_eklenti.rs:540",
       "yonetim/src/win_otomatik.rs:97"
     ]
   },
@@ -1489,27 +1489,27 @@
   "Eklentiler": {
     "yerler": [
       "yonetim/src/app.rs:225",
-      "yonetim/src/win_eklenti.rs:276"
+      "yonetim/src/win_eklenti.rs:279"
     ]
   },
   "Eklentiler KilitX'e isteğe bağlı eklenen ayrı programlardır. Kullanmadığınız eklenti hiçbir bilgisayara kurulmaz. Dosyalar eklentinin GitHub sayfasından bir kez indirilir, eklentinin imzasıyla doğrulanır ve yerel ağdan dağıtılır.": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:277"
+      "yonetim/src/win_eklenti.rs:280"
     ]
   },
   "Eklentinin yönetim (sunucu) tarafını bu bilgisayara kurar; yönetici onayı istenir": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:450"
+      "yonetim/src/win_eklenti.rs:453"
     ]
   },
   "Eklentinin yönetim (sunucu) tarafını bu bilgisayardan kaldırır; yönetici onayı istenir": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:469"
+      "yonetim/src/win_eklenti.rs:472"
     ]
   },
   "Ekran adı olarak bilgisayarın adı kullanılır. Kod boşsa kurulumda eşleştirme yapılmaz; \"Ayarları uygula\" yalnızca grup ve tam ekran ayarını değiştirir.": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:509"
+      "yonetim/src/win_eklenti.rs:512"
     ]
   },
   "Ekran bulunamadı.": {
@@ -1587,8 +1587,8 @@
   "Evet, kaldır": {
     "yerler": [
       "yonetim/src/app.rs:763",
-      "yonetim/src/win_eklenti.rs:478",
-      "yonetim/src/win_eklenti.rs:637",
+      "yonetim/src/win_eklenti.rs:481",
+      "yonetim/src/win_eklenti.rs:640",
       "yonetim/src/win_uygulama.rs:176"
     ]
   },
@@ -1919,7 +1919,7 @@
     "yerler": [
       "yonetim/src/widgets.rs:120",
       "yonetim/src/win_drive.rs:448",
-      "yonetim/src/win_eklenti.rs:502"
+      "yonetim/src/win_eklenti.rs:505"
     ]
   },
   "Grup: {grup}": {
@@ -2363,7 +2363,7 @@
   },
   "Kanal kodu:": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:498"
+      "yonetim/src/win_eklenti.rs:501"
     ]
   },
   "Kapalı bilgisayarları Wake on LAN / WLAN ile açar": {
@@ -2896,7 +2896,7 @@
   },
   "Kurmak, güncellemek ya da kaldırmak için listeden bilgisayar seçin veya bir bilgisayara sağ tıklayın. Soldaki eklentiye sağ tıklayarak tüm bilgisayarlarda güncelleyebilir ya da kaldırabilirsiniz.": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:626"
+      "yonetim/src/win_eklenti.rs:629"
     ]
   },
   "Kurulu sürüm: v{surum}": {
@@ -3580,7 +3580,7 @@
   "Platform": {
     "yerler": [
       "yonetim/src/win_clientupdate.rs:169",
-      "yonetim/src/win_eklenti.rs:535"
+      "yonetim/src/win_eklenti.rs:538"
     ]
   },
   "PlaySound başarısız (ses aygıtı yok olabilir)": {
@@ -3739,7 +3739,7 @@
   },
   "Sağ tık: bu bilgisayarda kur, güncelle ya da kaldır": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:552"
+      "yonetim/src/win_eklenti.rs:555"
     ]
   },
   "Servis": {
@@ -3913,7 +3913,7 @@
   },
   "Son sürüm:": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:412"
+      "yonetim/src/win_eklenti.rs:415"
     ]
   },
   "Sunucu Adresi": {
@@ -4407,8 +4407,8 @@
       "yonetim/src/win_bulut.rs:352",
       "yonetim/src/win_bulut.rs:551",
       "yonetim/src/win_control.rs:97",
-      "yonetim/src/win_eklenti.rs:487",
-      "yonetim/src/win_eklenti.rs:641",
+      "yonetim/src/win_eklenti.rs:490",
+      "yonetim/src/win_eklenti.rs:644",
       "yonetim/src/win_uygulama.rs:179",
       "yonetim/src/yetki.rs:259"
     ]
@@ -4616,7 +4616,7 @@
   },
   "Yeniden denetle": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:425"
+      "yonetim/src/win_eklenti.rs:428"
     ]
   },
   "Yenile": {
@@ -4878,7 +4878,7 @@
   },
   "arka planda": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:584"
+      "yonetim/src/win_eklenti.rs:587"
     ]
   },
   "ayar": {
@@ -4959,7 +4959,7 @@
   },
   "boş: KilitX grubu": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:503"
+      "yonetim/src/win_eklenti.rs:506"
     ]
   },
   "bu işletim sisteminde desteklenmiyor": {
@@ -4978,7 +4978,7 @@
   },
   "burada v{surum}": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:349"
+      "yonetim/src/win_eklenti.rs:352"
     ]
   },
   "dakika sonra kapansın.": {
@@ -5056,7 +5056,7 @@
   },
   "eşleşmemiş": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:580"
+      "yonetim/src/win_eklenti.rs:583"
     ]
   },
   "ffmpeg bulunamadı": {
@@ -5236,9 +5236,9 @@
   },
   "kurulu değil": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:347",
-      "yonetim/src/win_eklenti.rs:433",
-      "yonetim/src/win_eklenti.rs:571"
+      "yonetim/src/win_eklenti.rs:350",
+      "yonetim/src/win_eklenti.rs:436",
+      "yonetim/src/win_eklenti.rs:574"
     ]
   },
   "kurulum dosyasının adı okunamadı": {
@@ -5367,12 +5367,12 @@
   },
   "sürüm alınamadı": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:344"
+      "yonetim/src/win_eklenti.rs:347"
     ]
   },
   "sürüm notları": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:419"
+      "yonetim/src/win_eklenti.rs:422"
     ]
   },
   "tüm sınıflar": {
@@ -5575,7 +5575,7 @@
   },
   "{eklenti} bu bilgisayardan kaldırılsın mı?": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:477"
+      "yonetim/src/win_eklenti.rs:480"
     ]
   },
   "{eklenti} kaldırıldı.": {
@@ -5585,7 +5585,7 @@
   },
   "{eklenti} seçilen {n} bilgisayardan kaldırılsın mı? Ayarları da silinir.": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:635"
+      "yonetim/src/win_eklenti.rs:638"
     ]
   },
   "{eklenti} sunucu olarak kurulamaz.": {
@@ -5600,7 +5600,7 @@
   },
   "{eklenti} yönetim panelinin ayarlarında görünen kanal kodu": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:500"
+      "yonetim/src/win_eklenti.rs:503"
     ]
   },
   "{eklenti} {platform} için yok.": {
@@ -5824,7 +5824,7 @@
   },
   "{n} bilgisayar seçili": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:623"
+      "yonetim/src/win_eklenti.rs:626"
     ]
   },
   "{n} bilgisayar yeniden başlatılıyor": {
@@ -5869,7 +5869,7 @@
   },
   "{n} bilgisayarda": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:347"
+      "yonetim/src/win_eklenti.rs:350"
     ]
   },
   "{n} bilgisayarda ffmpeg yok.": {
@@ -5940,7 +5940,7 @@
   },
   "{n} eklenti": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:395"
+      "yonetim/src/win_eklenti.rs:398"
     ]
   },
   "{n} onay": {
@@ -6218,7 +6218,7 @@
   },
   "Öğrenci bilgisayarlarına verilecek ayarlar": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:496"
+      "yonetim/src/win_eklenti.rs:499"
     ]
   },
   "Öğrenci bilgisayarlarında kilitx-istemci programını çalıştırın. İstemciler bu bilgisayarı\nağda otomatik bulur; bulamazsa:  kilitx-istemci --sunucu {ip}": {
@@ -6863,12 +6863,12 @@
   "☐ Seçimi temizle": {
     "yerler": [
       "yonetim/src/win_clientupdate.rs:160",
-      "yonetim/src/win_eklenti.rs:527"
+      "yonetim/src/win_eklenti.rs:530"
     ]
   },
   "☑ Güncellemesi olanları seç": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:524"
+      "yonetim/src/win_eklenti.rs:527"
     ]
   },
   "☑ Güncellenebilenleri seç": {
@@ -6878,7 +6878,7 @@
   },
   "☑ Kurulu olanları seç": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:521"
+      "yonetim/src/win_eklenti.rs:524"
     ]
   },
   "☑ Pano ekranlarını seç": {
@@ -6893,12 +6893,12 @@
   },
   "☑ Uygun olanları seç": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:518"
+      "yonetim/src/win_eklenti.rs:521"
     ]
   },
   "⚙ Ayarları uygula": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:617"
+      "yonetim/src/win_eklenti.rs:620"
     ]
   },
   "⚙ Genel": {
@@ -7107,12 +7107,12 @@
   },
   "⬆ Güncelle (v{surum})": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:555"
+      "yonetim/src/win_eklenti.rs:558"
     ]
   },
   "⬆ Güncellemesi olan {n} bilgisayarda güncelle": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:363"
+      "yonetim/src/win_eklenti.rs:366"
     ]
   },
   "⬆ KilitX {surum} kuruluyor, panel yeniden başlatılacak": {
@@ -7127,7 +7127,7 @@
   },
   "⬆ {n} bilgisayarda güncelleme var": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:353"
+      "yonetim/src/win_eklenti.rs:356"
     ]
   },
   "⬆ {n} bilgisayarı güncelle": {
@@ -7142,22 +7142,22 @@
   },
   "⬇ Kur": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:557"
+      "yonetim/src/win_eklenti.rs:560"
     ]
   },
   "⬇ Kur / güncelle": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:612"
+      "yonetim/src/win_eklenti.rs:615"
     ]
   },
   "⬇ Kur / güncelle (v{surum})": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:611"
+      "yonetim/src/win_eklenti.rs:614"
     ]
   },
   "⬇ Yeniden kur": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:556"
+      "yonetim/src/win_eklenti.rs:559"
     ]
   },
   "⬇ İndir ve Kur": {
@@ -7206,7 +7206,7 @@
   },
   "🌐 Yönetim panelini aç": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:462"
+      "yonetim/src/win_eklenti.rs:465"
     ]
   },
   "🎵 Müzik / Video Oynat…": {
@@ -7257,17 +7257,17 @@
   },
   "💻 Bu bilgisayara sunucu olarak kur": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:442"
+      "yonetim/src/win_eklenti.rs:445"
     ]
   },
   "💻 Bu bilgisayarda güncelle": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:446"
+      "yonetim/src/win_eklenti.rs:449"
     ]
   },
   "💻 Bu bilgisayarda yeniden kur": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:444"
+      "yonetim/src/win_eklenti.rs:447"
     ]
   },
   "💾 Dene ve bağla": {
@@ -7584,12 +7584,12 @@
   },
   "📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca {eklenti} görünür": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:506"
+      "yonetim/src/win_eklenti.rs:509"
     ]
   },
   "📺 kiosk": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:582"
+      "yonetim/src/win_eklenti.rs:585"
     ]
   },
   "🔄 Güncellemeleri denetle": {
@@ -7649,7 +7649,7 @@
   },
   "🔍 Eklenti ara": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:299"
+      "yonetim/src/win_eklenti.rs:302"
     ]
   },
   "🔐 Panel": {
@@ -7908,7 +7908,7 @@
   },
   "🗑 Bu bilgisayardan kaldır": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:468"
+      "yonetim/src/win_eklenti.rs:471"
     ]
   },
   "🗑 Buluttaki verileri sil": {
@@ -7919,17 +7919,17 @@
   "🗑 Kaldır": {
     "yerler": [
       "yonetim/src/win_drive.rs:218",
-      "yonetim/src/win_eklenti.rs:620"
+      "yonetim/src/win_eklenti.rs:623"
     ]
   },
   "🗑 Kaldır…": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:563"
+      "yonetim/src/win_eklenti.rs:566"
     ]
   },
   "🗑 Kurulu olduğu {n} bilgisayardan kaldır…": {
     "yerler": [
-      "yonetim/src/win_eklenti.rs:367"
+      "yonetim/src/win_eklenti.rs:370"
     ]
   },
   "🗑 Listeden Kaldır": {
