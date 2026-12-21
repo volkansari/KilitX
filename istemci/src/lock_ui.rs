@@ -620,8 +620,12 @@ impl LockApp {
 }
 
 impl eframe::App for LockApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         ctx.request_repaint_after(Duration::from_millis(500));
+        // Sonradan "her zaman üstte" olan pencereler kilit ekranının üstüne çıkmasın: her karede yeniden en üste.
+        if !self.preview && self.unlocked_at.is_none() {
+            crate::ust_katman::en_uste_al(frame);
+        }
         let (data, admin, closed) = {
             let s = self.sh.lock().unwrap();
             (s.data.clone(), s.admin_msg.clone(), s.stdin_closed)
