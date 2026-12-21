@@ -452,7 +452,7 @@ mod linux {
     }
 
     pub fn dogrula(k: &Kimlik) -> Result<(), String> {
-        let (code, err) = calis(k, &["-v".as_ref()])?;
+        let (code, err) = calis(k, &[std::ffi::OsStr::new("-v")])?;
         if code == 0 {
             Ok(())
         } else if err.contains("not in the sudoers") || err.contains("may not run sudo") {
@@ -463,8 +463,8 @@ mod linux {
     }
 
     pub fn sudo(k: &Kimlik, program: &Path, args: &[String]) -> Result<i32, Hata> {
-        let mut all: Vec<&std::ffi::OsStr> = vec!["--".as_ref(), program.as_os_str()];
-        all.extend(args.iter().map(|a| a.as_ref()));
+        let mut all: Vec<&std::ffi::OsStr> = vec![std::ffi::OsStr::new("--"), program.as_os_str()];
+        all.extend(args.iter().map(|a| std::ffi::OsStr::new(a.as_str())));
         let (code, err) = calis(k, &all).map_err(Hata::Diger)?;
         if code != 0 && kimlik_hatasi(&err) {
             return Err(Hata::Kimlik(tr!("Kayıtlı yönetici şifresi artık geçmiyor; yeniden girin.").into()));
