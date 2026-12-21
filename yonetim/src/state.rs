@@ -58,6 +58,8 @@ pub struct ServerData {
     pub bulut: crate::bulut::BulutConfig,
     /// Eklenti kimliği -> öğrenci bilgisayarlarına kurulumda uygulanan ayar (Pano: kanal kodu, grup, tam ekran)
     pub eklenti_ayarlari: BTreeMap<String, kilitx_common::eklenti::Eslestirme>,
+    /// Eklentilerin ADB ile yönetilen Android ekranları (TV kutusu, tablet)
+    pub android_cihazlari: Vec<crate::android::AndroidCihaz>,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]

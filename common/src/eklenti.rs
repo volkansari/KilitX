@@ -45,7 +45,26 @@ pub struct Eklenti {
     /// Windows'ta `<program> kur --sunucu`. Kurulunca açılacak web paneli.
     pub sunucu_servisi: Option<&'static str>,
     pub panel_adresi: Option<&'static str>,
+    /// Android ekran uygulaması (TV kutusu, tablet). KilitX servisi Android'de çalışmaz: panel APK'yı yerel
+    /// ağdan indirilecek bir adresle (QR) ya da ağ üzerinden hata ayıklamayla (ADB) kurar.
+    pub android: Option<Android>,
 }
+
+/// Bir eklentinin Android uygulaması.
+#[derive(Debug)]
+pub struct Android {
+    /// Sürümdeki APK dosyası (imzalı SHA-256 listesinde).
+    pub apk: &'static str,
+    /// Uygulama paketi ve açılış ekranı (`paket/aktivite`).
+    pub paket: &'static str,
+    pub aktivite: &'static str,
+    /// Eşleşmemiş uygulamanın yerel ağda açtığı eşleştirme sayfasının portu (`POST /eslestir`,
+    /// `{"kod", "ad", "grup"}`). Yoksa eşleştirme kurulumdan sonra uygulamada elle yapılır.
+    pub eslestirme_portu: Option<u16>,
+}
+
+/// Panelin Android APK'sı için kullandığı sözde platform (bkz. [`Eklenti::dosya`]).
+pub const ANDROID: &str = "android";
 
 const KATALOG: &[Eklenti] = &[Eklenti {
     id: "kilitx-pano",
@@ -65,6 +84,7 @@ const KATALOG: &[Eklenti] = &[Eklenti {
     eslestirme: true,
     sunucu_servisi: Some("kilitx-pano-sunucu"),
     panel_adresi: Some("http://127.0.0.1:7890"),
+    android: Some(Android { apk: "kilitx-pano-android.apk", paket: "com.kilitx.pano", aktivite: ".AnaEkran", eslestirme_portu: Some(7894) }),
 }];
 
 pub fn katalog() -> &'static [Eklenti] {
@@ -90,6 +110,7 @@ impl Eklenti {
             // Debian 12'de derlenir: Pardus 23'te de çalışır.
             "linux-x86_64" | "linux-x86_64-pardus23" => format!("{}_amd64.deb", self.deb),
             "linux-aarch64" => format!("{}_arm64.deb", self.deb),
+            ANDROID => self.android.as_ref()?.apk.to_string(),
             _ => return None,
         })
     }
@@ -205,6 +226,7 @@ mod tests {
         assert_eq!(e.dosya("windows-x86_64").as_deref(), Some("kilitx-pano.exe"));
         assert_eq!(e.dosya("linux-x86_64-pardus23").as_deref(), Some("kilitx-pano_amd64.deb"));
         assert_eq!(e.dosya("windows-x86"), None);
+        assert_eq!(e.dosya(ANDROID).as_deref(), Some("kilitx-pano-android.apk"));
         assert_eq!(e.dagitim_adi("0.1.0", "kilitx-pano.exe"), "kilitx-pano-0.1.0-kilitx-pano.exe");
     }
 

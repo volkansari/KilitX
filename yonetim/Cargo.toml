@@ -29,6 +29,11 @@ qrcode = { version = "0.15.0", default-features = false }
 # QR resimlerine öğretmen adı yazmak (egui de kullanır) ve Excel (.xlsx) okumak için (png de kullanır)
 ab_glyph = "0.2"
 miniz_oxide = "0.8"
+# Android TV kutularına ağ üzerinden (ADB) eklenti kurulumu
+adb_client = { version = "4", default-features = false }
+# Panelin ADB anahtarı (2048 bit RSA, PKCS#8): bir kez üretilir
+rsa = { version = "0.10", default-features = false, features = ["encoding"] }
+rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
 
 [target.'cfg(windows)'.dependencies]
 # Yönetici hesabıyla çalıştırma ve şifreyi kullanıcıya özel saklama (DPAPI)

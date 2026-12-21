@@ -50,6 +50,31 @@ pub struct EklentiWin {
     yerel_kaldir_onay: bool,
     /// Eklenti listesindeki arama
     ara: String,
+    android: AndroidUi,
+}
+
+/// Android ekranlar bölümü (bkz. [`crate::android`]).
+#[derive(Default)]
+struct AndroidUi {
+    /// Yerel ağda APK'yı sunan sunucu (pencere kapanınca durur)
+    sunucu: Arc<Mutex<Option<crate::android::ApkSunucu>>>,
+    /// İndirme adresinin QR kodu
+    qr: Option<(String, egui::TextureHandle)>,
+    yeni_adres: String,
+    yeni_ad: String,
+    /// Seçili cihazlar (adres)
+    secili: BTreeSet<String>,
+    /// Kurulumda ana ekran (Home) uygulaması yapılmasın
+    ana_ekran_degil: bool,
+    kaldir_onay: bool,
+    /// Adres → durum ve iş
+    satirlar: Arc<Mutex<BTreeMap<String, AndroidSatir>>>,
+}
+
+#[derive(Clone, Default)]
+struct AndroidSatir {
+    durum: Option<Result<crate::android::AndroidDurum, String>>,
+    is: Is,
 }
 
 /// Sağ tık menüsünden seçilen işlem.
@@ -289,7 +314,12 @@ impl EklentiWin {
             });
         });
         self.open = open && self.open;
-        if self.calisiyor() {
+        if !self.open {
+            // APK indirme adresi yalnızca pencere açıkken sunulur.
+            *self.android.sunucu.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            self.android.qr = None;
+        }
+        if self.calisiyor() || self.android.satirlar.lock().unwrap_or_else(|e| e.into_inner()).values().any(|s| matches!(s.is, Is::Suruyor(_))) {
             ctx.request_repaint_after(std::time::Duration::from_millis(500));
         }
     }
@@ -658,6 +688,296 @@ impl EklentiWin {
                     ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {m}"));
                 }
             }
+            if e.android.is_some() {
+                ui.add_space(8.0);
+                self.android_bolumu(ui, ctx, sh, e, son_surum, calisiyor);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ Android ekranlar
+
+    fn android_bolumu(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, sh: &SharedRef, e: &'static Eklenti, son: Option<String>, calisiyor: bool) {
+        section(ui, tr!("📱 Android ekranlar (TV kutusu, akıllı TV, tablet)"), |ui| {
+            ui.weak(tr!(
+                "Android'de KilitX servisi çalışmaz; {eklenti} uygulaması iki yolla kurulur. Kanal kodu ve grup yukarıdaki \
+                 ayarlardan alınır.",
+                eklenti = e.ad
+            ));
+            ui.add_space(4.0);
+            ui.strong(tr!("1. İndirme adresi (her cihazda)"));
+            let adres = self.android.sunucu.lock().unwrap_or_else(|er| er.into_inner()).as_ref().map(|s| s.adres.clone());
+            match &adres {
+                None => {
+                    ui.weak(tr!(
+                        "İmzası doğrulanmış uygulama bu bilgisayardan yerel ağa sunulur. Cihazın tarayıcısında adresi açın ya da QR \
+                         kodunu okutun, indirip kurun (\"bilinmeyen kaynaklar\" izni istenir)."
+                    ));
+                    let metin = match &son {
+                        Some(s) => tr!("📲 İndirme adresini aç (v{surum})", surum = s),
+                        None => tr!("📲 İndirme adresini aç").into(),
+                    };
+                    if ui.add_enabled(!calisiyor && son.is_some(), egui::Button::new(metin)).clicked() {
+                        let surum = son.clone().unwrap_or_default();
+                        let sunucu = self.android.sunucu.clone();
+                        self.baslat(ctx, move |ilerleme| {
+                            let apk = Self::apk_hazirla(e, &surum, ilerleme)?;
+                            let ad = e.dosya(kilitx_common::eklenti::ANDROID).unwrap_or_default();
+                            let s = crate::android::apk_sun(apk, &ad, &format!("{} {surum}", e.ad))?;
+                            let m = tr!("Uygulama {adres} adresinden indirilebilir.", adres = s.adres).to_string();
+                            *sunucu.lock().unwrap_or_else(|er| er.into_inner()) = Some(s);
+                            Ok(m)
+                        });
+                    }
+                }
+                Some(adres) => {
+                    if self.android.qr.as_ref().is_none_or(|(a, _)| a != adres) {
+                        self.android.qr = crate::win_keys::qr_texture(ctx, adres, "").map(|(t, _)| (adres.clone(), t));
+                    }
+                    ui.horizontal(|ui| {
+                        if let Some((_, t)) = &self.android.qr {
+                            ui.add(egui::Image::new(t).fit_to_exact_size(egui::vec2(150.0, 150.0)));
+                        }
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new(adres).monospace().size(16.0));
+                            ui.horizontal(|ui| {
+                                if ui.button(tr!("📋 Kopyala")).clicked() {
+                                    ui.ctx().copy_text(adres.clone());
+                                }
+                                if ui.button(tr!("⏹ Kapat")).clicked() {
+                                    *self.android.sunucu.lock().unwrap_or_else(|er| er.into_inner()) = None;
+                                    self.android.qr = None;
+                                }
+                            });
+                            ui.weak(tr!(
+                                "Kurduktan sonra uygulamayı açın: eşleşmemiş ekran, kodu bir bilgisayardan yapıştırmak için kendi \
+                                 adresini gösterir. Açılışta doğrudan pano gelsin diye cihazın ayarlarında ana ekran (Home) \
+                                 uygulaması olarak seçin. Adres bu pencere açıkken çalışır."
+                            ));
+                        });
+                    });
+                }
+            }
+
+            ui.add_space(6.0);
+            ui.strong(tr!("2. Ağ üzerinden uzaktan yönetim (ADB)"));
+            ui.weak(tr!(
+                "Cihazda bir kez: Ayarlar → Cihaz hakkında → Yapı numarasına 7 kez dokunun, Geliştirici seçenekleri → \
+                 \"Ağ üzerinden hata ayıklama\" (ADB) açın. İlk bağlantıda cihazın ekranında çıkan onayı \"bu bilgisayara her \
+                 zaman izin ver\" ile verin. Sonra kurulum, güncelleme, eşleştirme ve kaldırma buradan yapılır."
+            ));
+            self.android_liste(ui, ctx, sh, e, son, calisiyor);
+        });
+    }
+
+    /// APK'yı indirir ve doğrular (zaten doğruysa yeniden indirmez).
+    fn apk_hazirla(e: &'static Eklenti, surum: &str, ilerleme: &dyn Fn(String)) -> Result<std::path::PathBuf, String> {
+        let p = kilitx_common::eklenti::ANDROID.to_string();
+        crate::eklenti::hazirla(e, surum, std::slice::from_ref(&p), ilerleme)?
+            .into_iter()
+            .next()
+            .map(|(_, yol)| yol)
+            .ok_or_else(|| tr!("{eklenti} için Android uygulaması yok.", eklenti = e.ad).to_string())
+    }
+
+    fn android_satir_is(satirlar: &Arc<Mutex<BTreeMap<String, AndroidSatir>>>, adres: &str, is: Is, ctx: &egui::Context) {
+        satirlar.lock().unwrap_or_else(|e| e.into_inner()).entry(adres.to_string()).or_default().is = is;
+        ctx.request_repaint();
+    }
+
+    /// Cihazların durumunu ADB ile arka planda öğrenir.
+    fn android_denetle(&self, ctx: &egui::Context, e: &'static Eklenti, adresler: Vec<String>) {
+        let Some(a) = e.android.as_ref() else { return };
+        for adres in adresler {
+            let (satirlar, ctx) = (self.android.satirlar.clone(), ctx.clone());
+            Self::android_satir_is(&satirlar, &adres, Is::Suruyor(tr!("Bağlanılıyor…").into()), &ctx);
+            std::thread::spawn(move || {
+                let d = crate::android::durum(&adres, a);
+                let mut m = satirlar.lock().unwrap_or_else(|er| er.into_inner());
+                let s = m.entry(adres).or_default();
+                s.is = match &d {
+                    Ok(_) => Is::Bos,
+                    Err(er) => Is::Bitti(false, er.clone()),
+                };
+                s.durum = Some(d);
+                ctx.request_repaint();
+            });
+        }
+    }
+
+    /// Seçili cihazlara kurar / günceller ya da kaldırır.
+    fn android_islem(&self, ctx: &egui::Context, sh: &SharedRef, e: &'static Eklenti, surum: Option<String>, kaldir: bool) {
+        let Some(a) = e.android.as_ref() else { return };
+        let cihazlar: Vec<crate::android::AndroidCihaz> =
+            lock(sh).data.android_cihazlari.iter().filter(|c| self.android.secili.contains(&c.adres)).cloned().collect();
+        if cihazlar.is_empty() {
+            return;
+        }
+        let ayar = self.ayar.clone();
+        let ana_ekran = !self.android.ana_ekran_degil;
+        let (satirlar, ctx, sh) = (self.android.satirlar.clone(), ctx.clone(), sh.clone());
+        if !kaldir {
+            self.ayar_kaydet(&sh);
+        }
+        for c in &cihazlar {
+            Self::android_satir_is(&satirlar, &c.adres, Is::Suruyor(tr!("Hazırlanıyor…").into()), &ctx);
+        }
+        std::thread::spawn(move || {
+            let apk = if kaldir {
+                None
+            } else {
+                let ilk = cihazlar[0].adres.clone();
+                let ilerleme = |m: String| Self::android_satir_is(&satirlar, &ilk, Is::Suruyor(m), &ctx);
+                match Self::apk_hazirla(e, surum.as_deref().unwrap_or_default(), &ilerleme) {
+                    Ok(p) => Some(p),
+                    Err(er) => {
+                        for c in &cihazlar {
+                            Self::android_satir_is(&satirlar, &c.adres, Is::Bitti(false, er.clone()), &ctx);
+                        }
+                        return;
+                    }
+                }
+            };
+            for c in cihazlar {
+                let (satirlar, ctx, apk, ayar, sh) = (satirlar.clone(), ctx.clone(), apk.clone(), ayar.clone(), sh.clone());
+                std::thread::spawn(move || {
+                    let ilerleme = |m: String| Self::android_satir_is(&satirlar, &c.adres, Is::Suruyor(m), &ctx);
+                    let sonuc = match &apk {
+                        None => crate::android::kaldir(&c.adres, a),
+                        Some(apk) => {
+                            let ad = if c.ad.trim().is_empty() { c.adres.clone() } else { c.ad.trim().to_string() };
+                            crate::android::kur(&c.adres, e, apk, &ayar, &ad, ana_ekran, &ilerleme)
+                        }
+                    };
+                    let ne = if apk.is_none() { tr!("kaldırma") } else { tr!("kurulum") };
+                    lock(&sh).log(tr!("📱 {cihaz}: {eklenti} {islem}: {sonuc}", cihaz = c.adres, eklenti = e.ad, islem = ne, sonuc = sonuc.clone().unwrap_or_else(|x| x)));
+                    Self::android_satir_is(&satirlar, &c.adres, Is::Bitti(sonuc.is_ok(), sonuc.unwrap_or_else(|x| x)), &ctx);
+                    // Yeni sürümü göster.
+                    let d = crate::android::durum(&c.adres, a);
+                    satirlar.lock().unwrap_or_else(|er| er.into_inner()).entry(c.adres).or_default().durum = Some(d);
+                    ctx.request_repaint();
+                });
+            }
+        });
+    }
+
+    fn android_liste(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, sh: &SharedRef, e: &'static Eklenti, son: Option<String>, calisiyor: bool) {
+        // Cihaz ekle
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr!("IP adresi:"));
+            ui.add(egui::TextEdit::singleline(&mut self.android.yeni_adres).desired_width(150.0).hint_text("192.168.1.50"));
+            ui.label(tr!("Ekran adı:"));
+            ui.add(egui::TextEdit::singleline(&mut self.android.yeni_ad).desired_width(150.0).hint_text(tr!("ör. Kantin TV")));
+            let gecerli = crate::android::adres_coz(&self.android.yeni_adres).is_ok();
+            if ui.add_enabled(gecerli, egui::Button::new(tr!("➕ Ekle"))).clicked() {
+                let adres = self.android.yeni_adres.trim().to_string();
+                {
+                    let mut s = lock(sh);
+                    if !s.data.android_cihazlari.iter().any(|c| c.adres == adres) {
+                        s.data.android_cihazlari.push(crate::android::AndroidCihaz { adres: adres.clone(), ad: self.android.yeni_ad.trim().to_string() });
+                        s.save();
+                    }
+                }
+                self.android.secili.insert(adres.clone());
+                self.android_denetle(ctx, e, vec![adres]);
+                self.android.yeni_adres.clear();
+                self.android.yeni_ad.clear();
+            }
+        });
+        let cihazlar = lock(sh).data.android_cihazlari.clone();
+        if cihazlar.is_empty() {
+            ui.weak(tr!("Henüz Android cihaz eklenmedi."));
+            return;
+        }
+        let satirlar = self.android.satirlar.lock().unwrap_or_else(|er| er.into_inner()).clone();
+        let mut cikar = None;
+        egui::Grid::new("eklenti-android").striped(true).num_columns(5).spacing([14.0, 5.0]).show(ui, |ui| {
+            ui.strong(tr!("Ekran"));
+            ui.strong(tr!("Adres"));
+            ui.strong(tr!("Cihaz"));
+            ui.strong(e.ad);
+            ui.strong(tr!("Durum"));
+            ui.end_row();
+            for c in &cihazlar {
+                let s = satirlar.get(&c.adres).cloned().unwrap_or_default();
+                let mut on = self.android.secili.contains(&c.adres);
+                let ad = if c.ad.is_empty() { "-" } else { c.ad.as_str() };
+                if ui.checkbox(&mut on, ad).changed() {
+                    if on {
+                        self.android.secili.insert(c.adres.clone());
+                    } else {
+                        self.android.secili.remove(&c.adres);
+                    }
+                }
+                ui.label(&c.adres).context_menu(|ui| {
+                    if ui.button(tr!("✖ Listeden çıkar")).clicked() {
+                        cikar = Some(c.adres.clone());
+                        ui.close_menu();
+                    }
+                });
+                match &s.durum {
+                    Some(Ok(d)) => ui.label(format!("{} · Android {}", d.model, d.android)),
+                    _ => ui.weak("-"),
+                };
+                match &s.durum {
+                    Some(Ok(d)) => match &d.kurulu {
+                        None => ui.weak(tr!("kurulu değil")),
+                        Some(v) => {
+                            let eski = son.as_ref().is_some_and(|s| is_newer(s, v));
+                            ui.label(format!("v{v}{}", if eski { " ⬆" } else { "" }))
+                        }
+                    },
+                    _ => ui.weak("-"),
+                };
+                match &s.is {
+                    Is::Bos => ui.weak(""),
+                    Is::Suruyor(m) => ui.label(format!("⏳ {m}")),
+                    Is::Bitti(true, m) => ui.label(format!("✔ {m}")),
+                    Is::Bitti(false, m) => ui.colored_label(Color32::from_rgb(190, 40, 40), format!("⚠ {m}")),
+                };
+                ui.end_row();
+            }
+        });
+        if let Some(adres) = cikar {
+            let mut s = lock(sh);
+            s.data.android_cihazlari.retain(|c| c.adres != adres);
+            s.save();
+            self.android.secili.remove(&adres);
+        }
+        let secili = cihazlar.iter().filter(|c| self.android.secili.contains(&c.adres)).count();
+        let mesgul = calisiyor || satirlar.values().any(|s| matches!(s.is, Is::Suruyor(_)));
+        ui.checkbox(&mut self.android.ana_ekran_degil, tr!("Ana ekran (Home) uygulaması yapma"))
+            .on_hover_text(tr!("Varsayılan: kurulumda ana ekran uygulaması yapılır; cihaz açılınca doğrudan pano gelir"));
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(tr!("☑ Hepsini seç")).clicked() {
+                self.android.secili = cihazlar.iter().map(|c| c.adres.clone()).collect();
+            }
+            if ui.add_enabled(!mesgul, egui::Button::new(tr!("🔄 Durumu yenile"))).clicked() {
+                self.android_denetle(ctx, e, cihazlar.iter().map(|c| c.adres.clone()).collect());
+            }
+            let kur_metni = match &son {
+                Some(s) => tr!("⬇ Kur / güncelle (v{surum})", surum = s),
+                None => tr!("⬇ Kur / güncelle").into(),
+            };
+            if ui.add_enabled(!mesgul && secili > 0 && son.is_some(), egui::Button::new(RichText::new(kur_metni).strong())).clicked() {
+                self.android_islem(ctx, sh, e, son.clone(), false);
+            }
+            if ui.add_enabled(!mesgul && secili > 0, egui::Button::new(RichText::new(tr!("🗑 Kaldır")).color(Color32::from_rgb(180, 30, 30)))).clicked() {
+                self.android.kaldir_onay = true;
+            }
+            ui.weak(tr!("{n} cihaz seçili", n = secili));
+        });
+        if self.android.kaldir_onay {
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(Color32::from_rgb(180, 30, 30), tr!("{eklenti} seçilen {n} Android cihazdan kaldırılsın mı?", eklenti = e.ad, n = secili));
+                if ui.button(tr!("Evet, kaldır")).clicked() {
+                    self.android.kaldir_onay = false;
+                    self.android_islem(ctx, sh, e, None, true);
+                }
+                if ui.button(tr!("Vazgeç")).clicked() {
+                    self.android.kaldir_onay = false;
+                }
+            });
         }
     }
 }

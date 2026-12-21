@@ -138,7 +138,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""LabKilit Dosya"""; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX TCP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX UDP"""; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX TCP"" dir=in action=allow protocol=TCP localport=7877,7878"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari; StatusMsg: "Güvenlik duvarı ayarlanıyor..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX TCP"" dir=in action=allow protocol=TCP localport=7877,7878,7883"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari; StatusMsg: "Güvenlik duvarı ayarlanıyor..."
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX UDP"" dir=in action=allow protocol=UDP localport=7879"; Flags: runhidden; Components: yonetim; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""KilitX Dosya"""; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""KilitX Dosya"" dir=in action=allow protocol=TCP localport=7880"; Flags: runhidden; Components: istemci; Tasks: guvenlikduvari
