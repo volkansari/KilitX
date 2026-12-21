@@ -406,6 +406,9 @@ impl Publisher {
                     db.delete(&format!("parcalar/{id}"))?;
                 }
             }
+            for id in duplicate_computers(db, cfg)? {
+                db.delete(&format!("bilgisayarlar/{id}"))?;
+            }
             self.last_cleanup = Some(Instant::now());
         }
         Ok(())
@@ -476,6 +479,24 @@ fn wipe_place(db: &Rtdb, keep_after: Option<&str>) -> Result<(), String> {
         }
     }
     calm(|| db.delete("olay/gecerli"))
+}
+
+/// Aynı bilgisayarın eski kimlikle kalmış durum kayıtları (bkz. `eski_kopyalar`). Okunamayan kayıtlara
+/// (yenilenmeden önceki ortak anahtar) dokunulmaz; telefonlar da onları göremez.
+fn duplicate_computers(db: &Rtdb, cfg: &BulutConfig) -> Result<Vec<String>, String> {
+    let sid = &cfg.school_id;
+    let keys: Vec<[u8; 32]> =
+        std::iter::once(&cfg.teacher_key).chain(&cfg.old_teacher_keys).filter_map(|k| decode_key(k)).collect();
+    let records: BTreeMap<String, Kayit> = db.get("bilgisayarlar")?.unwrap_or_default();
+    let states: Vec<(String, BilgisayarDurumu)> = records
+        .into_iter()
+        .filter_map(|(id, rec)| {
+            let ad = aad("bilgisayar", sid, &id);
+            let state = keys.iter().find_map(|k| rec.open::<BilgisayarDurumu>(k, &ad).ok())?;
+            Some((id, state))
+        })
+        .collect();
+    Ok(kilitx_common::bulut::eski_kopyalar(&states))
 }
 
 /// Veritabanı kullanılabilir mi? Deneme kaydı yazar, okur ve siler; güvenlik kurallarını da denetler.
