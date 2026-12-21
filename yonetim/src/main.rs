@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 //! KilitX - Yönetim paneli (öğretmen bilgisayarı)
 
+mod android;
 mod app;
 mod bulut;
 mod console;

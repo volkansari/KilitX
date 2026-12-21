@@ -118,7 +118,7 @@ Her sürümde 64 bit Windows için `KilitX-Setup-<sürüm>-x64.exe`, 32 bit Wind
 
 | Kurulum türü | Kurulanlar |
 |---|---|
-| Öğretmen / yönetim bilgisayarı | `kilitx-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, UDP 7879) |
+| Öğretmen / yönetim bilgisayarı | `kilitx-yonetim`, başlat menüsü ve masaüstü kısayolu, güvenlik duvarı kuralları (TCP 7877, 7878, 7883, UDP 7879; 7883: Android eklenti uygulamasının indirme adresi) |
 | Öğrenci bilgisayarı | `kilitx-istemci`, **tüm kullanıcılar için** oturum açılışında otomatik başlatma, "KilitX" kısayolu, güvenlik duvarı kuralı (TCP 7880) |
 | Tam kurulum | İkisi birden |
 
@@ -243,7 +243,7 @@ sudo apt install ./kilitx-yonetim_*.deb   # öğretmen
 1. `kilitx-yonetim.exe` dosyasını çalıştırın.
 2. Güvenlik duvarında şu portlara izin verin (yönetici komut isteminde):
    ```bat
-   netsh advfirewall firewall add rule name="KilitX TCP" dir=in action=allow protocol=TCP localport=7877,7878
+   netsh advfirewall firewall add rule name="KilitX TCP" dir=in action=allow protocol=TCP localport=7877,7878,7883
    netsh advfirewall firewall add rule name="KilitX UDP" dir=in action=allow protocol=UDP localport=7879
    ```
 3. **Anahtarlar → Mobil Anahtar** bölümünden her öğretmen için bir mobil anahtar oluşturun ve öğretmenin telefonundaki uygulamaya girin (bkz. **KilitX Mobil** bölümü).
@@ -412,6 +412,24 @@ Güvenlik:
 - Her eklenti sürümü eklentinin **kendi** Ed25519 anahtarıyla imzalanır. KilitX bu anahtarın açık yarısını yalnızca o eklenti için tanır; KilitX'in kendi imza anahtarı başka depoya verilmez. Panel ve öğrenci bilgisayarındaki servis imzayı ayrı ayrı doğrular.
 - Kur / ayarla / kaldır komutları panel anahtarıyla, her bilgisayarın servis kimliğine ve zamana bağlı imzalanır (10 dakika geçerli); ağdaki başka biri eklenti kurduramaz.
 - Uzaktan eklenti işlemi için öğrenci bilgisayarında bu özelliği bilen KilitX sürümü ve çalışan KilitX servisi gerekir.
+
+### Android ekranlar (TV kutusu, akıllı TV, tablet)
+
+Android uygulaması olan eklentilerde (KilitX Pano) pencerede **📱 Android ekranlar** bölümü vardır. Android'de KilitX
+servisi çalışmadığı için uygulama iki yolla kurulur:
+
+1. **📲 İndirme adresini aç**: panel APK'yı eklentinin GitHub sürümünden indirir, eklentinin imzasıyla doğrular ve
+   yerel ağda `http://<panel-ip>:7883/` adresinden sunar. Pencerede adres ve QR kodu görünür; cihazın tarayıcısıyla
+   ya da telefonla indirilip kurulur. Adres yalnızca pencere açıkken çalışır.
+2. **Ağ üzerinden hata ayıklama (ADB)**: cihazda bir kez Geliştirici seçenekleri → "Ağ üzerinden hata ayıklama"
+   açılır. Cihaz IP adresiyle listeye eklenir; ilk bağlantıda cihazın ekranındaki onay "bu bilgisayara her zaman izin
+   ver" ile verilir. Sonra panel uygulamayı kurar / günceller / kaldırır, ana ekran (Home) uygulaması yapar (cihaz
+   açılınca doğrudan pano gelir) ve yukarıdaki kanal kodu ve grupla eşleştirir. Cihazın modeli, Android sürümü ve
+   kurulu sürüm listede görünür.
+
+Panelin ADB anahtarı (2048 bit RSA) veri klasöründe `adbkey` dosyasında bir kez üretilir; öğrenci bilgisayarlarına
+gitmez. ADB açık bir cihaza bu anahtara izin verilmiş her bilgisayar bağlanabilir: ADB'yi yalnızca okul ağındaki
+ekranlarda açık tutun.
 
 ## KilitX Mobil (telefon uygulaması)
 
