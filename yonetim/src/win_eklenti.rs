@@ -298,13 +298,16 @@ impl EklentiWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, tr!("Eklentiler"), &mut open, [1040.0, 680.0]).show(ctx, |ui| {
+        // Küçük ekranlarda (ör. 1366x768) ekranı kaplamasın: ekranın en çok %70'i / %75'i; elle büyütülebilir.
+        let ekran = ctx.screen_rect().size();
+        let boyut = [(ekran.x * 0.7).clamp(640.0, 860.0), (ekran.y * 0.75).clamp(420.0, 580.0)];
+        dialog(ctx, tr!("Eklentiler"), &mut open, boyut).show(ctx, |ui| {
             ui.weak(tr!(
                 "Eklentiler KilitX'e isteğe bağlı eklenen ayrı programlardır. Kullanmadığınız eklenti hiçbir bilgisayara kurulmaz. \
                  Dosyalar eklentinin GitHub sayfasından bir kez indirilir, eklentinin imzasıyla doğrulanır ve yerel ağdan dağıtılır."
             ));
             ui.add_space(4.0);
-            egui::SidePanel::left("eklenti-liste").resizable(true).default_width(270.0).width_range(220.0..=380.0).show_inside(ui, |ui| {
+            egui::SidePanel::left("eklenti-liste").resizable(true).default_width(230.0).width_range(190.0..=380.0).show_inside(ui, |ui| {
                 self.liste(ui, sh);
             });
             egui::CentralPanel::default().show_inside(ui, |ui| {
@@ -526,7 +529,7 @@ impl EklentiWin {
                 section(ui, tr!("Öğrenci bilgisayarlarına verilecek ayarlar"), |ui| {
                     egui::Grid::new("eklenti-ayar").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
                         ui.label(tr!("Kanal kodu:"));
-                        ui.add(egui::TextEdit::singleline(&mut self.ayar.kod).desired_width(520.0))
+                        ui.add(egui::TextEdit::singleline(&mut self.ayar.kod).desired_width(ui.available_width().clamp(200.0, 520.0)))
                             .on_hover_text(tr!("{eklenti} yönetim panelinin ayarlarında görünen kanal kodu", eklenti = e.ad));
                         ui.end_row();
                         ui.label(tr!("Grup:"));
