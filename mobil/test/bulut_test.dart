@@ -119,4 +119,26 @@ void main() {
     ]);
     expect((v['gun_dersleri'] as Map).keys, ['1']);
   });
+
+  // Rust tarafındaki testle aynı kayıtlar (common/src/bulut.rs: same_mac_keeps_newest_record).
+  test('aynı MAC adresli kayıtlardan en yenisi kalır', () {
+    Bilgisayar pc(String id, int t, List<String> macs) => Bilgisayar(id, {
+          't': t,
+          'nics': [for (final m in macs) {'mac': m}],
+        });
+    const kablo = '00:1A:2B:3C:4D:5E', wifi = '00:1A:2B:3C:4D:5F', rastgele = 'DA:A1:19:00:00:01';
+    final kalan = tekKayit([
+      pc('eski-hesap', 100, ['00:1a:2b:3c:4d:5e']),
+      pc('yeni', 300, [kablo, wifi, rastgele]),
+      pc('kurulum', 200, [wifi]),
+      pc('rastgele', 50, [rastgele]),
+      pc('baska', 10, ['00:1A:2B:00:00:01']),
+      pc('kartsiz', 5, []),
+    ]);
+    expect(kalan.map((p) => p.id), ['yeni', 'rastgele', 'baska', 'kartsiz']);
+    expect(kaliciMac('00-1a-2b-3c-4d-5e'), '001A2B3C4D5E');
+    expect(kaliciMac('02:1A:2B:3C:4D:5E'), isNull);
+    expect(kaliciMac('01:00:5E:00:00:01'), isNull);
+    expect(kaliciMac('00:00:00:00:00:00'), isNull);
+  });
 }

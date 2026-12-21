@@ -124,6 +124,34 @@ class Bilgisayar {
   List<String> get macs => nics.map((n) => n['mac']?.toString() ?? '').where((m) => m.isNotEmpty).toList();
 }
 
+/// Üreticinin karta verdiği kalıcı MAC adresi (büyük harf, ":" ile); boş, çok noktaya yayın ya da yerel
+/// atanmış (rastgele Wi-Fi) adreste null. Rust tarafında `wol::burned_in`.
+String? kaliciMac(String s) {
+  final hex = s.replaceAll(RegExp(r'[:\-. ]'), '').toUpperCase();
+  if (!RegExp(r'^[0-9A-F]{12}$').hasMatch(hex) || hex == '000000000000') return null;
+  final ilk = int.parse(hex.substring(0, 2), radix: 16);
+  if (ilk & 3 != 0) return null;
+  return hex;
+}
+
+/// Aynı fiziksel MAC adresi ağda aynı anda iki bilgisayarda olamaz: ortak kalıcı MAC taşıyan kayıtlardan
+/// yalnızca en yeni yazılan kalır (eski kimliklerle kalmış kayıtlar gösterilmez). Rust tarafında `eski_kopyalar`.
+List<Bilgisayar> tekKayit(List<Bilgisayar> pcs) {
+  final sirali = [...pcs]..sort((a, b) {
+      final t = b.t.compareTo(a.t);
+      return t != 0 ? t : a.id.compareTo(b.id);
+    });
+  final gorulen = <String>{};
+  final out = <Bilgisayar>[];
+  for (final p in sirali) {
+    final macs = p.macs.map(kaliciMac).whereType<String>().toList();
+    if (macs.any(gorulen.contains)) continue;
+    gorulen.addAll(macs);
+    out.add(p);
+  }
+  return out;
+}
+
 /// Telefondaki bir anahtarın okul bağlantısı.
 class Okul {
   Okul._(this.db, this.no, this.own, this.kt, this.ka, this.admin, this.teacher);
@@ -172,8 +200,9 @@ class Okul {
         out.add(Bilgisayar(e.key as String, await rec.open(kt, aad('bilgisayar', sid, e.key as String)) as Map));
       } catch (_) {}
     }
-    out.sort((a, b) => a.ad.toLowerCase().compareTo(b.ad.toLowerCase()));
-    return out;
+    final tek = tekKayit(out);
+    tek.sort((a, b) => a.ad.toLowerCase().compareTo(b.ad.toLowerCase()));
+    return tek;
   }
 
   /// Yönetim panelinin son yazdığı durum (ayarlar, listeler); panel hiç açılmadıysa null.

@@ -186,6 +186,26 @@ pub struct BilgisayarDurumu {
     pub t: i64,
 }
 
+/// Aynı bilgisayarın eski kayıtları: aynı fiziksel MAC adresi ağda aynı anda iki bilgisayarda olamaz, bu yüzden
+/// ortak kalıcı MAC adresi taşıyan kayıtlardan en yeni yazılan geçerlidir (eski kimlikler: eski sürümlerde her
+/// kullanıcı hesabı, servissiz kurulum, yeniden kurulum). Dönen: silinecek / gösterilmeyecek kimlikler.
+/// Telefonda da aynı kural vardır (`mobil/lib/bulut.dart`: `tekKayit`).
+pub fn eski_kopyalar(kayitlar: &[(String, BilgisayarDurumu)]) -> Vec<String> {
+    let mut sirali: Vec<&(String, BilgisayarDurumu)> = kayitlar.iter().collect();
+    sirali.sort_by(|a, b| b.1.t.cmp(&a.1.t).then_with(|| a.0.cmp(&b.0)));
+    let mut gorulen: Vec<[u8; 6]> = Vec::new();
+    let mut eski = Vec::new();
+    for (kimlik, d) in sirali {
+        let macs: Vec<[u8; 6]> = d.nics.iter().filter_map(|n| crate::wol::burned_in(&n.mac)).collect();
+        if macs.iter().any(|m| gorulen.contains(m)) {
+            eski.push(kimlik.clone());
+        } else {
+            gorulen.extend(macs);
+        }
+    }
+    eski
+}
+
 /// Panelin imzaladığı geçerli mobil anahtar listesi (`olay/gecerli`): `(no, yönetici mi)`.
 /// Panele bağlı olmayan öğrenci bilgisayarları da silinen ya da yöneticilikten çıkarılan bir
 /// anahtarın komutlarını ve kodlarını hemen reddeder.
@@ -696,6 +716,26 @@ mod rtdb {
 mod tests {
     use super::*;
     use crate::models::targets;
+
+    #[test]
+    fn same_mac_keeps_newest_record() {
+        let pc = |t: i64, macs: &[&str]| BilgisayarDurumu {
+            t,
+            nics: macs.iter().map(|m| NetIface { mac: (*m).into(), ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        let (kablo, wifi, rastgele) = ("00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F", "DA:A1:19:00:00:01");
+        let kayitlar = vec![
+            ("eski-hesap".to_string(), pc(100, &["00:1a:2b:3c:4d:5e"])),
+            ("yeni".to_string(), pc(300, &[kablo, wifi, rastgele])),
+            ("kurulum".to_string(), pc(200, &[wifi])),
+            // Yalnızca rastgele adres ortak: başka bilgisayar.
+            ("rastgele".to_string(), pc(50, &[rastgele])),
+            ("baska".to_string(), pc(10, &["00:1A:2B:00:00:01"])),
+            ("kartsiz".to_string(), pc(5, &[])),
+        ];
+        assert_eq!(eski_kopyalar(&kayitlar), ["kurulum", "eski-hesap"]);
+    }
 
     /// Mobil uygulamanın testindeki (`mobil/test/bulut_test.dart`) sabit vektör.
     #[test]

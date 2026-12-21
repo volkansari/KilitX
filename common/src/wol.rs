@@ -43,6 +43,13 @@ pub fn parse_mac(s: &str) -> Option<[u8; 6]> {
     (mac != [0; 6] && mac[0] & 1 == 0).then_some(mac)
 }
 
+/// Üreticinin karta verdiği kalıcı adres mi? Yerel atanmış adresler (rastgele Wi-Fi adresi, elle
+/// değiştirilmiş adres) bilgisayardan bilgisayara aynı çıkabileceği ya da değişebileceği için
+/// bilgisayarı tanımak için kullanılmaz.
+pub fn burned_in(s: &str) -> Option<[u8; 6]> {
+    parse_mac(s).filter(|m| m[0] & 2 == 0)
+}
+
 pub fn format_mac(mac: &[u8; 6]) -> String {
     mac.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":")
 }
@@ -118,6 +125,9 @@ mod tests {
         assert_eq!(parse_mac("01:00:5E:00:00:01"), None);
         assert_eq!(parse_mac("00:1a:2b:3c:4d"), None);
         assert_eq!(parse_mac("zz:1a:2b:3c:4d:5e"), None);
+        assert_eq!(burned_in("00:1a:2b:3c:4d:5e"), Some(m));
+        assert_eq!(burned_in("02:1a:2b:3c:4d:5e"), None);
+        assert_eq!(burned_in("DA:A1:19:00:00:01"), None);
     }
 
     #[test]

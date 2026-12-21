@@ -628,26 +628,41 @@ impl Shared {
         self.save();
     }
 
-    /// 1.24.0 ve öncesinde her kullanıcı hesabı ayrı bilgisayar görünüyordu: hesabın eski kaydını bilgisayarın
-    /// kaydıyla birleştirir. Panelde verilmiş ad ve grup, yeni kayıtta yoksa taşınır. Yalnızca çevrimdışı ve aynı
-    /// ağ kartını taşıyan kayıt silinir (gezici profilde eski kimlik başka bir bilgisayarın olabilir).
-    /// Dönen: birleştirildiyse bilgisayarın adı.
-    pub fn merge_old(&mut self, id: &str, old: &str) -> Option<String> {
-        if old.is_empty() || old == id || self.clients.get(old).is_some_and(|c| c.online) {
+    /// Bilgisayarlar ağ kartlarının MAC adresiyle tanınır: aynı fiziksel kartı taşıyan başka kayıt aynı
+    /// bilgisayardır (eski sürümlerde her kullanıcı hesabı, servis yokken ya da yeniden kurulunca yeni kimlik).
+    /// Bu kayıtlar `id` kaydına katılır; panelde verilmiş ad ve grup, `id` kaydında yoksa taşınır. Çevrimiçi
+    /// kayıtlara dokunulmaz. Dönen: birleştirildiyse bilgisayarın adı.
+    pub fn merge_same_machine(&mut self, id: &str) -> Option<String> {
+        let macs: Vec<[u8; 6]> =
+            self.data.known.get(id)?.nics.iter().filter_map(|n| kilitx_common::wol::burned_in(&n.mac)).collect();
+        if macs.is_empty() {
             return None;
         }
-        let (a, b) = (self.data.known.get(id)?, self.data.known.get(old)?);
-        if !a.nics.iter().any(|n| b.nics.iter().any(|o| o.mac.eq_ignore_ascii_case(&n.mac))) {
+        let mut dups: Vec<String> = self
+            .data
+            .known
+            .iter()
+            .filter(|(other, k)| {
+                other.as_str() != id
+                    && !self.clients.get(other.as_str()).is_some_and(|c| c.online)
+                    && k.nics.iter().any(|n| kilitx_common::wol::burned_in(&n.mac).is_some_and(|m| macs.contains(&m)))
+            })
+            .map(|(other, _)| other.clone())
+            .collect();
+        if dups.is_empty() {
             return None;
         }
-        let name = self.data.client_names.get(old).cloned().filter(|_| !self.data.client_names.contains_key(id));
-        let group = self.data.client_groups.get(old).cloned().filter(|_| !self.data.client_groups.contains_key(id));
-        self.forget(old);
-        if let Some(n) = name {
-            self.set_name(id, &n);
-        }
-        if let Some(g) = group {
-            self.set_group(id, &g);
+        dups.sort();
+        for old in dups {
+            let name = self.data.client_names.get(&old).cloned().filter(|_| !self.data.client_names.contains_key(id));
+            let group = self.data.client_groups.get(&old).cloned().filter(|_| !self.data.client_groups.contains_key(id));
+            self.forget(&old);
+            if let Some(n) = name {
+                self.set_name(id, &n);
+            }
+            if let Some(g) = group {
+                self.set_group(id, &g);
+            }
         }
         self.save();
         self.data.known.get(id).map(|k| k.hostname.clone())
@@ -764,24 +779,50 @@ mod tests {
     }
 
     #[test]
-    fn old_account_record_is_merged() {
+    fn same_mac_records_are_merged() {
         let dir = std::env::temp_dir().join(format!("kilitx-birlestir-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let sh = Shared::for_test(dir.join("yonetim.json"));
         let mut s = lock(&sh);
-        let known = |mac: &str| KnownClient { hostname: "pc".into(), nics: vec![NetIface { mac: mac.into(), ..Default::default() }], ..Default::default() };
-        for (id, mac) in [("pc", "AA"), ("hesap", "aa"), ("baska", "BB")] {
-            s.data.known.insert(id.into(), known(mac));
-        }
+        let known = |macs: &[&str]| KnownClient {
+            hostname: "pc".into(),
+            nics: macs.iter().map(|m| NetIface { mac: (*m).into(), ..Default::default() }).collect(),
+            ..Default::default()
+        };
+        let (wired, wifi, random) = ("00:1A:2B:3C:4D:5E", "00:1A:2B:3C:4D:5F", "DA:A1:19:00:00:01");
+        s.data.known.insert("yeni".into(), known(&[wired, wifi, random]));
+        s.data.known.insert("hesap".into(), known(&["00:1a:2b:3c:4d:5e"]));
+        s.data.known.insert("kurulum".into(), known(&[wifi]));
+        // Yalnızca rastgele (yerel atanmış) adres ortak: başka bilgisayar sayılır.
+        s.data.known.insert("rastgele".into(), known(&[random]));
+        s.data.known.insert("baska".into(), known(&["00:1A:2B:00:00:01"]));
+        // Çevrimiçi kayda dokunulmaz.
+        s.data.known.insert("acik".into(), known(&[wired]));
+        s.clients.insert(
+            "acik".into(),
+            ClientConn {
+                id: "acik".into(),
+                hostname: "pc".into(),
+                ip: String::new(),
+                os: String::new(),
+                version: String::new(),
+                group: String::new(),
+                file_port: 0,
+                locked: false,
+                unlocked_by: None,
+                online: true,
+                tx: None,
+                conn_no: 0,
+                ext: ClientExt::default(),
+            },
+        );
         s.data.client_names.insert("hesap".into(), "Tahta 10-A".into());
-        s.data.client_groups.insert("hesap".into(), "10-A".into());
-        // Başka ağ kartı: başka bilgisayar, dokunulmaz.
-        assert_eq!(s.merge_old("pc", "baska"), None);
-        assert_eq!(s.merge_old("pc", "pc"), None);
-        assert_eq!(s.merge_old("pc", "").or(s.merge_old("pc", "yok")), None);
-        assert_eq!(s.merge_old("pc", "hesap").as_deref(), Some("Tahta 10-A"));
-        assert_eq!(s.data.known.keys().collect::<Vec<_>>(), ["baska", "pc"]);
-        assert_eq!((s.data.client_names["pc"].as_str(), s.data.client_groups["pc"].as_str()), ("Tahta 10-A", "10-A"));
+        s.data.client_groups.insert("kurulum".into(), "10-A".into());
+        assert_eq!(s.merge_same_machine("yok"), None);
+        assert_eq!(s.merge_same_machine("yeni").as_deref(), Some("Tahta 10-A"));
+        assert_eq!(s.data.known.keys().collect::<Vec<_>>(), ["acik", "baska", "rastgele", "yeni"]);
+        assert_eq!((s.data.client_names["yeni"].as_str(), s.data.client_groups["yeni"].as_str()), ("Tahta 10-A", "10-A"));
+        assert_eq!(s.merge_same_machine("yeni"), None);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }
