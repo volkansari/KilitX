@@ -31,6 +31,7 @@ mod servis;
 mod servis_drive;
 mod servis_eklenti;
 mod ses;
+mod terminal;
 #[cfg(not(target_os = "macos"))]
 mod tray;
 mod uyandirma;

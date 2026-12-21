@@ -145,6 +145,34 @@ pub struct ClientExt {
     pub otomatik: Option<UpdateState>,
     /// Son uygulama kaldırma işleminin durumu
     pub uygulama: Option<UpdateState>,
+    /// Uzak terminal: çıktı, süren komut ve çalışma klasörü
+    pub terminal: TerminalDurum,
+}
+
+/// Bir bilgisayarın uzak terminali (panel açık kaldıkça tutulur).
+#[derive(Clone, Default)]
+pub struct TerminalDurum {
+    pub cikti: String,
+    /// Süren komutun kimliği
+    pub calisan: Option<String>,
+    /// Sonraki komutun çalışacağı klasör (boş: varsayılan)
+    pub klasor: String,
+}
+
+impl TerminalDurum {
+    /// Panelde en fazla bu kadar çıktı tutulur (eskiler silinir).
+    const EN_FAZLA: usize = 1024 * 1024;
+
+    pub fn ekle(&mut self, metin: &str) {
+        self.cikti.push_str(metin);
+        if self.cikti.len() > Self::EN_FAZLA {
+            let mut kes = self.cikti.len() - Self::EN_FAZLA * 3 / 4;
+            while !self.cikti.is_char_boundary(kes) {
+                kes += 1;
+            }
+            self.cikti.drain(..kes);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -535,6 +563,61 @@ impl Shared {
         (gonderilen.len(), skipped)
     }
 
+    /// Terminal komutunu seçilen bilgisayarlarda çalıştırır. Her bilgisayara kendi servis kimliğine ve zamana
+    /// bağlı, panel anahtarıyla imzalı, tek kullanımlık bir komut gider (bkz. `kilitx_common::terminal`).
+    /// Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
+    pub fn terminal_komutu(&mut self, ids: &[String], satir: &str) -> (usize, Vec<String>) {
+        use kilitx_common::terminal::{komut_mesaji, TerminalKomut};
+        let now = kilitx_common::totp::unix_now();
+        let mut sent = 0;
+        let mut skipped = Vec::new();
+        for id in ids {
+            let why = match self.clients.get(id) {
+                None => continue,
+                Some(c) if !c.online || c.tx.is_none() => Some(tr!("çevrimdışı").to_string()),
+                Some(c) if c.ext.info.terminal.is_none() || c.ext.info.service_pub.len() != 32 => {
+                    Some(tr!("KilitX servisi çalışmıyor ya da istemci eski (1.29 gerekir)").to_string())
+                }
+                Some(c) if self.data.service_keys.get(id).is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub)) => {
+                    Some(tr!("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)").to_string())
+                }
+                Some(c) if c.ext.terminal.calisan.is_some() => Some(tr!("önceki komut sürüyor").to_string()),
+                Some(_) => None,
+            };
+            let Some(c) = self.clients.get_mut(id) else { continue };
+            if let Some(why) = why {
+                skipped.push(format!("{}: {why}", c.hostname));
+                continue;
+            }
+            let no = format!("{}-{}", now, kilitx_common::crypto::sha256_hex(format!("{id}{satir}{:?}", std::time::Instant::now()).as_bytes()).get(..12).unwrap_or(""));
+            let komut = TerminalKomut { no: no.clone(), satir: satir.to_string(), klasor: c.ext.terminal.klasor.clone(), unix: now };
+            let sig = self.panel_id.sign(&komut_mesaji(&c.ext.info.service_pub, &komut));
+            if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::Terminal { komut, sig }).is_ok()) {
+                let istem = istem(c);
+                c.ext.terminal.ekle(&format!("{istem}{satir}
+"));
+                c.ext.terminal.calisan = Some(no);
+                sent += 1;
+            }
+        }
+        if sent > 0 {
+            let ilk = satir.lines().next().unwrap_or("").chars().take(120).collect::<String>();
+            self.log(tr!("⌨ {n} bilgisayarda terminal komutu: {komut}", n = sent, komut = ilk));
+        }
+        (sent, skipped)
+    }
+
+    /// Seçilen bilgisayarlarda süren terminal komutunu durdurur.
+    pub fn terminal_durdur(&mut self, ids: &[String]) {
+        for id in ids {
+            if let Some(c) = self.clients.get(id) {
+                if let (Some(no), Some(tx)) = (&c.ext.terminal.calisan, &c.tx) {
+                    let _ = tx.send(ToClient::TerminalDurdur { no: no.clone() });
+                }
+            }
+        }
+    }
+
     /// KilitX'i seçilen bilgisayarlardan kaldırır. Her bilgisayara, kendi servis kimliğine ve zamana
     /// bağlı, panel anahtarıyla imzalı bir komut gider; servis yalnızca sabitlediği panelin imzasını
     /// kabul eder. Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
@@ -815,6 +898,17 @@ impl Shared {
                 let _ = tx.send(ToClient::Bundle(bundle));
             }
         }
+    }
+}
+
+/// Terminal istem satırı: "kabuk klasör> " (klasör boşsa bilgisayarın varsayılanı).
+pub fn istem(c: &ClientConn) -> String {
+    let b = c.ext.info.terminal.clone().unwrap_or_default();
+    let klasor = if c.ext.terminal.klasor.is_empty() { b.klasor } else { c.ext.terminal.klasor.clone() };
+    if b.kabuk.starts_with("PowerShell") {
+        format!("PS {klasor}> ")
+    } else {
+        format!("root@{}:{klasor}# ", c.hostname)
     }
 }
 

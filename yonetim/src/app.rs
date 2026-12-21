@@ -47,6 +47,7 @@ enum Action {
     Desktop(String),
     AutoLogin(Vec<String>),
     Apps(Vec<String>),
+    Terminal(Vec<String>),
 }
 
 struct GroupDlg {
@@ -84,6 +85,7 @@ pub struct App {
     eklenti: crate::win_eklenti::EklentiWin,
     otomatik: crate::win_otomatik::OtomatikWin,
     uygulama: crate::win_uygulama::UygulamaWin,
+    terminal: crate::win_terminal::TerminalWin,
     yetki: crate::yetki::YetkiWin,
     desktop: crate::win_desktop::DesktopWin,
     textures: crate::win_desktop::ScreenTextures,
@@ -128,6 +130,7 @@ impl App {
             eklenti: Default::default(),
             otomatik: Default::default(),
             uygulama: Default::default(),
+            terminal: Default::default(),
             yetki: Default::default(),
             desktop: Default::default(),
             textures: Default::default(),
@@ -521,6 +524,10 @@ impl App {
                                     actions.push(Action::Apps(targets.clone()));
                                     ui.close_menu();
                                 }
+                                if ui.button(tr!("⌨ Terminal…")).clicked() {
+                                    actions.push(Action::Terminal(targets.clone()));
+                                    ui.close_menu();
+                                }
                                 ui.separator();
                                 if ui.button(tr!("⏰ Uyandır (Wake on LAN)")).clicked() {
                                     actions.push(Action::Wake(targets.clone()));
@@ -568,6 +575,7 @@ impl App {
             }
             Action::AutoLogin(ids) => self.otomatik.open_for(ids),
             Action::Apps(ids) => self.uygulama.open_for(ids),
+            Action::Terminal(ids) => self.terminal.open_for(ids),
             Action::Message(ids) => {
                 self.msg_dlg = Some(MsgDlg { ids, title: tr!("Öğretmen Mesajı").into(), body: String::new() });
             }
@@ -1003,6 +1011,7 @@ impl eframe::App for App {
         self.eklenti.show(ctx, &self.sh);
         self.otomatik.show(ctx, &self.sh);
         self.uygulama.show(ctx, &self.sh);
+        self.terminal.show(ctx, &self.sh);
         {
             let mut s = lock(&self.sh);
             let thumbs = !s.data.hide_thumbs;

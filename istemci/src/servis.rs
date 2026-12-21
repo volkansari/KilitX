@@ -68,6 +68,10 @@ pub enum SvcReq {
     UygulamaKaldir { komut: kilitx_common::uygulama::KaldirKomut, sig: Vec<u8> },
     /// Telefonun uygulama kaldırma komutu (bulut kaydı olduğu gibi; bkz. `OtomatikGirisBulut`).
     UygulamaKaldirBulut { sid: String, id: String, rec: kilitx_common::bulut::Kayit },
+    /// Panelin imzaladığı terminal komutu. Yanıtlar: çıktı parçaları (`Progress`), sonunda `TerminalBitti` ya da `Error`.
+    Terminal { komut: kilitx_common::terminal::TerminalKomut, sig: Vec<u8> },
+    /// Süren terminal komutunu durdurur. Yanıt: `Ok`.
+    TerminalDurdur { no: String },
 }
 
 /// Bilgisayarın tüm kullanıcı hesaplarında ortak kaydı: panelde her hesap değil, her bilgisayar bir kez
@@ -116,6 +120,9 @@ pub enum SvcResp {
         /// Kurulu uygulamalar (`None`: eski servis ya da liste henüz hazırlanmadı)
         #[serde(default)]
         uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
+        /// Uzak terminal (`None`: eski servis)
+        #[serde(default)]
+        terminal: Option<kilitx_common::terminal::Bilgi>,
     },
     Offer(MobileOffer),
     Ok,
@@ -128,6 +135,8 @@ pub enum SvcResp {
     /// Doğrulanmış bulut kaydı: gönderen anahtar ve açılmış içerik (JSON)
     CloudOpened { key: u64, teacher: String, admin: bool, plain: Vec<u8> },
     Machine(Machine),
+    /// Terminal komutu bitti: çıkış kodu (durdurulduysa `None`) ve bittiği klasör.
+    TerminalBitti { kod: Option<i32>, klasor: String },
 }
 
 /// Bir dakikada en fazla bu kadar hatalı mobil kod denenebilir.
@@ -217,6 +226,20 @@ pub fn uygulama_kaldir(req: SvcReq, mut progress: impl FnMut(&str)) -> (bool, St
     run().unwrap_or_else(|e| (false, e))
 }
 
+/// Terminal komutunu servise iletir; çıktı parçaları `cikti` ile bildirilir. Dönen: (çıkış kodu, klasör).
+pub fn terminal(komut: kilitx_common::terminal::TerminalKomut, sig: Vec<u8>, mut cikti: impl FnMut(&str)) -> Result<(Option<i32>, String), String> {
+    let mut s = connect_service(Duration::from_secs(kilitx_common::terminal::EN_FAZLA_SURE + 60))?;
+    write_frame(&mut s, &SvcReq::Terminal { komut, sig }).map_err(|e| e.to_string())?;
+    loop {
+        match read_frame::<_, SvcResp>(&mut s).map_err(|e| tr!("Servis bağlantısı koptu: {hata}", hata = e))? {
+            SvcResp::Progress(m) => cikti(&m),
+            SvcResp::TerminalBitti { kod, klasor } => return Ok((kod, klasor)),
+            SvcResp::Error(e) => return Err(e),
+            _ => return Err(tr!("Beklenmeyen servis yanıtı").into()),
+        }
+    }
+}
+
 // ---------------------------------------------------------------- servis
 
 #[derive(Default, Serialize, Deserialize)]
@@ -266,6 +289,10 @@ struct State {
     otomatik_used: HashSet<String>,
     /// Kurulu uygulamalar (arka planda yenilenir; `None`: henüz hazırlanmadı)
     uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
+    /// Çalıştırılmış terminal komutlarının kimlikleri (aynı komut ikinci kez çalışmasın)
+    terminal_used: HashSet<String>,
+    /// Süren terminal komutları: kimlik -> durdurma isteği
+    terminal_calisan: std::collections::HashMap<String, Arc<std::sync::atomic::AtomicBool>>,
 }
 
 type StateRef = Arc<Mutex<State>>;
@@ -759,6 +786,8 @@ pub fn run() {
         otomatik: crate::otomatik_giris::durum(),
         otomatik_used: HashSet::new(),
         uygulamalar: None,
+        terminal_used: HashSet::new(),
+        terminal_calisan: Default::default(),
     }));
     {
         // Uygulama listesi (Linux'ta paket sorguları birkaç saniye sürebilir): açılışı geciktirmesin.
@@ -806,7 +835,19 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                 eklentiler: Some(s.eklentiler.clone()),
                 otomatik_giris: Some(s.otomatik.clone()),
                 uygulamalar: s.uygulamalar.clone(),
+                terminal: Some(kilitx_common::terminal::bilgi()),
             }
+        }
+        SvcReq::Terminal { komut, sig } => {
+            let _ = stream.set_read_timeout(None);
+            run_terminal(&state, &mut stream, &komut, &sig);
+            return;
+        }
+        SvcReq::TerminalDurdur { no } => {
+            if let Some(f) = lock(&state).terminal_calisan.get(&no) {
+                f.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            SvcResp::Ok
         }
         SvcReq::UygulamaKaldir { komut, sig } => {
             let _ = stream.set_read_timeout(None);
@@ -1088,6 +1129,44 @@ fn run_eklenti(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &
         }
         Err(m) => (false, m),
     }
+}
+
+/// En fazla bu kadar terminal komutu aynı anda çalışır.
+const EN_FAZLA_TERMINAL: usize = 4;
+
+/// Panelin imzaladığı terminal komutunu doğrular, çalıştırır ve çıktıyı akıtır.
+fn run_terminal(state: &StateRef, stream: &mut TcpStream, komut: &kilitx_common::terminal::TerminalKomut, sig: &[u8]) {
+    let flag = {
+        let mut s = lock(state);
+        let checked = kilitx_common::terminal::komut_dogrula(s.panel_pub.as_deref(), &s.id.public(), komut, totp::unix_now(), sig).and_then(|()| {
+            if s.terminal_used.contains(&komut.no) {
+                Err(tr!("Bu terminal komutu zaten çalıştırıldı").to_string())
+            } else if s.terminal_calisan.len() >= EN_FAZLA_TERMINAL {
+                Err(tr!("Aynı anda en fazla {n} terminal komutu çalışabilir", n = EN_FAZLA_TERMINAL))
+            } else {
+                Ok(())
+            }
+        });
+        if let Err(e) = checked {
+            eprintln!("[kilitx-servis] Terminal komutu reddedildi: {e}");
+            let _ = write_frame(stream, &SvcResp::Error(e));
+            return;
+        }
+        // Komutlar süreleri dolunca zaten geçersizdir: liste sınırsız büyümesin.
+        if s.terminal_used.len() > 10_000 {
+            s.terminal_used.clear();
+        }
+        s.terminal_used.insert(komut.no.clone());
+        let f = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        s.terminal_calisan.insert(komut.no.clone(), f.clone());
+        f
+    };
+    eprintln!("[kilitx-servis] Terminal (yönetim paneli): {}", komut.satir.lines().next().unwrap_or("").chars().take(200).collect::<String>());
+    let (kod, klasor) = crate::terminal::calistir(komut, &flag, &mut |m| {
+        let _ = write_frame(stream, &SvcResp::Progress(m));
+    });
+    lock(state).terminal_calisan.remove(&komut.no);
+    let _ = write_frame(stream, &SvcResp::TerminalBitti { kod, klasor });
 }
 
 /// Doğrulanmış kaldırma isteğini uygular (aynı anda tek kurulum/kaldırma), listeyi yeniler. `kim`: isteyen (günlük için).
@@ -1614,6 +1693,8 @@ mod tests {
             otomatik: Default::default(),
             otomatik_used: HashSet::new(),
             uygulamalar: None,
+            terminal_used: HashSet::new(),
+            terminal_calisan: Default::default(),
         };
         let now = 1_800_000_000;
         let sid = "OKUL1234567890abcdefgh";
@@ -1691,6 +1772,8 @@ mod tests {
             otomatik: Default::default(),
             otomatik_used: HashSet::new(),
             uygulamalar: None,
+            terminal_used: HashSet::new(),
+            terminal_calisan: Default::default(),
         };
         // Panel sabitlenmemişse (ilk görüş) kabul edilmez.
         let p = seal_with(&mut s, &panel);
@@ -1729,6 +1812,8 @@ mod tests {
             otomatik: Default::default(),
             otomatik_used: HashSet::new(),
             uygulamalar: None,
+            terminal_used: HashSet::new(),
+            terminal_calisan: Default::default(),
         };
         let code = totp::code_at(&secret, totp::step_of(totp::unix_now()));
         assert!(matches!(s.verify(&code), SvcResp::Verified { teacher: Some(t), .. } if t == "Ayşe"));

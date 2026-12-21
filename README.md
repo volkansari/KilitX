@@ -289,6 +289,12 @@ Bilgisayarları seçip sağ tıklayın, **🧹 Uygulamaları Kaldır…**. Pence
 - Listeyi ve kaldırmayı bilgisayardaki KilitX servisi yapar. Windows'ta kayıt defterindeki kaldırma kayıtları (Windows Installer, Inno Setup, NSIS ve sessiz kaldırma komutu olanlar) kullanılır; kaldırıcısı soru soran uygulamalar listede gri görünür. Linux'ta menüde görünen Debian paketleri ve Flatpak uygulamaları listelenir; `apt` başka paketleri de kaldıracaksa kaldırma yapılmaz.
 - KilitX'in kendisi ve eklentileri listede yoktur. Komut her bilgisayarın servis kimliğine ve zamana bağlı, panelce imzalıdır (telefonda yönetici anahtarıyla şifreli). İstemci 1.29 gerekir.
 
+### Uzak terminal (öğrenci ve kiosk bilgisayarları)
+Bilgisayarları seçip sağ tıklayın, **⌨ Terminal…**. Her bilgisayar bir sekmede açılır; yazdığınız komut açık sekmede ya da **Tüm sekmelere gönder** ile hepsinde birden çalışır ve çıktısı canlı görünür. Koridor ve kantin ekranları gibi kiosk bilgisayarlar da KilitX istemcisi olduğundan aynı yolla yönetilir.
+- Komutu bilgisayardaki KilitX servisi yönetici yetkisiyle çalıştırır: Windows'ta SYSTEM hesabında PowerShell, Linux'ta root olarak `sh`. `cd` ile değiştirilen klasör sonraki komutlarda korunur; yukarı / aşağı ok önceki komutları getirir.
+- Komut girdi beklemez (etkileşimli programlar çalışmaz), en fazla 5 dakika sürer; **⏹ Durdur** komutu ve başlattığı programları sonlandırır. Çıktı 512 KB'ta kesilir.
+- Her komut panel anahtarıyla, o bilgisayarın servis kimliğine ve zamana bağlı imzalanır ve yalnızca bir kez çalışır: öğrenci komut uyduramaz, yakaladığı bir komutu yeniden çalıştıramaz. Çalıştırılan komutlar panel günlüğüne yazılır. İstemci 1.29 gerekir.
+
 ### Bilgisayarları uzaktan açma (Wake on LAN / WLAN)
 Kapalı bilgisayarları **⏰ Hepsini Uyandır** (araç çubuğu), **⏰ Uyandır** (seçili bilgisayarlar) ya da kartın sağ tık menüsündeki **Uyandır** ile açın. Konsolda: `uyandir hepsi` veya `uyandir PC-05`.
 - İstemci, fiziksel ağ kartlarının MAC adreslerini (kablolu ve Wi-Fi) panele bildirir. Panel bunları saklar, bilgisayar kapalıyken de kullanır. Kartın ipucunda MAC adresleri ve kartlarda uyandırmanın durumu görünür.

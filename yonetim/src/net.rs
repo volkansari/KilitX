@@ -302,6 +302,26 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 }
                 s.repaint();
             }
+            ToServer::TerminalCikti { no, metin, bitti, kod, klasor, hata } => {
+                if let Some(c) = s.clients.get_mut(&id) {
+                    let t = &mut c.ext.terminal;
+                    if t.calisan.as_deref() == Some(no.as_str()) {
+                        t.ekle(&metin);
+                        if bitti {
+                            t.calisan = None;
+                            if !klasor.is_empty() {
+                                t.klasor = klasor;
+                            }
+                            if !hata.is_empty() {
+                                t.ekle(&format!("⚠ {hata}\n"));
+                            } else if let Some(k) = kod.filter(|k| *k != 0) {
+                                t.ekle(&format!("{}\n", tr!("[çıkış kodu {kod}]", kod = k)));
+                            }
+                        }
+                    }
+                }
+                s.repaint();
+            }
             ToServer::UygulamaDurum { done, ok, message } => {
                 if done {
                     s.log(format!("🧹 {hostname}: {message}"));
