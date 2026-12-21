@@ -112,6 +112,8 @@ struct SvcInfo {
     otomatik: Option<kilitx_common::otomatik_giris::Durum>,
     /// Kurulu uygulamalar (`None`: servis bunu bilmiyor ya da liste hazır değil)
     uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
+    /// Uzak terminal (`None`: servis bunu bilmiyor)
+    terminal: Option<kilitx_common::terminal::Bilgi>,
 }
 
 type AgentRef = Arc<Mutex<Agent>>;
@@ -272,6 +274,7 @@ impl Agent {
             eklentiler: self.svc.as_ref().and_then(|s| s.eklentiler.clone()),
             otomatik_giris: self.svc_otomatik(),
             uygulamalar: self.svc_uygulamalar().cloned(),
+            terminal: self.svc.as_ref().and_then(|s| s.terminal.clone()),
         }
     }
 
@@ -670,8 +673,8 @@ fn apply_setup_name(me: &AgentRef) {
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
-        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik_giris, uygulamalar, .. }) => {
-            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik: otomatik_giris, uygulamalar })
+        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik_giris, uygulamalar, terminal, .. }) => {
+            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik: otomatik_giris, uygulamalar, terminal })
         }
         _ => None,
     };
@@ -1686,6 +1689,26 @@ fn handle(me: &AgentRef, msg: ToClient) {
         ToClient::UygulamaKaldir { komut, sig } => {
             drop(a);
             uygulama_kaldir(me, SvcReq::UygulamaKaldir { komut, sig }, true);
+        }
+        ToClient::Terminal { komut, sig } => {
+            drop(a);
+            let me = me.clone();
+            thread::spawn(move || {
+                let no = komut.no.clone();
+                let send = |metin: String, bitti: bool, kod: Option<i32>, klasor: String, hata: String| {
+                    lock(&me).send(ToServer::TerminalCikti { no: no.clone(), metin, bitti, kod, klasor, hata })
+                };
+                match servis::terminal(komut, sig, |m| send(m.to_string(), false, None, String::new(), String::new())) {
+                    Ok((kod, klasor)) => send(String::new(), true, kod, klasor, String::new()),
+                    Err(e) => send(String::new(), true, None, String::new(), e),
+                }
+            });
+        }
+        ToClient::TerminalDurdur { no } => {
+            drop(a);
+            thread::spawn(move || {
+                let _ = servis::call(&SvcReq::TerminalDurdur { no });
+            });
         }
     }
 }

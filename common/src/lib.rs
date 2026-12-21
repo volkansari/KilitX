@@ -26,6 +26,7 @@ pub mod sign;
 pub mod tahta;
 pub mod totp;
 pub mod transfer;
+pub mod terminal;
 pub mod util;
 pub mod uygulama;
 pub mod wol;

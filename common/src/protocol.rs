@@ -90,6 +90,16 @@ pub enum ToServer {
     OtomatikGirisSonuc { ok: bool, message: String },
     /// Uygulama kaldırmanın durumu (`done`: bitti)
     UygulamaDurum { done: bool, ok: bool, message: String },
+    /// Terminal komutunun çıktısı (`no`: komutun kimliği). Son mesajda `bitti`; `kod` çıkış kodu (durdurulduysa
+    /// ya da çalıştırılamadıysa `None`), `klasor` komutun bittiği çalışma klasörü, `hata` reddedildiyse nedeni.
+    TerminalCikti {
+        no: String,
+        metin: String,
+        bitti: bool,
+        kod: Option<i32>,
+        klasor: String,
+        hata: String,
+    },
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -127,6 +137,9 @@ pub struct ClientInfo {
     /// Kurulu uygulamalar. `None`: istemci ya da servisi bunu bilmiyor ya da servis çalışmıyor; panel
     /// `ToClient::UygulamaKaldir` göndermez.
     pub uygulamalar: Option<Vec<crate::uygulama::Uygulama>>,
+    /// Uzak terminalin kabuğu ve varsayılan klasörü. `None`: istemci ya da servisi bunu bilmiyor ya da servis
+    /// çalışmıyor; panel `ToClient::Terminal` göndermez.
+    pub terminal: Option<crate::terminal::Bilgi>,
 }
 
 /// Yönetim panelinden istemciye giden mesajlar.
@@ -201,6 +214,15 @@ pub enum ToClient {
         #[serde(with = "crate::b64")]
         sig: Vec<u8>,
     },
+    // --- Yalnızca istemci `ClientInfo::terminal` bildirdiyse gönderilir ---
+    /// Panelin imzaladığı terminal komutu (bkz. [`crate::terminal::komut_mesaji`]).
+    Terminal {
+        komut: crate::terminal::TerminalKomut,
+        #[serde(with = "crate::b64")]
+        sig: Vec<u8>,
+    },
+    /// Süren terminal komutunu durdur (imza gerekmez: yalnızca durdurur).
+    TerminalDurdur { no: String },
 }
 
 /// Sınıfın kendi Google Drive hesabı: öğrenci bilgisayarındaki KilitX servisi bu klasörü

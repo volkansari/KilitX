@@ -26,6 +26,7 @@ mod win_desktop;
 mod win_drive;
 mod win_eklenti;
 mod win_otomatik;
+mod win_terminal;
 mod win_uygulama;
 mod yetki;
 mod win_keys;
