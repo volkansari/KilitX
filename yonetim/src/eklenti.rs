@@ -180,3 +180,50 @@ pub fn bu_bilgisayara_kur(e: &Eklenti, surum: &str, ilerleme: &dyn Fn(String)) -
     }
     Ok(tr!("{eklenti} {surum} bu bilgisayara kuruldu.", eklenti = e.ad, surum = surum))
 }
+
+/// Eklentiyi bu (yönetim) bilgisayardan kaldırır (yönetici onayı istenir). Eklentinin verileri kalır.
+pub fn bu_bilgisayardan_kaldir(e: &Eklenti, ilerleme: &dyn Fn(String)) -> Result<String, String> {
+    ilerleme(tr!("Kaldırılıyor (yönetici onayı istenecek)…").into());
+    #[cfg(windows)]
+    {
+        let klasor = PathBuf::from(std::env::var_os("ProgramFiles").unwrap_or_else(|| "C:\\Program Files".into())).join(e.win_klasor);
+        let exe = klasor.join(e.win_exe);
+        let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
+        // `<program> kaldir` görevleri (sunucu dahil) ve güvenlik duvarı kuralını siler; sonra klasör silinir.
+        let betik = format!(
+            "if (Test-Path '{exe}') {{ & '{exe}' kaldir }}\r\n\
+             Get-Process '{ad}' -ErrorAction SilentlyContinue | Stop-Process -Force\r\n\
+             for ($i = 0; $i -lt 10 -and (Test-Path '{k}'); $i++) {{\r\n\
+               Start-Sleep 1\r\n\
+               Remove-Item -Recurse -Force '{k}' -ErrorAction SilentlyContinue\r\n\
+             }}\r\n\
+             if (Test-Path '{k}') {{ exit 1 }}\r\n\
+             exit 0\r\n",
+            k = q(&klasor),
+            ad = e.win_exe.trim_end_matches(".exe"),
+            exe = q(&exe)
+        );
+        let yol = std::env::temp_dir().join(format!("{}-kaldir.ps1", e.id));
+        let mut b = vec![0xef, 0xbb, 0xbf];
+        b.extend_from_slice(betik.as_bytes());
+        fs::write(&yol, b).map_err(|er| er.to_string())?;
+        let args: Vec<String> = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"]
+            .map(String::from)
+            .into_iter()
+            .chain([yol.to_string_lossy().into_owned()])
+            .collect();
+        let st = crate::yetki::calistir(Path::new("powershell.exe"), &args);
+        let _ = fs::remove_file(&yol);
+        if st? != 0 {
+            return Err(tr!("Kaldırılamadı (yönetici onayı verilmedi ya da hata oluştu).").into());
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let betik = format!("DEBIAN_FRONTEND=noninteractive apt-get purge -y '{}'", e.deb);
+        if crate::yetki::calistir(Path::new("sh"), &["-c".into(), betik])? != 0 {
+            return Err(tr!("Kaldırılamadı (yönetici onayı verilmedi ya da hata oluştu).").into());
+        }
+    }
+    Ok(tr!("{eklenti} bu bilgisayardan kaldırıldı.", eklenti = e.ad))
+}

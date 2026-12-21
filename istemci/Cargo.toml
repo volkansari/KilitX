@@ -18,6 +18,8 @@ sha2.workspace = true
 hex.workspace = true
 # Kilit ekranındaki tahta QR kodu
 qrcode = { version = "0.15.0", default-features = false }
+# Kilit ekranının pencere tutamacı (her zaman en üstte tutmak için; eframe ile aynı sürüm)
+raw-window-handle = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 screenshots = "0.8"

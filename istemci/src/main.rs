@@ -34,6 +34,7 @@ mod ses;
 mod terminal;
 #[cfg(not(target_os = "macos"))]
 mod tray;
+mod ust_katman;
 mod uyandirma;
 mod uygulama;
 mod yayin;

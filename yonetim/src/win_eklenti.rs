@@ -46,8 +46,18 @@ pub struct EklentiWin {
     ayar: Eslestirme,
     bilgi: Arc<Mutex<Bilgi>>,
     kaldir_onay: bool,
+    /// Bu (yönetim) bilgisayardan kaldırma onayı bekleniyor
+    yerel_kaldir_onay: bool,
     /// Eklenti listesindeki arama
     ara: String,
+}
+
+/// Sağ tık menüsünden seçilen işlem.
+enum Eylem {
+    /// Seçilen bilgisayarlara son sürümü kur / güncelle
+    Kur(BTreeSet<String>),
+    /// Seçilen bilgisayarlardan kaldır (önce onay sorulur)
+    Kaldir(BTreeSet<String>),
 }
 
 struct Row {
@@ -84,6 +94,7 @@ impl EklentiWin {
     pub fn open_win(&mut self, sh: &SharedRef) {
         self.open = true;
         self.kaldir_onay = false;
+        self.yerel_kaldir_onay = false;
         self.secili = self.secili.min(katalog().len().saturating_sub(1));
         self.ayar_yukle(sh);
         self.denetle(None);
@@ -192,6 +203,33 @@ impl EklentiWin {
         }
     }
 
+    /// Eklentinin eski sürümü kurulu olan (ve işlem yapılabilen) bilgisayarlar.
+    fn eskiler(rows: &[Row], e: &Eklenti, son: Option<&str>) -> BTreeSet<String> {
+        let Some(son) = son else { return BTreeSet::new() };
+        rows.iter().filter(|r| r.engel(e).is_none() && r.kurulu.as_ref().is_some_and(|k| is_newer(son, &k.surum))).map(|r| r.id.clone()).collect()
+    }
+
+    /// Sağ tık menüsünden seçilen işlemi seçili eklentiye uygular.
+    fn eylem_uygula(&mut self, ctx: &egui::Context, sh: &SharedRef, ey: Eylem, rows: &[Row], son: Option<String>) {
+        match ey {
+            Eylem::Kur(ids) => {
+                let Some(surum) = son else { return };
+                if ids.is_empty() {
+                    return;
+                }
+                self.selected = ids;
+                self.kur(ctx, sh, surum, rows);
+            }
+            Eylem::Kaldir(ids) => {
+                if ids.is_empty() {
+                    return;
+                }
+                self.selected = ids;
+                self.kaldir_onay = true;
+            }
+        }
+    }
+
     /// Seçilen bilgisayarlara kurar ya da günceller.
     fn kur(&self, ctx: &egui::Context, sh: &SharedRef, surum: String, rows: &[Row]) {
         let e = self.eklenti();
@@ -280,6 +318,8 @@ impl EklentiWin {
         }
         let ara = self.ara.trim().to_lowercase();
         let mut secilen = None;
+        // (eklenti sırası, kaldır mı) — kartın sağ tık menüsünden
+        let mut kart_eylem: Option<(usize, bool)> = None;
         egui::ScrollArea::vertical().id_salt("eklenti-liste-kaydir").auto_shrink([false, false]).show(ui, |ui| {
             let mut gorunen = 0;
             for (i, e) in katalog().iter().enumerate() {
@@ -317,16 +357,40 @@ impl EklentiWin {
                 if r.clicked() && !secili {
                     secilen = Some(i);
                 }
+                // Sağ tık: tüm bilgisayarlarda güncelle / kaldır.
+                let mesgul = matches!(isler.get(e.id), Some(Is::Suruyor(_)));
+                r.context_menu(|ui| {
+                    if ui.add_enabled(!mesgul && eski > 0, egui::Button::new(tr!("⬆ Güncellemesi olan {n} bilgisayarda güncelle", n = eski))).clicked() {
+                        kart_eylem = Some((i, false));
+                        ui.close_menu();
+                    }
+                    if ui.add_enabled(!mesgul && kurulu > 0, egui::Button::new(tr!("🗑 Kurulu olduğu {n} bilgisayardan kaldır…", n = kurulu))).clicked() {
+                        kart_eylem = Some((i, true));
+                        ui.close_menu();
+                    }
+                });
                 ui.add_space(2.0);
             }
             if gorunen == 0 {
                 ui.weak(tr!("Aramaya uyan eklenti yok."));
             }
         });
-        if let Some(i) = secilen {
+        if let Some(i) = secilen.or(kart_eylem.map(|(i, _)| i)).filter(|&i| i != self.secili) {
             self.secili = i;
             self.kaldir_onay = false;
+            self.yerel_kaldir_onay = false;
             self.ayar_yukle(sh);
+        }
+        if let Some((_, kaldir)) = kart_eylem {
+            let e = self.eklenti();
+            let rows = Self::rows(sh, e);
+            let son_surum = son.get(e.id).and_then(|r| r.as_ref().ok()).map(|s| s.surum.clone());
+            let ey = if kaldir {
+                Eylem::Kaldir(rows.iter().filter(|r| r.kurulu.is_some() && r.engel(e).is_none()).map(|r| r.id.clone()).collect())
+            } else {
+                Eylem::Kur(Self::eskiler(&rows, e, son_surum.as_deref()))
+            };
+            self.eylem_uygula(&ui.ctx().clone(), sh, ey, &rows, son_surum);
         }
         ui.weak(tr!("{n} eklenti", n = katalog().len()));
     }
@@ -399,7 +463,32 @@ impl EklentiWin {
                                 crate::update::open_url(adres);
                             }
                         }
+                        if kurulu
+                            && ui
+                                .add_enabled(!calisiyor, egui::Button::new(RichText::new(tr!("🗑 Bu bilgisayardan kaldır")).color(Color32::from_rgb(180, 30, 30))))
+                                .on_hover_text(tr!("Eklentinin yönetim (sunucu) tarafını bu bilgisayardan kaldırır; yönetici onayı istenir"))
+                                .clicked()
+                        {
+                            self.yerel_kaldir_onay = true;
+                        }
                     });
+                    if self.yerel_kaldir_onay {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.colored_label(Color32::from_rgb(180, 30, 30), tr!("{eklenti} bu bilgisayardan kaldırılsın mı?", eklenti = e.ad));
+                            if ui.button(tr!("Evet, kaldır")).clicked() {
+                                self.yerel_kaldir_onay = false;
+                                let bilgi = self.bilgi.clone();
+                                self.baslat(ctx, move |ilerleme| {
+                                    let r = crate::eklenti::bu_bilgisayardan_kaldir(e, ilerleme);
+                                    lock_bilgi(&bilgi).yerel.insert(e.id.into(), crate::eklenti::yerel_surum(e));
+                                    r
+                                });
+                            }
+                            if ui.button(tr!("Vazgeç")).clicked() {
+                                self.yerel_kaldir_onay = false;
+                            }
+                        });
+                    }
                 }
             });
 
@@ -432,10 +521,14 @@ impl EklentiWin {
                 if ui.button(tr!("☑ Kurulu olanları seç")).clicked() {
                     self.selected = rows.iter().filter(|r| r.kurulu.is_some() && r.engel(e).is_none()).map(|r| r.id.clone()).collect();
                 }
+                if ui.add_enabled(son_surum.is_some(), egui::Button::new(tr!("☑ Güncellemesi olanları seç"))).clicked() {
+                    self.selected = Self::eskiler(&rows, e, son_surum.as_deref());
+                }
                 if ui.button(tr!("☐ Seçimi temizle")).clicked() {
                     self.selected.clear();
                 }
             });
+            let mut eylem = None;
             egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
                 egui::Grid::new("eklenti-pc").striped(true).num_columns(4).spacing([14.0, 5.0]).show(ui, |ui| {
                     ui.strong(tr!("Bilgisayar"));
@@ -446,12 +539,32 @@ impl EklentiWin {
                     for r in &rows {
                         let engel = r.engel(e);
                         let mut on = self.selected.contains(&r.id);
-                        if ui.add_enabled(engel.is_none(), egui::Checkbox::new(&mut on, &r.hostname)).changed() {
+                        let cb = ui.add_enabled(engel.is_none(), egui::Checkbox::new(&mut on, &r.hostname));
+                        if cb.changed() {
                             if on {
                                 self.selected.insert(r.id.clone());
                             } else {
                                 self.selected.remove(&r.id);
                             }
+                        }
+                        // Sağ tık: yalnızca bu bilgisayarda kur / güncelle / kaldır.
+                        if engel.is_none() {
+                            cb.on_hover_text(tr!("Sağ tık: bu bilgisayarda kur, güncelle ya da kaldır")).context_menu(|ui| {
+                                let tek = || BTreeSet::from([r.id.clone()]);
+                                let metin = match (&r.kurulu, &son_surum) {
+                                    (Some(k), Some(s)) if is_newer(s, &k.surum) => tr!("⬆ Güncelle (v{surum})", surum = s),
+                                    (Some(_), _) => tr!("⬇ Yeniden kur").into(),
+                                    (None, _) => tr!("⬇ Kur").into(),
+                                };
+                                if ui.add_enabled(!calisiyor && son_surum.is_some(), egui::Button::new(metin)).clicked() {
+                                    eylem = Some(Eylem::Kur(tek()));
+                                    ui.close_menu();
+                                }
+                                if ui.add_enabled(!calisiyor && r.kurulu.is_some(), egui::Button::new(tr!("🗑 Kaldır…"))).clicked() {
+                                    eylem = Some(Eylem::Kaldir(tek()));
+                                    ui.close_menu();
+                                }
+                            });
                         }
                         ui.label(if r.platform.is_empty() { "-".to_string() } else { platform_label(&r.platform).to_string() });
                         match &r.kurulu {
@@ -487,6 +600,9 @@ impl EklentiWin {
                     }
                 });
             });
+            if let Some(ey) = eylem {
+                self.eylem_uygula(ctx, sh, ey, &rows, son_surum.clone());
+            }
             ui.separator();
             let secili = self.selected.iter().filter(|id| rows.iter().any(|r| &r.id == *id && r.engel(e).is_none())).count();
             ui.horizontal_wrapped(|ui| {
@@ -506,6 +622,12 @@ impl EklentiWin {
                 }
                 ui.weak(tr!("{n} bilgisayar seçili", n = secili));
             });
+            if secili == 0 && !self.kaldir_onay {
+                ui.weak(tr!(
+                    "Kurmak, güncellemek ya da kaldırmak için listeden bilgisayar seçin veya bir bilgisayara sağ tıklayın. \
+                     Soldaki eklentiye sağ tıklayarak tüm bilgisayarlarda güncelleyebilir ya da kaldırabilirsiniz."
+                ));
+            }
             if self.kaldir_onay {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(

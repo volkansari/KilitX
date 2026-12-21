@@ -2219,6 +2219,7 @@ dependencies = [
  "kilitx-common",
  "png 0.17.16",
  "qrcode",
+ "raw-window-handle",
  "screenshots",
  "serde",
  "serde_json",
