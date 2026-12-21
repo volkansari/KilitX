@@ -66,7 +66,7 @@
   },
   "(Drive klasörü olmayan sınıflar: {siniflar})": {
     "yerler": [
-      "yonetim/src/bulut.rs:834"
+      "yonetim/src/bulut.rs:855"
     ]
   },
   "(bilgisayar yok)": {
@@ -421,7 +421,7 @@
   },
   "Bağlantı kapandı": {
     "yerler": [
-      "common/src/bulut.rs:690"
+      "common/src/bulut.rs:710"
     ]
   },
   "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.": {
@@ -431,7 +431,7 @@
   },
   "Bağlantı koptu: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:671"
+      "common/src/bulut.rs:691"
     ]
   },
   "Bağlantı ve güvenlik kuralları sorunsuz.": {
@@ -1135,7 +1135,7 @@
   },
   "Dosya boyutu geçersiz (en fazla 25 MB)": {
     "yerler": [
-      "common/src/bulut.rs:431"
+      "common/src/bulut.rs:451"
     ]
   },
   "Dosya bozuk ya da Excel dosyası değil.": {
@@ -1566,12 +1566,12 @@
   },
   "Firebase erişimi reddetti": {
     "yerler": [
-      "common/src/bulut.rs:684"
+      "common/src/bulut.rs:704"
     ]
   },
   "Firebase oturumu geçersiz": {
     "yerler": [
-      "common/src/bulut.rs:685"
+      "common/src/bulut.rs:705"
     ]
   },
   "Firebase'e bağlanılıyor…": {
@@ -1613,7 +1613,7 @@
   },
   "Geçersiz dosya adı": {
     "yerler": [
-      "common/src/bulut.rs:404"
+      "common/src/bulut.rs:424"
     ]
   },
   "Geçersiz istek.": {
@@ -1633,7 +1633,7 @@
   },
   "Geçersiz yükleme": {
     "yerler": [
-      "common/src/bulut.rs:434"
+      "common/src/bulut.rs:454"
     ]
   },
   "Geçince eski veritabanındaki veriler silinir. Önce öğrenci bilgisayarlarını ve telefonlardaki uygulamayı güncelleyin; eski sürümler yeni adresi bilmez. Geçtikten sonra bağlantı QR kodu telefonlara okutulmalıdır, 5 haneli kodlar çalışmaya devam eder.": {
@@ -1938,7 +1938,7 @@
   },
   "Güvenlik kuralları yüklenmemiş ya da farklı. Kuralları kopyalayıp Firebase'e yapıştırın.": {
     "yerler": [
-      "yonetim/src/bulut.rs:483"
+      "yonetim/src/bulut.rs:504"
     ]
   },
   "Güç": {
@@ -4169,7 +4169,7 @@
   },
   "Yazılan deneme kaydı geri okunamadı.": {
     "yerler": [
-      "yonetim/src/bulut.rs:493"
+      "yonetim/src/bulut.rs:514"
     ]
   },
   "Yeni anahtar üret": {
@@ -4410,22 +4410,22 @@
   },
   "anahtar geçersiz ya da zaten var": {
     "yerler": [
-      "yonetim/src/bulut.rs:730"
+      "yonetim/src/bulut.rs:751"
     ]
   },
   "anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış": {
     "yerler": [
-      "common/src/bulut.rs:228"
+      "common/src/bulut.rs:248"
     ]
   },
   "anahtar numarası olmayan işlem atlandı": {
     "yerler": [
-      "yonetim/src/bulut.rs:608"
+      "yonetim/src/bulut.rs:629"
     ]
   },
   "anahtar silindi": {
     "yerler": [
-      "yonetim/src/bulut.rs:750"
+      "yonetim/src/bulut.rs:771"
     ]
   },
   "anahtarı var": {
@@ -4445,7 +4445,7 @@
   },
   "ayarlar güncellendi": {
     "yerler": [
-      "yonetim/src/bulut.rs:667",
+      "yonetim/src/bulut.rs:688",
       "istemci/src/agent/bulut.rs:228"
     ]
   },
@@ -4476,12 +4476,12 @@
   },
   "bildirim eklendi: {baslik}": {
     "yerler": [
-      "yonetim/src/bulut.rs:699"
+      "yonetim/src/bulut.rs:720"
     ]
   },
   "bildirim silindi": {
     "yerler": [
-      "yonetim/src/bulut.rs:704",
+      "yonetim/src/bulut.rs:725",
       "istemci/src/agent/bulut.rs:233"
     ]
   },
@@ -4492,7 +4492,7 @@
   },
   "bilinmeyen anahtardan (#{no}) işlem atlandı": {
     "yerler": [
-      "yonetim/src/bulut.rs:616"
+      "yonetim/src/bulut.rs:637"
     ]
   },
   "bilinmiyor": {
@@ -4503,7 +4503,7 @@
   },
   "bozuk imza": {
     "yerler": [
-      "common/src/bulut.rs:226"
+      "common/src/bulut.rs:246"
     ]
   },
   "bozuk kayıt": {
@@ -4546,19 +4546,19 @@
   },
   "ders saatleri geçersiz": {
     "yerler": [
-      "yonetim/src/bulut.rs:652"
+      "yonetim/src/bulut.rs:673"
     ]
   },
   "ders saatleri güncellendi": {
     "yerler": [
-      "yonetim/src/bulut.rs:663",
+      "yonetim/src/bulut.rs:684",
       "istemci/src/agent/bulut.rs:227"
     ]
   },
   "dosya bozuk geldi": {
     "yerler": [
-      "common/src/bulut.rs:571",
-      "common/src/bulut.rs:575"
+      "common/src/bulut.rs:591",
+      "common/src/bulut.rs:595"
     ]
   },
   "dosya bulunamadı": {
@@ -4568,12 +4568,12 @@
   },
   "dosya gönderildi": {
     "yerler": [
-      "yonetim/src/bulut.rs:796"
+      "yonetim/src/bulut.rs:817"
     ]
   },
   "dosya gönderildi ({tahta} tahtasından)": {
     "yerler": [
-      "yonetim/src/bulut.rs:795"
+      "yonetim/src/bulut.rs:816"
     ]
   },
   "dosya: {ad}": {
@@ -4588,12 +4588,12 @@
   },
   "duyuru eklendi: {baslik}": {
     "yerler": [
-      "yonetim/src/bulut.rs:688"
+      "yonetim/src/bulut.rs:709"
     ]
   },
   "duyuru silindi": {
     "yerler": [
-      "yonetim/src/bulut.rs:692",
+      "yonetim/src/bulut.rs:713",
       "istemci/src/agent/bulut.rs:231"
     ]
   },
@@ -4620,7 +4620,7 @@
   },
   "geçersiz anahtar listesi: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:230"
+      "common/src/bulut.rs:250"
     ]
   },
   "geçersiz içerik: {hata}": {
@@ -4630,7 +4630,7 @@
   },
   "geçersiz kayıt atlandı": {
     "yerler": [
-      "yonetim/src/bulut.rs:592"
+      "yonetim/src/bulut.rs:613"
     ]
   },
   "geçersiz nonce": {
@@ -4645,7 +4645,7 @@
   },
   "gruplar güncellendi": {
     "yerler": [
-      "yonetim/src/bulut.rs:671",
+      "yonetim/src/bulut.rs:692",
       "istemci/src/agent/bulut.rs:229"
     ]
   },
@@ -4677,7 +4677,7 @@
   },
   "kaydedilemedi: {hata}": {
     "yerler": [
-      "yonetim/src/bulut.rs:854"
+      "yonetim/src/bulut.rs:875"
     ]
   },
   "kayıt defteri yazılamadı ({anahtar}): hata {kod}": {
@@ -4688,7 +4688,7 @@
   },
   "kendi anahtarını silemez": {
     "yerler": [
-      "yonetim/src/bulut.rs:743"
+      "yonetim/src/bulut.rs:764"
     ]
   },
   "kilit ekranı medyası düzenlendi": {
@@ -4698,7 +4698,7 @@
   },
   "kilit ekranı medyası eklendi: {dosya}": {
     "yerler": [
-      "yonetim/src/bulut.rs:861"
+      "yonetim/src/bulut.rs:882"
     ]
   },
   "kilit ekranı medyası silindi": {
@@ -4744,27 +4744,27 @@
   },
   "medya bulunamadı": {
     "yerler": [
-      "yonetim/src/bulut.rs:707"
+      "yonetim/src/bulut.rs:728"
     ]
   },
   "medya güncellendi: {dosya}": {
     "yerler": [
-      "yonetim/src/bulut.rs:717"
+      "yonetim/src/bulut.rs:738"
     ]
   },
   "medya silindi: {dosya}": {
     "yerler": [
-      "yonetim/src/bulut.rs:641"
+      "yonetim/src/bulut.rs:662"
     ]
   },
   "medya sırası değişti": {
     "yerler": [
-      "yonetim/src/bulut.rs:721"
+      "yonetim/src/bulut.rs:742"
     ]
   },
   "medya zaten var: {dosya}": {
     "yerler": [
-      "yonetim/src/bulut.rs:843"
+      "yonetim/src/bulut.rs:864"
     ]
   },
   "mobil köprü kapalı": {
@@ -4779,7 +4779,7 @@
   },
   "okul bilgileri güncellendi": {
     "yerler": [
-      "yonetim/src/bulut.rs:647",
+      "yonetim/src/bulut.rs:668",
       "istemci/src/agent/bulut.rs:226"
     ]
   },
@@ -4795,7 +4795,7 @@
   },
   "parça {i} doğrulanamadı": {
     "yerler": [
-      "common/src/bulut.rs:568"
+      "common/src/bulut.rs:588"
     ]
   },
   "pkexec çalıştırılamadı: {hata}": {
@@ -4841,7 +4841,7 @@
   },
   "tüm sınıflar": {
     "yerler": [
-      "yonetim/src/bulut.rs:793"
+      "yonetim/src/bulut.rs:814"
     ]
   },
   "uyandırmayı destekleyen ağ kartı bulunamadı": {
@@ -4886,12 +4886,12 @@
   },
   "yönetici anahtarı telefondan eklenemez (yalnızca yönetim panelinden)": {
     "yerler": [
-      "yonetim/src/bulut.rs:726"
+      "yonetim/src/bulut.rs:747"
     ]
   },
   "yönetici anahtarı telefondan silinemez (yalnızca yönetim panelinden)": {
     "yerler": [
-      "yonetim/src/bulut.rs:747"
+      "yonetim/src/bulut.rs:768"
     ]
   },
   "{ad}\nIP: {ip}\nSistem: {sistem}\nSürüm: {surum}\nGrup: {grup}\n{uyandirma}": {
@@ -4917,7 +4917,7 @@
   },
   "{bilgisayar} bağlantısı koptu": {
     "yerler": [
-      "yonetim/src/net.rs:348"
+      "yonetim/src/net.rs:347"
     ]
   },
   "{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).": {
@@ -5001,7 +5001,7 @@
   },
   "{dosya}: desteklenmeyen dosya türü": {
     "yerler": [
-      "common/src/bulut.rs:423",
+      "common/src/bulut.rs:443",
       "yonetim/src/media.rs:42",
       "yonetim/src/oynat.rs:59"
     ]
@@ -5084,22 +5084,22 @@
   },
   "{gonderildi}: {dosya} → Drive: {klasorler}": {
     "yerler": [
-      "yonetim/src/bulut.rs:831"
+      "yonetim/src/bulut.rs:852"
     ]
   },
   "{gonderildi}: {dosya} → {hedef} (Drive'da bu sınıfların klasörü yok)": {
     "yerler": [
-      "yonetim/src/bulut.rs:812"
+      "yonetim/src/bulut.rs:833"
     ]
   },
   "{gonderildi}: {dosya} → {hedef} (Google Drive bağlı değil; bilgisayarlar buluttan indirir)": {
     "yerler": [
-      "yonetim/src/bulut.rs:800"
+      "yonetim/src/bulut.rs:821"
     ]
   },
   "{gonderildi}: {dosya} → {hedef} (yalnızca bu bilgisayarlar; buluttan indirir)": {
     "yerler": [
-      "yonetim/src/bulut.rs:808"
+      "yonetim/src/bulut.rs:829"
     ]
   },
   "{grup}: sınıf hesabı kaldırıldı.": {
@@ -5149,7 +5149,7 @@
   },
   "{klasor} klasörüne konamadı: {hata}": {
     "yerler": [
-      "yonetim/src/bulut.rs:827"
+      "yonetim/src/bulut.rs:848"
     ]
   },
   "{klasor} kök kullanıcıya ait değil; servis root olarak çalışmalı.": {
@@ -5424,12 +5424,12 @@
   },
   "{ogretmen} (telefon): uygulanamadı — {hata}": {
     "yerler": [
-      "yonetim/src/bulut.rs:626"
+      "yonetim/src/bulut.rs:647"
     ]
   },
   "{ogretmen} (telefon): {islem}": {
     "yerler": [
-      "yonetim/src/bulut.rs:625"
+      "yonetim/src/bulut.rs:646"
     ]
   },
   "{ogretmen} ({tahta} tahtasından)": {
@@ -5459,12 +5459,12 @@
   },
   "{ogretmen}: işlem doğrulanamadı ({hata})": {
     "yerler": [
-      "yonetim/src/bulut.rs:619"
+      "yonetim/src/bulut.rs:640"
     ]
   },
   "{ogretmen}: yönetici olmayan anahtarın işlemi reddedildi": {
     "yerler": [
-      "yonetim/src/bulut.rs:622"
+      "yonetim/src/bulut.rs:643"
     ]
   },
   "{online}/{total} çevrimiçi": {
@@ -5745,7 +5745,7 @@
   },
   "öğretmen anahtarı eklendi: {ogretmen}": {
     "yerler": [
-      "yonetim/src/bulut.rs:739"
+      "yonetim/src/bulut.rs:760"
     ]
   },
   "İl:": {
@@ -5811,7 +5811,7 @@
   },
   "İnternet bağlantı hatası: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:599",
+      "common/src/bulut.rs:619",
       "common/src/gdrive.rs:148",
       "yonetim/src/drive.rs:241",
       "yonetim/src/web_yayin.rs:185"
@@ -6164,12 +6164,12 @@
   },
   "☁ {bilgisayar}: sınıf Drive hesabı ({klasor}) servise gönderildi": {
     "yerler": [
-      "yonetim/src/net.rs:438"
+      "yonetim/src/net.rs:437"
     ]
   },
   "☁ {bilgisayar}: sınıf Drive hesabı servisten kaldırılıyor": {
     "yerler": [
-      "yonetim/src/net.rs:436"
+      "yonetim/src/net.rs:435"
     ]
   },
   "☁ {grup}: sınıf Drive hesabı kaldırıldı": {
@@ -6245,12 +6245,12 @@
   },
   "⚠ {bilgisayar}: Drive teklifi reddedildi: {hata}": {
     "yerler": [
-      "yonetim/src/net.rs:441"
+      "yonetim/src/net.rs:440"
     ]
   },
   "⚠ {bilgisayar}: mobil anahtar teklifi reddedildi: {hata}": {
     "yerler": [
-      "yonetim/src/net.rs:396"
+      "yonetim/src/net.rs:395"
     ]
   },
   "⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar": {
@@ -6836,7 +6836,7 @@
   },
   "📱 {bilgisayar}: çevrimdışı mobil kod anahtarları gönderildi": {
     "yerler": [
-      "yonetim/src/net.rs:394"
+      "yonetim/src/net.rs:393"
     ]
   },
   "📱 {dosya}: buluttaki dosya artık yok ({hata})": {
