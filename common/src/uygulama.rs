@@ -63,7 +63,7 @@ pub fn komut_dogrula(panel_pub: Option<&[u8]>, service_pub: &[u8], k: &KaldirKom
 /// KilitX'in kendisi ve eklentileri: listede gösterilmez, kaldırılamaz (KilitX panelden kaldırılır).
 pub fn korunan(ad_ya_da_paket: &str) -> bool {
     let a = ad_ya_da_paket.to_lowercase();
-    a.contains("kilitx") || a.contains("labkilit") || a.contains("lab kilit") || matches!(a.as_str(), "lab-istemci" | "lab-yonetim")
+    a.contains("kilitx") || a.contains("labkilit") || a.contains("lab kilit") || matches!(a.as_str(), "lab-istemci" | "lab-yonetim" | "kilitx-yonetim")
 }
 
 /// Buluta yazılacak liste: kayıt boyutu sınırlı olduğundan adlar kısaltılır, liste kırpılır.

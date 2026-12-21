@@ -1,5 +1,5 @@
 [package]
-name = "lab-yonetim"
+name = "kilitx-yonetim"
 version.workspace = true
 edition.workspace = true
 description = "KilitX - Bilgisayar laboratuvarı yönetim paneli"
@@ -49,17 +49,29 @@ license-file = ["../LICENSE", "0"]
 depends = "$auto"
 section = "admin"
 priority = "optional"
+# /usr/bin/lab-yonetim bağlantısı (eski yol)
+maintainer-scripts = "../packaging/linux/yonetim-deb"
+# 1.29 ve öncesinde paketin adı lab-yonetim idi; onun yerine geçer.
+conflicts = "lab-yonetim"
+replaces = "lab-yonetim"
 extended-description = """
 KilitX yönetim uygulamasıdır.
 Laboratuvardaki istemcileri kilitleyebilir, açabilir, izleyebilir ve yönetebilir.
 """
 assets = [
-    ["target/release/lab-yonetim", "/usr/bin/lab-yonetim", "755"],
-    ["../packaging/linux/lab-yonetim.desktop", "/usr/share/applications/lab-yonetim.desktop", "644"],
-    ["../assets/ikon/kilitx-32.png", "/usr/share/icons/hicolor/32x32/apps/lab-yonetim.png", "644"],
-    ["../assets/ikon/kilitx-48.png", "/usr/share/icons/hicolor/48x48/apps/lab-yonetim.png", "644"],
-    ["../assets/ikon/kilitx-64.png", "/usr/share/icons/hicolor/64x64/apps/lab-yonetim.png", "644"],
-    ["../assets/ikon/kilitx-128.png", "/usr/share/icons/hicolor/128x128/apps/lab-yonetim.png", "644"],
-    ["../assets/ikon/kilitx-256.png", "/usr/share/icons/hicolor/256x256/apps/lab-yonetim.png", "644"],
-    ["../assets/ikon/kilitx-512.png", "/usr/share/icons/hicolor/512x512/apps/lab-yonetim.png", "644"],
+    ["target/release/kilitx-yonetim", "/usr/bin/kilitx-yonetim", "755"],
+    ["../packaging/linux/kilitx-yonetim.desktop", "/usr/share/applications/kilitx-yonetim.desktop", "644"],
+    ["../assets/ikon/kilitx-32.png", "/usr/share/icons/hicolor/32x32/apps/kilitx-yonetim.png", "644"],
+    ["../assets/ikon/kilitx-48.png", "/usr/share/icons/hicolor/48x48/apps/kilitx-yonetim.png", "644"],
+    ["../assets/ikon/kilitx-64.png", "/usr/share/icons/hicolor/64x64/apps/kilitx-yonetim.png", "644"],
+    ["../assets/ikon/kilitx-128.png", "/usr/share/icons/hicolor/128x128/apps/kilitx-yonetim.png", "644"],
+    ["../assets/ikon/kilitx-256.png", "/usr/share/icons/hicolor/256x256/apps/kilitx-yonetim.png", "644"],
+    ["../assets/ikon/kilitx-512.png", "/usr/share/icons/hicolor/512x512/apps/kilitx-yonetim.png", "644"],
 ]
+
+# Geçiş paketi (cargo deb --variant lab-yonetim): 1.29 ve öncesi paneller kendi güncellemelerinde bu adı arar.
+# İçeriği aynıdır. Kaldırılırsa o sürümler kendini güncelleyemez.
+[package.metadata.deb.variants.lab-yonetim]
+name = "lab-yonetim"
+conflicts = "kilitx-yonetim"
+replaces = "kilitx-yonetim"

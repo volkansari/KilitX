@@ -1394,7 +1394,7 @@ mod win {
         // zamanlanmış görevin iş nesnesinden ayrılarak başlatılır.
         // Bileşenler açıkça verilir: kur.bat ile kurulmuş (kurulum kaydı olmayan) bilgisayarda
         // varsayılan "öğretmen" türü seçilmesin. Yönetim paneli de kuruluysa o da güncellenir.
-        let with_panel = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("lab-yonetim.exe").is_file())).unwrap_or(false);
+        let with_panel = std::env::current_exe().ok().and_then(|e| e.parent().map(release::panel_installed_in)).unwrap_or(false);
         let components = if with_panel { "/COMPONENTS=istemci,yonetim" } else { "/COMPONENTS=istemci" };
         let args = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", components];
         Command::new(file)
@@ -1412,7 +1412,7 @@ mod win {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let dir = exe.parent().ok_or(tr!("Program klasörü bulunamadı"))?.to_path_buf();
         // Öğretmen bilgisayarında panel de kuruluysa kaldırıcı onu da siler: uzaktan yapılmaz.
-        if dir.join("lab-yonetim.exe").is_file() {
+        if release::panel_installed_in(&dir) {
             return Err(tr!("Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.").into());
         }
         let flags = CREATE_NO_WINDOW | CREATE_BREAKAWAY_FROM_JOB;

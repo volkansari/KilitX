@@ -987,12 +987,12 @@
   },
   "Bu işletim sistemi için kurulum yok.": {
     "yerler": [
-      "yonetim/src/update.rs:249"
+      "yonetim/src/update.rs:250"
     ]
   },
   "Bu işletim sistemi için otomatik güncelleme yok.": {
     "yerler": [
-      "yonetim/src/update.rs:296"
+      "yonetim/src/update.rs:297"
     ]
   },
   "Bu işletim sisteminde uzak masaüstü desteklenmiyor.": {
@@ -1032,7 +1032,7 @@
   },
   "Bu panel bir kurulum programıyla kurulmamış. Yeni sürümü sürüm sayfasından indirin.": {
     "yerler": [
-      "yonetim/src/update.rs:545"
+      "yonetim/src/update.rs:547"
     ]
   },
   "Bu platform için güncelleme yok": {
@@ -1052,7 +1052,7 @@
   },
   "Bu sürüm GitHub'da bulunamadı.": {
     "yerler": [
-      "yonetim/src/update.rs:133"
+      "yonetim/src/update.rs:134"
     ]
   },
   "Bu terminal komutu zaten çalıştırıldı": {
@@ -1202,8 +1202,8 @@
   },
   "Diğer": {
     "yerler": [
-      "common/src/release.rs:130",
-      "common/src/release.rs:143"
+      "common/src/release.rs:141",
+      "common/src/release.rs:154"
     ]
   },
   "Dosya": {
@@ -1329,12 +1329,12 @@
   },
   "Doğrulama listesi indirilemedi: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:305"
+      "yonetim/src/update.rs:306"
     ]
   },
   "Doğrulama listesi okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:309"
+      "yonetim/src/update.rs:310"
     ]
   },
   "Doğrulanıyor…": {
@@ -1771,33 +1771,33 @@
   },
   "GitHub istek sınırı aşıldı, daha sonra tekrar deneyin.": {
     "yerler": [
-      "yonetim/src/update.rs:132"
+      "yonetim/src/update.rs:133"
     ]
   },
   "GitHub yanıtı okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:137"
+      "yonetim/src/update.rs:138"
     ]
   },
   "GitHub yanıtı: {kod}": {
     "yerler": [
-      "yonetim/src/update.rs:134"
+      "yonetim/src/update.rs:135"
     ]
   },
   "GitHub'a bağlanılamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:135"
+      "yonetim/src/update.rs:136"
     ]
   },
   "GitHub'da v{surum} aranıyor…": {
     "yerler": [
-      "yonetim/src/update.rs:190",
-      "yonetim/src/update.rs:271"
+      "yonetim/src/update.rs:191",
+      "yonetim/src/update.rs:272"
     ]
   },
   "GitHub'da yeni sürüm denetleniyor…": {
     "yerler": [
-      "yonetim/src/update.rs:509"
+      "yonetim/src/update.rs:511"
     ]
   },
   "GitHub'da {eklenti} v{surum} aranıyor…": {
@@ -1884,7 +1884,7 @@
       "common/src/gdrive.rs:137"
     ]
   },
-  "Grafik arayüz olmadan çalıştırmak için: lab-yonetim --konsol": {
+  "Grafik arayüz olmadan çalıştırmak için: kilitx-yonetim --konsol": {
     "yerler": [
       "yonetim/src/main.rs:103"
     ]
@@ -2031,7 +2031,7 @@
   },
   "Güncelleme": {
     "yerler": [
-      "yonetim/src/update.rs:502"
+      "yonetim/src/update.rs:504"
     ]
   },
   "Güncelleme zaten sürüyor.": {
@@ -2879,7 +2879,7 @@
   },
   "Kurulu sürüm: v{surum}": {
     "yerler": [
-      "yonetim/src/update.rs:503"
+      "yonetim/src/update.rs:505"
     ]
   },
   "Kurulum": {
@@ -2896,12 +2896,12 @@
   },
   "Kurulum başlatılamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:361"
+      "yonetim/src/update.rs:362"
     ]
   },
   "Kurulum dosyası yok.": {
     "yerler": [
-      "yonetim/src/update.rs:350"
+      "yonetim/src/update.rs:351"
     ]
   },
   "Kurulum programı ({ad}) GitHub'dan indirilir ve imzası doğrulanır (internet gerekir; bir kez indirilir).": {
@@ -2921,7 +2921,7 @@
   },
   "Kurulum tamamlanmadı (yönetici onayı verilmemiş olabilir, kod {kod}).": {
     "yerler": [
-      "yonetim/src/update.rs:365"
+      "yonetim/src/update.rs:366"
     ]
   },
   "Kurulum yapılmadı (yönetici onayı verilmedi ya da hata oluştu).": {
@@ -2932,7 +2932,7 @@
   },
   "Kurulum yönetici onayı ister. Onaylayınca panel kapanır, kurulum bitince yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
     "yerler": [
-      "yonetim/src/update.rs:537"
+      "yonetim/src/update.rs:539"
     ]
   },
   "Kurulumdan sonra {eklenti} bulunamadı.": {
@@ -2947,7 +2947,7 @@
   },
   "Kuruluyor… Panel birazdan kapanıp yeniden açılacak.": {
     "yerler": [
-      "yonetim/src/update.rs:557"
+      "yonetim/src/update.rs:559"
     ]
   },
   "Köprü kapalı.": {
@@ -2987,22 +2987,22 @@
   },
   "Linux 32 bit": {
     "yerler": [
-      "common/src/release.rs:140"
+      "common/src/release.rs:151"
     ]
   },
   "Linux 32 bit: Debian 12 ve sonrası": {
     "yerler": [
-      "common/src/release.rs:128"
+      "common/src/release.rs:139"
     ]
   },
   "Linux 64 bit": {
     "yerler": [
-      "common/src/release.rs:139"
+      "common/src/release.rs:150"
     ]
   },
   "Linux 64 bit: Ubuntu 24.04, Debian 13 ve sonrası": {
     "yerler": [
-      "common/src/release.rs:127"
+      "common/src/release.rs:138"
     ]
   },
   "Linux'ta elle ekleyin: sudo ufw allow {dosya_port}/tcp; sudo ufw allow {port}/tcp; sudo ufw allow {kesif_port}/udp": {
@@ -3487,12 +3487,12 @@
   },
   "Paketler kurulamadı (yetki verilmemiş olabilir). {elle}": {
     "yerler": [
-      "yonetim/src/update.rs:381"
+      "yonetim/src/update.rs:382"
     ]
   },
   "Paketler yönetici yetkisiyle kurulur ve panel yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": {
     "yerler": [
-      "yonetim/src/update.rs:540"
+      "yonetim/src/update.rs:542"
     ]
   },
   "Panel anahtarı kaydedilemedi: {hata}": {
@@ -3507,7 +3507,7 @@
   },
   "Panel açılışında güncellemeleri denetle": {
     "yerler": [
-      "yonetim/src/update.rs:574"
+      "yonetim/src/update.rs:576"
     ]
   },
   "Panel her açılışta bu şifreyi sorar. Daha sonra Ayarlar'daki Panel sekmesinden değiştirebilirsiniz.": {
@@ -3527,7 +3527,7 @@
   },
   "Pardus 23 / Debian 12 (64 bit)": {
     "yerler": [
-      "common/src/release.rs:129"
+      "common/src/release.rs:140"
     ]
   },
   "Parola:": {
@@ -3986,8 +3986,8 @@
     "yerler": [
       "yonetim/src/eklenti.rs:61",
       "yonetim/src/eklenti.rs:84",
-      "yonetim/src/update.rs:218",
-      "yonetim/src/update.rs:298"
+      "yonetim/src/update.rs:219",
+      "yonetim/src/update.rs:299"
     ]
   },
   "Sınıf hesabı bağlanıyor (tarayıcıda giriş yapın)…": {
@@ -4185,7 +4185,7 @@
   },
   "Terminalde elle kurabilirsiniz: {komut}": {
     "yerler": [
-      "yonetim/src/update.rs:373"
+      "yonetim/src/update.rs:374"
     ]
   },
   "Transfer": {
@@ -4473,22 +4473,22 @@
   },
   "Windows (32 bit)": {
     "yerler": [
-      "common/src/release.rs:126"
+      "common/src/release.rs:137"
     ]
   },
   "Windows (64 bit)": {
     "yerler": [
-      "common/src/release.rs:125"
+      "common/src/release.rs:136"
     ]
   },
   "Windows 32 bit": {
     "yerler": [
-      "common/src/release.rs:138"
+      "common/src/release.rs:149"
     ]
   },
   "Windows 64 bit": {
     "yerler": [
-      "common/src/release.rs:137"
+      "common/src/release.rs:148"
     ]
   },
   "Windows hesabının şifresi": {
@@ -5364,7 +5364,7 @@
   },
   "v{surum} indiriliyor…": {
     "yerler": [
-      "yonetim/src/update.rs:549"
+      "yonetim/src/update.rs:551"
     ]
   },
   "ya da her satıra bir ad yazın / Excel'den kopyalayıp yapıştırın:": {
@@ -5453,19 +5453,19 @@
   "{dosya} doğrulama listesinde yok.": {
     "yerler": [
       "yonetim/src/eklenti.rs:80",
-      "yonetim/src/update.rs:224",
-      "yonetim/src/update.rs:317"
+      "yonetim/src/update.rs:225",
+      "yonetim/src/update.rs:318"
     ]
   },
   "{dosya} doğrulanamadı (SHA-256 uyuşmuyor).": {
     "yerler": [
       "yonetim/src/eklenti.rs:97",
-      "yonetim/src/update.rs:237"
+      "yonetim/src/update.rs:238"
     ]
   },
   "{dosya} doğrulanamadı (SHA-256 uyuşmuyor). Dosya silindi.": {
     "yerler": [
-      "yonetim/src/update.rs:339"
+      "yonetim/src/update.rs:340"
     ]
   },
   "{dosya} imzalı listede yok.": {
@@ -5476,15 +5476,15 @@
   },
   "{dosya} imzası doğrulanamadı.": {
     "yerler": [
-      "yonetim/src/update.rs:222"
+      "yonetim/src/update.rs:223"
     ]
   },
   "{dosya} indirilemedi: {hata}": {
     "yerler": [
       "yonetim/src/eklenti.rs:89",
-      "yonetim/src/update.rs:178",
-      "yonetim/src/update.rs:229",
-      "yonetim/src/update.rs:319",
+      "yonetim/src/update.rs:179",
+      "yonetim/src/update.rs:230",
+      "yonetim/src/update.rs:320",
       "istemci/src/servis.rs:1081",
       "istemci/src/servis_eklenti.rs:82"
     ]
@@ -5492,19 +5492,19 @@
   "{dosya} indirilirken bağlantı kesildi: {hata}": {
     "yerler": [
       "yonetim/src/eklenti.rs:92",
-      "yonetim/src/update.rs:232",
-      "yonetim/src/update.rs:325"
+      "yonetim/src/update.rs:233",
+      "yonetim/src/update.rs:326"
     ]
   },
   "{dosya} indiriliyor ({boyut})…": {
     "yerler": [
       "yonetim/src/eklenti.rs:85",
-      "yonetim/src/update.rs:228"
+      "yonetim/src/update.rs:229"
     ]
   },
   "{dosya} okunamadı: {hata}": {
     "yerler": [
-      "yonetim/src/update.rs:182",
+      "yonetim/src/update.rs:183",
       "istemci/src/servis.rs:518"
     ]
   },
@@ -5653,7 +5653,7 @@
   },
   "{hata} (imzalı sürümler 1.6.0 ile başlar)": {
     "yerler": [
-      "yonetim/src/update.rs:220"
+      "yonetim/src/update.rs:221"
     ]
   },
   "{hesap} ({n}/{toplam} bilgisayarda)": {
@@ -6580,7 +6580,7 @@
       "yonetim/src/win_login.rs:376"
     ]
   },
-  "Şifreyi unuttuysanız: lab-yonetim --sifre-sifirla": {
+  "Şifreyi unuttuysanız: kilitx-yonetim --sifre-sifirla": {
     "yerler": [
       "yonetim/src/win_login.rs:329"
     ]
@@ -6981,7 +6981,7 @@
   },
   "✔ KilitX güncel.": {
     "yerler": [
-      "yonetim/src/update.rs:513"
+      "yonetim/src/update.rs:515"
     ]
   },
   "✔ Okudum, onaylıyorum": {
@@ -7064,7 +7064,7 @@
   },
   "⬆ KilitX {surum} kuruluyor, panel yeniden başlatılacak": {
     "yerler": [
-      "yonetim/src/update.rs:473"
+      "yonetim/src/update.rs:475"
     ]
   },
   "⬆ {n} bilgisayara v{surum} güncellemesi gönderildi": {
@@ -7099,13 +7099,13 @@
   },
   "⬇ İndir ve Kur": {
     "yerler": [
-      "yonetim/src/update.rs:528"
+      "yonetim/src/update.rs:530"
     ]
   },
   "🆕 Yeni sürüm: v{surum}": {
     "yerler": [
-      "yonetim/src/update.rs:489",
-      "yonetim/src/update.rs:519"
+      "yonetim/src/update.rs:491",
+      "yonetim/src/update.rs:521"
     ]
   },
   "🌐 Ana klasörü Drive'da aç": {
@@ -7132,8 +7132,8 @@
   },
   "🌐 Sürüm sayfasını aç": {
     "yerler": [
-      "yonetim/src/update.rs:531",
-      "yonetim/src/update.rs:566"
+      "yonetim/src/update.rs:533",
+      "yonetim/src/update.rs:568"
     ]
   },
   "🌐 Web uygulamasını yayınla": {
@@ -7551,12 +7551,12 @@
   },
   "🔄 Yeniden dene": {
     "yerler": [
-      "yonetim/src/update.rs:563"
+      "yonetim/src/update.rs:565"
     ]
   },
   "🔄 Yeniden denetle": {
     "yerler": [
-      "yonetim/src/update.rs:514"
+      "yonetim/src/update.rs:516"
     ]
   },
   "🔄 Şimdi eşitle": {

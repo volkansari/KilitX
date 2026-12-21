@@ -891,7 +891,7 @@ mod tests {
         DriveFolder { id: id.into(), name: id.into(), groups: groups.iter().map(|g| g.to_string()).collect(), files: Vec::new() }
     }
 
-    /// Gerçek veritabanına bağlanır: `cargo test -p lab-yonetim -- --ignored live_database`
+    /// Gerçek veritabanına bağlanır: `cargo test -p kilitx-yonetim -- --ignored live_database`
     #[test]
     #[ignore]
     fn live_database() {

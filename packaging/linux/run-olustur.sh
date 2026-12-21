@@ -24,8 +24,9 @@ done
 echo "En düşük glibc: ${MIN_GLIBC:-yok}"
 
 PAYLOAD=$(mktemp)
-# lab-istemci_*.deb yalnızca eski istemcilerin uzaktan güncellemesi içindir (geçiş paketi), kuruluma girmez.
-tar -C "$DEBS" -czf "$PAYLOAD" $(cd "$DEBS" && ls *.deb | grep -v '^lab-istemci_')
+# lab-istemci_*.deb ve lab-yonetim_*.deb yalnızca eski sürümlerin uzaktan güncellemesi içindir (geçiş
+# paketleri), kuruluma girmez.
+tar -C "$DEBS" -czf "$PAYLOAD" $(cd "$DEBS" && ls *.deb | grep -v -e '^lab-istemci_' -e '^lab-yonetim_')
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCH@/$ARCH/g" -e "s/@SUFFIX@/$SUFFIX/g" \
     -e "s/@MIN_GLIBC@/$MIN_GLIBC/g" "$HERE/kurulum.sh" > "$OUT"
 cat "$PAYLOAD" >> "$OUT"
