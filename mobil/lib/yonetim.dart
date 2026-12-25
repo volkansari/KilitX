@@ -1,7 +1,7 @@
 // Mobil bulut ekranları: öğretmen giriş yaptığı (kodunu girdiği ya da QR kodunu okuttuğu) tahtaların
 // sınıflarını kilitler / açar ve o sınıflara dosya gönderir (bkz. giris.dart); yönetici ayrıca mesaj, zil, güç ve
 // uyandırma komutları gönderir, duyuru / bildirim / kilit ekranı medyası ekler, okul bilgilerini,
-// ders saatlerini, ayarları, grupları ve anahtarları düzenler.
+// ders ve sınav saatlerini (sinav.dart), ayarları, grupları ve anahtarları düzenler.
 //
 // Komutlar açık bilgisayarlara birkaç saniyede ulaşır. Kalıcı değişiklikler bilgisayarlara hemen
 // uygulanır; yönetim paneli açılınca kendi verisine alır. Yönetim paneli telefona yalnızca durumu
@@ -23,6 +23,7 @@ import 'main.dart' show MobileKey;
 import 'otomatik_giris.dart';
 import 'uygulama.dart';
 import 'oynat.dart';
+import 'sinav.dart';
 import 'tahta.dart' show DosyaGonderPage;
 import 'totp.dart';
 
@@ -183,13 +184,14 @@ class _OkulPageState extends State<OkulPage> {
     }
     final ctx = AdminCtx(okul, _state, _statePending, _reload);
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: title,
           actions: [IconButton(onPressed: _reload, icon: const Icon(Icons.refresh), tooltip: tr('Yenile'))],
           bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [
             Tab(icon: const Icon(Icons.meeting_room_outlined), text: tr('Sınıflar')),
+            Tab(icon: const Icon(Icons.assignment_outlined), text: tr('Sınavlar')),
             Tab(icon: const Icon(Icons.campaign_outlined), text: tr('Duyurular')),
             Tab(icon: const Icon(Icons.notifications_outlined), text: tr('Bildirimler')),
             Tab(icon: const Icon(Icons.perm_media_outlined), text: tr('Medya')),
@@ -199,6 +201,7 @@ class _OkulPageState extends State<OkulPage> {
         ),
         body: TabBarView(children: [
           SiniflarView(okul: okul, state: _state),
+          SinavlarView(ctx: ctx),
           DuyurularView(ctx: ctx),
           BildirimlerView(ctx: ctx),
           MedyaView(ctx: ctx),

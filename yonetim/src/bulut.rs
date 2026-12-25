@@ -550,6 +550,8 @@ fn admin_state(s: &Shared) -> Value {
         "dersler": s.data.lessons,
         // Her zaman yazılır: telefon bu alan varsa günlere göre düzenlemeyi gösterir (eski panel yazmaz).
         "gun_dersleri": s.data.day_lessons,
+        // Her zaman yazılır: telefon bu alan varsa sınav saatlerini gösterir (eski panel yazmaz).
+        "sinavlar": s.data.exams,
         "ayarlar": s.data.settings,
         "gruplar": s.data.groups,
         // Biçimli içerik (gömülü resimler) buluta gönderilmez; telefon başlığı ve düz metni gösterir.
@@ -769,6 +771,20 @@ fn apply_islem(sh: &SharedRef, db: &Rtdb, sid: &str, sender: u64, islem: Islem) 
             }
             s.data.keys.retain(|k| k.id != no);
             tr!("anahtar silindi").into()
+        }
+        Islem::SinavEkle { mut sinav } => {
+            sinav.normalize();
+            sinav.check()?;
+            let t = sinav.title.clone();
+            match s.data.exams.iter_mut().find(|e| e.id == sinav.id) {
+                Some(e) => *e = sinav,
+                None => s.data.exams.push(sinav),
+            }
+            tr!("sınav güncellendi: {sinav}", sinav = t)
+        }
+        Islem::SinavSil { no } => {
+            s.data.exams.retain(|e| e.id != no);
+            tr!("sınav silindi").into()
         }
         Islem::MedyaEkle { .. } | Islem::MedyaSil { .. } | Islem::DosyaGonder { .. } => unreachable!(),
     };

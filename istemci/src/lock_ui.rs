@@ -15,10 +15,11 @@ use eframe::egui::{self, pos2, vec2, Align2, Color32, FontId, Rect, RichText, Se
 use kilitx_common::html::Block;
 use kilitx_common::html_view::{HtmlView, Theme};
 use kilitx_common::models::{Announcement, KeyKind};
+use kilitx_common::sinav::remaining_text;
 use kilitx_common::tr;
 use kilitx_common::util::{countdown, lesson_status, now_min, now_secs, tr_date};
 
-use crate::ipc::{LockIn, LockOut, LockScreenData};
+use crate::ipc::{LockExam, LockIn, LockOut, LockScreenData};
 use crate::media_player::{MediaSlot, SlotState};
 use crate::yayin::{announcement_duration, scroll_offset, Cur, Sequencer, SCROLL_HOLD};
 
@@ -72,6 +73,60 @@ struct LockApp {
     qr_tex: Option<(String, egui::TextureHandle)>,
     /// Geliştirme önizlemesi (pencere; odak ve tam ekran zorlanmaz)
     preview: bool,
+}
+
+/// Sınav saati: ekranın ortasında büyük "SINAV SAATİ", sınavın adı ve büyük geri sayım. Sınav bitince
+/// bir süre "SINAVINIZ BİTTİ" yazar.
+fn paint_exam(ui: &mut egui::Ui, rect: Rect, x: &LockExam) {
+    let p = ui.painter_at(rect);
+    let (w, h, c) = (rect.width(), rect.height(), rect.center());
+    let light = Color32::from_rgb(220, 230, 245);
+    // Yazıyı ekran genişliğine sığdırır (yaklaşık karakter genişliği: yazı boyunun 0,62'si).
+    let fit = |text: &str, size: f32| size.min(w * 0.92 / (text.chars().count().max(1) as f32 * 0.62));
+    let title = x.title.trim();
+
+    if x.finished {
+        let head = tr!("SINAVINIZ BİTTİ");
+        let big = fit(head, h * 0.2).max(36.0);
+        p.text(pos2(c.x, c.y), Align2::CENTER_BOTTOM, head, FontId::proportional(big), Color32::from_rgb(120, 230, 140));
+        let mid = (big * 0.32).clamp(18.0, 56.0);
+        let mut y = c.y + big * 0.25;
+        if !title.is_empty() {
+            p.text(pos2(c.x, y), Align2::CENTER_TOP, title, FontId::proportional(fit(title, mid)), light);
+            y += mid * 1.5;
+        }
+        let at = tr!("Bitiş: {saat}", saat = x.end.format("%H:%M").to_string());
+        p.text(pos2(c.x, y), Align2::CENTER_TOP, at, FontId::proportional(mid * 0.75), light);
+        return;
+    }
+
+    let head = tr!("SINAV SAATİ");
+    let left = match x.paused_remaining {
+        Some(s) => s,
+        None => (x.end - Local::now().naive_local()).num_seconds(),
+    };
+    let clock = remaining_text(left);
+    // Üstte başlık, ortada en büyük öğe olarak geri sayım.
+    let big = fit(head, h * 0.14).max(30.0);
+    let digits = fit(&clock, h * 0.32).max(48.0);
+    let mid = (big * 0.4).clamp(16.0, 44.0);
+    let title_h = if title.is_empty() { 0.0 } else { mid * 1.4 };
+    let total = big * 1.1 + title_h + digits * 1.05 + mid * 1.6;
+    let mut y = c.y - total / 2.0;
+    p.text(pos2(c.x, y), Align2::CENTER_TOP, head, FontId::proportional(big), Color32::WHITE);
+    y += big * 1.1;
+    if !title.is_empty() {
+        p.text(pos2(c.x, y), Align2::CENTER_TOP, title, FontId::proportional(fit(title, mid)), light);
+        y += title_h;
+    }
+    let (color, note) = match x.paused_remaining {
+        Some(_) => (Color32::from_rgb(255, 176, 72), tr!("Sınav durduruldu").to_string()),
+        None if left <= 5 * 60 => (Color32::from_rgb(255, 120, 110), tr!("Bitiş: {saat}", saat = x.end.format("%H:%M").to_string())),
+        None => (Color32::from_rgb(255, 214, 102), tr!("Bitiş: {saat}", saat = x.end.format("%H:%M").to_string())),
+    };
+    p.text(pos2(c.x, y), Align2::CENTER_TOP, clock, FontId::monospace(digits), color);
+    y += digits * 1.05;
+    p.text(pos2(c.x, y), Align2::CENTER_TOP, note, FontId::proportional(mid), light);
 }
 
 /// Tahta QR kodunu (`kilitx_common::tahta`) ekranda keskin görünecek bir görüntüye çevirir.
@@ -675,9 +730,11 @@ impl eframe::App for LockApp {
 
         // Yayın listeleri
         let s = &d.settings;
-        let media = if s.show_media { d.media.clone() } else { Vec::new() };
+        // Sınav saatinde resim / video ve duyurular gösterilmez.
+        let exam = d.exam.clone();
+        let media = if s.show_media && exam.is_none() { d.media.clone() } else { Vec::new() };
         let now = Local::now().naive_local();
-        let anns: Vec<Announcement> = if s.show_announcements { d.announcements.iter().filter(|a| a.is_active(now)).cloned().collect() } else { Vec::new() };
+        let anns: Vec<Announcement> = if s.show_announcements && exam.is_none() { d.announcements.iter().filter(|a| a.is_active(now)).cloned().collect() } else { Vec::new() };
         self.sync_anns(&anns);
         let paths: Vec<_> = media.iter().map(|m| m.path.clone()).collect();
         let ids: Vec<u64> = anns.iter().map(|a| a.id).collect();
@@ -709,13 +766,13 @@ impl eframe::App for LockApp {
                 painter.text(pos2(top.left() + 24.0, top.center().y - fs * 0.15), Align2::LEFT_BOTTOM, name, FontId::proportional(fs), Color32::WHITE);
                 painter.text(pos2(top.left() + 24.0, top.center().y + fs * 0.1), Align2::LEFT_TOP, place, FontId::proportional(fs * 0.55), light);
             }
-            if s.show_lesson_status {
+            if s.show_lesson_status && exam.is_none() {
                 let st = countdown(&d.lessons, now_secs()).map(|c| c.text()).unwrap_or_else(|| lesson_status(&d.lessons, now_min()).text());
                 if !st.is_empty() {
                     painter.text(top.center(), Align2::CENTER_CENTER, st, FontId::proportional(fs * 0.85), Color32::from_rgb(255, 214, 102));
                 }
             }
-            if s.show_clock && cur.is_some() {
+            if s.show_clock && (cur.is_some() || exam.is_some()) {
                 let now = Local::now();
                 painter.text(
                     pos2(top.right() - 24.0, top.center().y + fs * 0.1),
@@ -734,6 +791,10 @@ impl eframe::App for LockApp {
             }
 
             // Yayın alanı
+            if let Some(x) = &exam {
+                paint_exam(ui, content, x);
+                ctx.request_repaint_after(Duration::from_millis(250));
+            } else {
             match cur.clone() {
                 Some(Cur::Media(p)) => {
                     if self.slot.is_none() {
@@ -770,6 +831,7 @@ impl eframe::App for LockApp {
                     }
                 }
                 None => self.paint_idle(ui, content, &d),
+            }
             }
 
             // Alt şerit: durum ve "Kilidi Aç" düğmesi

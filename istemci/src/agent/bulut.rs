@@ -258,6 +258,8 @@ fn describe(islem: &Islem) -> String {
         Islem::MedyaSil { .. } => tr!("kilit ekranı medyası silindi").into(),
         Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } => tr!("anahtar değişikliği (panel açılınca uygulanır)").into(),
         Islem::DosyaGonder { ad, .. } => tr!("dosya: {ad}", ad = ad),
+        Islem::SinavEkle { sinav } => tr!("sınav: {sinav}", sinav = sinav.title),
+        Islem::SinavSil { .. } => tr!("sınav silindi").into(),
     }
 }
 

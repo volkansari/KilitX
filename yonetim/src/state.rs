@@ -19,6 +19,8 @@ pub struct ServerData {
     pub lessons: Vec<Lesson>,
     /// Günlere göre farklı ders saatleri (bkz. `DayLessons`)
     pub day_lessons: kilitx_common::models::DayLessons,
+    /// Sınav saatleri (bkz. `kilitx_common::sinav`)
+    pub exams: Vec<kilitx_common::sinav::Exam>,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
     pub settings: Settings,
@@ -369,6 +371,7 @@ impl Shared {
             school: self.data.school.clone(),
             lessons: self.data.lessons.clone(),
             day_lessons: self.data.day_lessons.clone(),
+            exams: self.data.exams.iter().filter(|e| e.targets(group, id) && !e.is_over(today)).cloned().collect(),
             announcements: self
                 .data
                 .announcements

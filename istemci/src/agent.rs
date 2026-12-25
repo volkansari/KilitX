@@ -78,6 +78,10 @@ pub struct Agent {
     updating: bool,
     /// Açılışta kilitlenecekti ama kilidi açacak bir anahtar yoktu: anahtar gelince kilitlenir.
     start_lock_pending: bool,
+    /// Kilit ekranına son bildirilen sınav durumu (değişince kilit ekranı yenilenir)
+    exam_shown: Option<crate::ipc::LockExam>,
+    /// Kilitlenmesine yol açılan son sınav oturumu (sınav kimliği, gün): aynı oturum için yeniden kilitlenmez
+    exam_locked: Option<(u64, NaiveDate)>,
     /// Fiziksel ağ kartları (Wake on LAN/WLAN için panele bildirilir)
     nics: Vec<kilitx_common::wol::NetIface>,
     /// Telefonlardan gelen, doğrulanmış yönetici değişiklikleri (kimlik sırasıyla); panelin henüz
@@ -312,7 +316,8 @@ impl Agent {
         LockScreenData {
             media,
             school: b.school,
-            lessons: kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, kilitx_common::models::today_number()).to_vec(),
+            lessons: self.lessons(),
+            exam: self.exam_now(),
             announcements: b.announcements,
             settings: b.settings,
             has_usb: !self.usb_keys().is_empty(),
@@ -380,9 +385,63 @@ impl Agent {
         }
     }
 
+    /// Bugünün ders saatleri; sınav varsa sınavla çakışan derslerin yerine sınav saatleri geçer.
     fn lessons(&self) -> Vec<kilitx_common::models::Lesson> {
         let gun = kilitx_common::models::today_number();
-        self.cfg.bundle.as_ref().map(|b| kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, gun).to_vec()).unwrap_or_default()
+        self.cfg
+            .bundle
+            .as_ref()
+            .map(|b| {
+                let lessons = kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, gun);
+                kilitx_common::sinav::effective_lessons(lessons, &b.exams, Local::now().date_naive())
+            })
+            .unwrap_or_default()
+    }
+
+    /// Şu an bu bilgisayarda süren (ya da durdurulmuş) sınav; yoksa az önce biten sınav ("Sınavınız bitti").
+    fn exam_now(&self) -> Option<crate::ipc::LockExam> {
+        let b = self.cfg.bundle.as_ref()?;
+        let now = Local::now().naive_local();
+        if let Some((e, a)) = kilitx_common::sinav::current(&b.exams, now) {
+            return Some(crate::ipc::LockExam {
+                id: e.id,
+                title: e.title.clone(),
+                end: a.end,
+                paused_remaining: (a.phase == kilitx_common::sinav::Phase::Paused).then_some(a.remaining),
+                finished: false,
+            });
+        }
+        let e = kilitx_common::sinav::just_finished(&b.exams, now)?;
+        Some(crate::ipc::LockExam { id: e.id, title: e.title.clone(), end: e.ended_at(now)?, paused_remaining: None, finished: true })
+    }
+
+    /// Sınav başlayınca bilgisayarı kilitler (kilit ekranında "Sınav Saati" görünür), durumu değişince
+    /// kilit ekranını yeniler. Kilit sınav sonunda açılmaz; öğretmen her zamanki gibi açar.
+    fn update_exam(&mut self, me: &AgentRef) {
+        let exam = self.exam_now();
+        if let Some(x) = exam.as_ref().filter(|x| !x.finished) {
+            let session = (x.id, Local::now().date_naive());
+            if self.exam_locked != Some(session) {
+                self.exam_locked = Some(session);
+                if !self.locked {
+                    if self.can_unlock_later() {
+                        self.log(tr!("Sınav başladı, bilgisayar kilitlendi: {sinav}", sinav = x.title));
+                        self.set_locked(me, true, None);
+                    } else {
+                        self.log(tr!("Sınav başladı, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi"));
+                    }
+                }
+            }
+        }
+        if exam != self.exam_shown {
+            let was_running = self.exam_shown.as_ref().filter(|x| !x.finished);
+            if let Some(x) = was_running.filter(|_| exam.as_ref().is_none_or(|n| n.finished)) {
+                self.log(tr!("Sınav bitti: {sinav}", sinav = x.title));
+            }
+            self.exam_shown = exam;
+            self.push_lock_state();
+            self.push_timer_lessons();
+        }
     }
 
     /// Ders sayacı penceresini gerektiğinde açar, gerekmiyorsa kapatır:
@@ -1056,6 +1115,8 @@ pub fn run(server: Option<String>, group: Option<String>) {
         direct_seen: None,
         updating: false,
         start_lock_pending: false,
+        exam_shown: None,
+        exam_locked: None,
         nics: Vec::new(),
         cloud_ops: Default::default(),
         oynatma: None,
@@ -1826,6 +1887,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
         if a.locked {
             a.ensure_lock_ui(me);
         }
+        a.update_exam(me);
         a.update_timer();
 
         if a.desktop_fps > 0 {

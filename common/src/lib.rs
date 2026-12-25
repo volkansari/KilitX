@@ -23,6 +23,7 @@ pub mod protocol;
 pub mod release;
 pub mod sifreli_metin;
 pub mod sign;
+pub mod sinav;
 pub mod tahta;
 pub mod totp;
 pub mod transfer;

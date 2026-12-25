@@ -154,6 +154,11 @@ impl Announcement {
 /// sınıf (grup) adıdır. Eski sürümler bunu hiçbir gruba uymayan bir ad sayar, yani yanlış bilgisayara gitmez.
 const COMPUTER_PREFIX: &str = "@pc:";
 
+/// Tek bir bilgisayarın hedef öğesi (`@pc:<kimlik>|<ad>`).
+pub fn computer_target(id: &str, name: &str) -> String {
+    format!("{COMPUTER_PREFIX}{id}|{name}")
+}
+
 /// Hedef öğesi bir bilgisayarsa `(kimlik, ad)`
 pub fn target_computer(target: &str) -> Option<(&str, &str)> {
     let t = target.trim().strip_prefix(COMPUTER_PREFIX)?;
@@ -389,6 +394,9 @@ pub struct ClientBundle {
     /// Günlere göre farklı ders saatleri (bkz. [`DayLessons`]). Eski istemciler bilmez, `lessons` ile devam eder.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub day_lessons: DayLessons,
+    /// Bu bilgisayarı ilgilendiren sınav saatleri (bkz. [`crate::sinav`]). Eski istemciler bilmez.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exams: Vec<crate::sinav::Exam>,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
     pub settings: Settings,

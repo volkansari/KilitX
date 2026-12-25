@@ -21,6 +21,7 @@ pub struct SchoolWin {
     gen_lunch_after: u32,
     gen_lunch_len: u32,
     msg: Option<(bool, String)>,
+    exams: crate::win_sinav::ExamsTab,
 }
 
 impl Default for SchoolWin {
@@ -39,6 +40,7 @@ impl Default for SchoolWin {
             gen_lunch_after: 4,
             gen_lunch_len: 40,
             msg: None,
+            exams: Default::default(),
         }
     }
 }
@@ -59,11 +61,15 @@ impl SchoolWin {
         }
         let mut open = self.open;
         dialog(ctx, tr!("Okul Bilgileri"), &mut open, [640.0, 600.0]).show(ctx, |ui| {
-            tab_bar(ui, &mut self.tab, &[tr!("🏫 Okul Bilgileri"), tr!("🔔 Ders Saatleri")]);
-            if self.tab == 0 {
-                self.school_tab(ui);
-            } else {
-                self.lessons_tab(ui);
+            tab_bar(ui, &mut self.tab, &[tr!("🏫 Okul Bilgileri"), tr!("🔔 Ders Saatleri"), tr!("📝 Sınav Saatleri")]);
+            match self.tab {
+                0 => self.school_tab(ui),
+                1 => self.lessons_tab(ui),
+                _ => {
+                    // Sınavlar hemen kaydedilir; alttaki Kaydet / Temizle düğmeleri onlar için değildir.
+                    self.exams.show(ui, sh);
+                    return;
+                }
             }
             ui.add_space(6.0);
             status_line(ui, &self.msg);

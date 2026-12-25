@@ -36,6 +36,7 @@ mod win_metin;
 mod win_notify;
 mod win_oynat;
 mod win_school;
+mod win_sinav;
 mod win_settings;
 mod win_setup;
 mod win_transfer;

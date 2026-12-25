@@ -174,6 +174,59 @@ pub fn group_checkboxes(ui: &mut Ui, all: &[String], sel: &mut BTreeSet<String>)
     });
 }
 
+/// Sınıf ve bilgisayar seçimi: `computers` (kimlik, ad, grup). Bilgisayarlar `@pc:` hedefi olarak eklenir.
+pub fn target_checkboxes(ui: &mut Ui, groups: &[String], computers: &[(String, String, String)], sel: &mut BTreeSet<String>) {
+    if !groups.is_empty() {
+        ui.label(egui::RichText::new(tr!("Sınıflar")).strong());
+        ui.horizontal_wrapped(|ui| {
+            for g in groups {
+                let mut on = sel.contains(g);
+                if ui.checkbox(&mut on, g).changed() {
+                    if on {
+                        sel.insert(g.clone());
+                    } else {
+                        sel.remove(g);
+                    }
+                }
+            }
+        });
+    }
+    // Seçili ama artık listede olmayan bilgisayarlar da gösterilir (kaldırılabilsin).
+    let mut rows: Vec<(String, String, String)> = computers.to_vec();
+    for t in sel.iter() {
+        if let Some((id, name)) = target_computer(t) {
+            if !rows.iter().any(|r| r.0 == id) {
+                rows.push((id.to_string(), name.to_string(), String::new()));
+            }
+        }
+    }
+    rows.sort_by_key(|r| (r.2.is_empty(), r.2.to_lowercase(), r.1.to_lowercase()));
+    if rows.is_empty() && groups.is_empty() {
+        ui.weak(tr!("Henüz grup ya da bilgisayar yok."));
+        return;
+    }
+    if !rows.is_empty() {
+        ui.label(egui::RichText::new(tr!("Bilgisayarlar")).strong());
+        ui.horizontal_wrapped(|ui| {
+            for (id, name, group) in &rows {
+                let cur = sel.iter().find(|t| target_computer(t).is_some_and(|(i, _)| i == id)).cloned();
+                let mut on = cur.is_some();
+                let label = if group.is_empty() { format!("🖥 {name}") } else { format!("🖥 {name} · {group}") };
+                if ui.checkbox(&mut on, label).changed() {
+                    match cur {
+                        Some(t) => {
+                            sel.remove(&t);
+                        }
+                        None => {
+                            sel.insert(kilitx_common::models::computer_target(id, name));
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
 pub fn groups_text(groups: &[String]) -> String {
     if groups.is_empty() {
         tr!("Tüm sınıflar").into()

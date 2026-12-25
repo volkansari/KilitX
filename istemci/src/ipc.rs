@@ -26,6 +26,23 @@ pub struct LockScreenData {
     /// Tahta QR kodu (`kilitx_common::tahta`): telefon okutunca kodu gösterir, sınıfa dosya gönderir.
     #[serde(default)]
     pub qr: String,
+    /// Süren sınav: kilit ekranının ortasında büyük "Sınav Saati" yazar, resim / video ve duyurular gösterilmez.
+    #[serde(default)]
+    pub exam: Option<LockExam>,
+}
+
+/// Kilit ekranında gösterilen sınav.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct LockExam {
+    pub id: u64,
+    pub title: String,
+    /// Bitiş (yerel saat)
+    pub end: chrono::NaiveDateTime,
+    /// Durdurulduysa kalan süre (saniye)
+    pub paused_remaining: Option<i64>,
+    /// Sınav az önce bitti: "Sınavınız bitti" yazar (`end`: bittiği an)
+    #[serde(default)]
+    pub finished: bool,
 }
 
 /// Kilit ekranında gösterilecek, diskte hazır bir medya dosyası.

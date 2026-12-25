@@ -382,6 +382,12 @@ Map<String, dynamic> applyPending(Map<String, dynamic> state, List<Map<String, d
         }
       case 'medya_sil':
         list('medya').removeWhere((a) => a['id'] == i['no']);
+      case 'sinav_ekle':
+        list('sinavlar')
+          ..removeWhere((a) => a['id'] == i['sinav']['id'])
+          ..add(i['sinav']);
+      case 'sinav_sil':
+        list('sinavlar').removeWhere((a) => a['id'] == i['no']);
       case 'anahtar_ekle':
         list('anahtarlar').add({
           'no': i['no'],

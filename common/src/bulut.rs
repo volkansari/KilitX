@@ -398,6 +398,10 @@ pub enum Islem {
     /// Gösterim sırası (medya kimlikleri)
     MedyaSira { sira: Vec<u64> },
     MedyaSil { no: u64 },
+    /// Sınav ekle / güncelle. Başlat, durdur, devam ve bitir de sınavın yeni hâliyle gönderilir
+    /// (bkz. [`crate::sinav::Exam::start`]). 1.32 ve öncesi bilgisayarlar bu işlemi tanımaz, atlar.
+    SinavEkle { sinav: crate::sinav::Exam },
+    SinavSil { no: u64 },
     /// Yeni mobil anahtar (gizli değeri telefon üretir; panel açılınca bilgisayarlara dağıtılır).
     AnahtarEkle { no: u64, ogretmen: String, anahtar: String, yonetici: bool },
     AnahtarSil { no: u64 },
@@ -528,6 +532,15 @@ pub fn apply_to_bundle(b: &mut ClientBundle, id: &str, islem: &Islem) {
             b.media.sort_by_key(|m| sira.iter().position(|id| *id == m.id).unwrap_or(usize::MAX));
         }
         Islem::MedyaSil { no } => b.media.retain(|m| m.id != *no),
+        Islem::SinavEkle { sinav } => {
+            let mut e = sinav.clone();
+            e.normalize();
+            b.exams.retain(|x| x.id != e.id);
+            if e.check().is_ok() && e.targets(&group, id) && !e.is_over(now.date()) {
+                b.exams.push(e);
+            }
+        }
+        Islem::SinavSil { no } => b.exams.retain(|e| e.id != *no),
     }
 }
 
@@ -867,6 +880,9 @@ mod tests {
             r#"{"tur":"gruplar","gruplar":["10-A","10-B"]}"#,
             r#"{"tur":"anahtar_ekle","no":1765180000000999,"ogretmen":"Ali","anahtar":"ABCD-EFGH-JKLM-NPQR","yonetici":true}"#,
             r#"{"tur":"anahtar_sil","no":3}"#,
+            r#"{"tur":"sinav_ekle","sinav":{"id":1765180000000777,"title":"Matematik","groups":["10-A","@pc:pc7|Tahta 11-B"],"date":"2099-01-05","days":[2,3],"until":null,"start_min":600,"end_min":640}}"#,
+            r#"{"tur":"sinav_ekle","sinav":{"id":1765180000000778,"title":"Fizik","groups":[],"date":"2099-01-05","days":[],"until":null,"start_min":600,"end_min":640,"run":{"date":"2099-01-05","start":"2099-01-05T09:58:00","end":"2099-01-05T10:45:30","paused_at":"2099-01-05T10:20:00","finished":false}}}"#,
+            r#"{"tur":"sinav_sil","no":1765180000000777}"#,
         ];
         for s in samples {
             let k: IslemKaydi = serde_json::from_str(&format!(r#"{{"t":1,"islem":{s}}}"#)).unwrap_or_else(|e| panic!("{s}: {e}"));
@@ -876,6 +892,19 @@ mod tests {
         let k: IslemKaydi = serde_json::from_str(&format!(r#"{{"t":1,"islem":{}}}"#, samples[3])).unwrap();
         let Islem::MedyaEkle { medya, .. } = k.islem else { panic!() };
         assert_eq!(Islem::media_item(&medya).file, "9-afiş.png");
+
+        // Sınav yalnızca hedeflediği bilgisayarın paketine girer; silinince çıkar.
+        let exam = |s: &str| serde_json::from_str::<IslemKaydi>(&format!(r#"{{"t":1,"islem":{s}}}"#)).unwrap().islem;
+        let mut b = ClientBundle { group: "11-B".into(), ..Default::default() };
+        apply_to_bundle(&mut b, "pc7", &exam(samples[samples.len() - 3]));
+        apply_to_bundle(&mut b, "pc7", &exam(samples[samples.len() - 2]));
+        assert_eq!(b.exams.iter().map(|e| e.id).collect::<Vec<_>>(), [1765180000000777, 1765180000000778]);
+        assert!(b.exams[1].run.as_ref().is_some_and(|r| r.paused_at.is_some()));
+        apply_to_bundle(&mut b, "pc7", &exam(samples[samples.len() - 1]));
+        assert_eq!(b.exams.len(), 1);
+        let mut other = ClientBundle { group: "12-C".into(), ..Default::default() };
+        apply_to_bundle(&mut other, "pc9", &exam(samples[samples.len() - 3]));
+        assert!(other.exams.is_empty());
     }
 
     /// Seçilen sınıflar ve bilgisayarlar (mobil/test/hedef_test.dart aynı metinleri üretir).
