@@ -2442,7 +2442,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kilitx-common"
-version = "1.32.0"
+version = "1.33.0"
 dependencies = [
  "argon2",
  "chrono",
@@ -2465,7 +2465,7 @@ dependencies = [
 
 [[package]]
 name = "kilitx-istemci"
-version = "1.32.0"
+version = "1.33.0"
 dependencies = [
  "chrono",
  "eframe",
@@ -2489,7 +2489,7 @@ dependencies = [
 
 [[package]]
 name = "kilitx-yonetim"
-version = "1.32.0"
+version = "1.33.0"
 dependencies = [
  "ab_glyph",
  "adb_client",
