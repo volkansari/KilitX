@@ -47,6 +47,15 @@ windows-sys = { version = "0.59", features = [
     # Müzik / video oynatıcısının ses çıkışı (waveOut)
     "Win32_Media_Audio",
 ] }
+# Kilitlenince ses veren programlar: ses oturumları (WASAPI) ve sistem medya denetimleri (duraklatma).
+# Sürüm, eframe/wgpu'nun zaten kullandığıyla aynıdır.
+windows = { version = "0.58", features = [
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
+    "Win32_System_Com",
+    "Media_Control",
+    "Foundation_Collections",
+] }
 
 # Linux uzak masaüstü: X11 ekran görüntüsü ve XTEST ile fare/klavye (saf Rust, sistem kütüphanesi
 # gerektirmez; eframe/winit zaten aynı sürümü kullanır).
