@@ -1167,6 +1167,19 @@ pub fn run(server: Option<String>, group: Option<String>) {
         }
     }
 
+    // Kilitliyken ses veren programlar: duraklatılır, durmazsa kapatılır.
+    {
+        let m1 = me.clone();
+        let m2 = me.clone();
+        crate::ses_kes::baslat(
+            move || {
+                let a = lock(&m1);
+                a.locked && a.settings().stop_sound_on_lock
+            },
+            move |text| lock(&m2).log(text),
+        );
+    }
+
     // Sunucu bağlantısı
     {
         let me = me.clone();

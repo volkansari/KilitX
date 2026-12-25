@@ -142,6 +142,7 @@
   "Kilit kodu": "Unlock code",
   "Kilit, zil, kapanma saatleri, kilit ekranı": "Lock, bell, shutdown times, lock screen",
   "Kilitle": "Lock",
+  "Kilitlenince ses veren programlar durdurulsun": "Stop programs playing sound when locked",
   "Kilitli": "Locked",
   "Kilitliyken Görev Yöneticisi engellensin": "Block Task Manager while locked",
   "Kilitliyken kullanılmazsa kapansın": "Shut down if unused while locked",

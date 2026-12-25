@@ -261,6 +261,8 @@ pub struct Settings {
     pub lock_on_usb_removal: bool,
     /// Kilitliyken Görev Yöneticisi engellensin (Windows).
     pub disable_task_manager: bool,
+    /// Kilitlenince ses veren programlar duraklatılsın; durmazsa kapatılsın.
+    pub stop_sound_on_lock: bool,
     /// Kilit ekranı ayarları.
     pub lock_message: String,
     pub lock_bg: [u8; 3],
@@ -326,6 +328,7 @@ impl Default for Settings {
             lock_at_lesson_end: false,
             lock_on_usb_removal: true,
             disable_task_manager: true,
+            stop_sound_on_lock: true,
             lock_message: "Bu bilgisayar kilitlidir. Kullanmak için öğretmenin telefonundaki 5 haneli kodu girin.".into(),
             lock_bg: [18, 52, 96],
             show_clock: true,

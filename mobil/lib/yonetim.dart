@@ -1350,6 +1350,7 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
         'lock_at_lesson_end': tr('Her ders bitiminde kilitlensin'),
         'lock_on_usb_removal': tr('USB anahtar çıkarılınca kilitlensin'),
         'disable_task_manager': tr('Kilitliyken Görev Yöneticisi engellensin'),
+        'stop_sound_on_lock': tr('Kilitlenince ses veren programlar durdurulsun'),
         'bell_at_lesson_end': tr('Ders bitiminde zil çalsın'),
         'bell_at_lesson_start': tr('Ders başlangıcında zil çalsın'),
         'show_lesson_timer': tr('Ders sayacı gösterilsin (kilit açıkken)'),
@@ -1358,6 +1359,9 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
         'show_lesson_status': tr('Kilit ekranında ders durumu'),
         'show_media': tr('Kilit ekranında resim / video gösterisi'),
       };
+
+  /// Eski panellerin kaydettiği ayarlarda bulunmayan, bilgisayarlarda varsayılanı açık olanlar.
+  static const _varsayilanAcik = {'stop_sound_on_lock'};
 
   @override
   void initState() {
@@ -1385,7 +1389,7 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
       appBar: AppBar(title: Text(tr('Genel ayarlar')), actions: [TextButton(onPressed: _save, child: Text(tr('Kaydet')))]),
       body: ListView(padding: const EdgeInsets.all(8), children: [
         for (final e in switches.entries)
-          SwitchListTile(title: Text(e.value), value: _s[e.key] == true, onChanged: (v) => setState(() => _s[e.key] = v)),
+          SwitchListTile(title: Text(e.value), value: (_s[e.key] ?? _varsayilanAcik.contains(e.key)) == true, onChanged: (v) => setState(() => _s[e.key] = v)),
         const Divider(),
         SwitchListTile(
           title: Text(tr('Kilitliyken kullanılmazsa kapansın')),

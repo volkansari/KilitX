@@ -150,6 +150,7 @@ impl SettingsWin {
             ui.checkbox(&mut self.s.lock_at_lesson_end, tr!("Her ders bitiminde (teneffüste) otomatik kilitlensin"));
             ui.checkbox(&mut self.s.lock_on_usb_removal, tr!("USB anahtarla açılan bilgisayar, USB çıkarılınca tekrar kilitlensin"));
             ui.checkbox(&mut self.s.disable_task_manager, tr!("Kilitliyken Görev Yöneticisi engellensin (Windows)"));
+            ui.checkbox(&mut self.s.stop_sound_on_lock, tr!("Kilitlenince ses veren programlar durdurulsun (durmazsa kapatılsın)"));
         });
         section(ui, tr!("Ders Zili ve Sayaç"), |ui| {
             ui.checkbox(&mut self.s.bell_at_lesson_end, tr!("Ders bitiminde öğrenci bilgisayarlarında zil çalsın"));

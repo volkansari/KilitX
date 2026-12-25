@@ -27,7 +27,7 @@
   },
   "\"{ad}\" anahtarı silinsin mi? Panel açılınca geçersiz olur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1594"
+      "mobil/lib/yonetim.dart:1598"
     ]
   },
   "\"{baslik}\" silinsin mi?": {
@@ -91,7 +91,7 @@
   "Anahtarı sil": {
     "yerler": [
       "mobil/lib/main.dart:346",
-      "mobil/lib/yonetim.dart:1593"
+      "mobil/lib/yonetim.dart:1597"
     ]
   },
   "Atlananlar: {liste}": {
@@ -150,12 +150,12 @@
   },
   "Bağlantı kopyalandı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1548"
+      "mobil/lib/yonetim.dart:1552"
     ]
   },
   "Bağlantıyı kopyala": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1550"
+      "mobil/lib/yonetim.dart:1554"
     ]
   },
   "Başa dön": {
@@ -335,12 +335,12 @@
   },
   "Ders başlangıcında zil çalsın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1354"
+      "mobil/lib/yonetim.dart:1355"
     ]
   },
   "Ders bitiminde zil çalsın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1353"
+      "mobil/lib/yonetim.dart:1354"
     ]
   },
   "Ders saatleri": {
@@ -351,7 +351,7 @@
   },
   "Ders sayacı gösterilsin (kilit açıkken)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1355"
+      "mobil/lib/yonetim.dart:1356"
     ]
   },
   "Desteklenmeyen dosya türü": {
@@ -496,7 +496,7 @@
   },
   "Engellenen programlar (her satıra bir tane, ör. steam.exe)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1456"
+      "mobil/lib/yonetim.dart:1460"
     ]
   },
   "Faks": {
@@ -512,7 +512,7 @@
   "Genel ayarlar": {
     "yerler": [
       "mobil/lib/yonetim.dart:1085",
-      "mobil/lib/yonetim.dart:1385"
+      "mobil/lib/yonetim.dart:1389"
     ]
   },
   "Genel ders saatleri kullanılıyor": {
@@ -528,7 +528,7 @@
   "Gruplar": {
     "yerler": [
       "mobil/lib/hedef.dart:132",
-      "mobil/lib/yonetim.dart:1490"
+      "mobil/lib/yonetim.dart:1494"
     ]
   },
   "Gruplar (sınıflar)": {
@@ -566,12 +566,12 @@
   },
   "Günlük kapanma saatleri": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1405"
+      "mobil/lib/yonetim.dart:1409"
     ]
   },
   "Günün son dersi bitince kapansın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1431"
+      "mobil/lib/yonetim.dart:1435"
     ]
   },
   "Hafta içi tüm günlere": {
@@ -638,7 +638,7 @@
   },
   "Her satıra bir grup (sınıf) adı. Bilgisayarların gruba atanması yönetim panelinden yapılır.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1492"
+      "mobil/lib/yonetim.dart:1496"
     ]
   },
   "Hesap": {
@@ -698,8 +698,8 @@
       "mobil/lib/main.dart:707",
       "mobil/lib/yonetim.dart:1144",
       "mobil/lib/yonetim.dart:1283",
-      "mobil/lib/yonetim.dart:1385",
-      "mobil/lib/yonetim.dart:1490"
+      "mobil/lib/yonetim.dart:1389",
+      "mobil/lib/yonetim.dart:1494"
     ]
   },
   "Kayıtlı veritabanı: {adres}": {
@@ -725,17 +725,17 @@
   },
   "Kilit ekranı mesajı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1450"
+      "mobil/lib/yonetim.dart:1454"
     ]
   },
   "Kilit ekranında ders durumu": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1358"
+      "mobil/lib/yonetim.dart:1359"
     ]
   },
   "Kilit ekranında duyurular": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1357"
+      "mobil/lib/yonetim.dart:1358"
     ]
   },
   "Kilit ekranında medya gösterimi kapalı (Ayarlar → Genel ayarlar).": {
@@ -745,12 +745,12 @@
   },
   "Kilit ekranında resim / video gösterisi": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1359"
+      "mobil/lib/yonetim.dart:1360"
     ]
   },
   "Kilit ekranında saat": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1356"
+      "mobil/lib/yonetim.dart:1357"
     ]
   },
   "Kilit kodu": {
@@ -775,6 +775,11 @@
       "mobil/lib/yonetim.dart:454"
     ]
   },
+  "Kilitlenince ses veren programlar durdurulsun": {
+    "yerler": [
+      "mobil/lib/yonetim.dart:1353"
+    ]
+  },
   "Kilitli": {
     "yerler": [
       "mobil/lib/yonetim.dart:547"
@@ -787,7 +792,7 @@
   },
   "Kilitliyken kullanılmazsa kapansın": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1391"
+      "mobil/lib/yonetim.dart:1395"
     ]
   },
   "Kod kopyalandı": {
@@ -900,7 +905,7 @@
   },
   "Oluştur": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1638"
+      "mobil/lib/yonetim.dart:1642"
     ]
   },
   "Onay istensin": {
@@ -1095,7 +1100,7 @@
       "mobil/lib/yonetim.dart:679",
       "mobil/lib/yonetim.dart:806",
       "mobil/lib/yonetim.dart:1003",
-      "mobil/lib/yonetim.dart:1595"
+      "mobil/lib/yonetim.dart:1599"
     ]
   },
   "Silindi": {
@@ -1105,17 +1110,17 @@
   },
   "Silindi. Yönetim paneli açılınca anahtar tüm bilgisayarlarda geçersiz olur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1598"
+      "mobil/lib/yonetim.dart:1602"
     ]
   },
   "Son ders biter bitmez (bilgisayarlar yönetim bağlantısı olmadan da uygular)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1433"
+      "mobil/lib/yonetim.dart:1437"
     ]
   },
   "Son ders bitiminden {n} dakika sonra": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1434"
+      "mobil/lib/yonetim.dart:1438"
     ]
   },
   "Sürdür": {
@@ -1177,7 +1182,7 @@
     "yerler": [
       "mobil/lib/otomatik_giris.dart:66",
       "mobil/lib/yonetim.dart:53",
-      "mobil/lib/yonetim.dart:1552"
+      "mobil/lib/yonetim.dart:1556"
     ]
   },
   "Tekrar dene": {
@@ -1197,7 +1202,7 @@
   },
   "Telefondan öğretmen anahtarı eklenip silinebilir. Yönetici anahtarları yalnızca yönetim panelinden eklenir ve silinir.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1574"
+      "mobil/lib/yonetim.dart:1578"
     ]
   },
   "Tüm açık bilgisayarlar için \"{komut}\" gönderilsin mi?": {
@@ -1257,7 +1262,7 @@
       "mobil/lib/yonetim.dart:52",
       "mobil/lib/yonetim.dart:392",
       "mobil/lib/yonetim.dart:1048",
-      "mobil/lib/yonetim.dart:1632"
+      "mobil/lib/yonetim.dart:1636"
     ]
   },
   "Video sonuna kadar oynatılır.": {
@@ -1302,7 +1307,7 @@
   },
   "Yeni öğretmen anahtarı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1621"
+      "mobil/lib/yonetim.dart:1625"
     ]
   },
   "Yeniden başlat": {
@@ -1411,7 +1416,7 @@
   },
   "panel açılınca etkinleşir": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1585"
+      "mobil/lib/yonetim.dart:1589"
     ]
   },
   "panele bekliyor": {
@@ -1446,7 +1451,7 @@
   },
   "{ad} (bu telefon)": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1581"
+      "mobil/lib/yonetim.dart:1585"
     ]
   },
   "{dosya} gönderildi ({hedef}). Açık bilgisayarlar birkaç saniyede alır.": {
@@ -1486,7 +1491,7 @@
   },
   "{n} dakika sonra": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1392"
+      "mobil/lib/yonetim.dart:1396"
     ]
   },
   "{n} ders": {
@@ -1501,8 +1506,8 @@
   },
   "{n} dk": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1401",
-      "mobil/lib/yonetim.dart:1444"
+      "mobil/lib/yonetim.dart:1405",
+      "mobil/lib/yonetim.dart:1448"
     ]
   },
   "{n} sn": {
@@ -1557,22 +1562,22 @@
   },
   "Öğretmen adı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1623"
+      "mobil/lib/yonetim.dart:1627"
     ]
   },
   "Öğretmen anahtarı": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1566"
+      "mobil/lib/yonetim.dart:1570"
     ]
   },
   "Öğretmen anahtarı kilit açma kodu üretir ve sınıfları internetten kilitler / açar. Yönetici anahtarı yalnızca yönetim panelinden oluşturulur.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1626"
+      "mobil/lib/yonetim.dart:1630"
     ]
   },
   "Öğretmen anahtarı oluşturuldu": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1515"
+      "mobil/lib/yonetim.dart:1519"
     ]
   },
   "Öğretmen anahtarıyla yalnızca bugün giriş yaptığınız (kodunuzu girdiğiniz ya da QR kodunu okuttuğunuz) tahtanın sınıfına dosya gönderebilirsiniz.": {
@@ -1587,7 +1592,7 @@
   },
   "Öğretmen bu QR kodu KilitX Mobil ile okutsun. Anahtar, yönetim paneli bir kez açılınca bilgisayarlara dağıtılır ve o zaman çalışmaya başlar. Bu kod bir daha gösterilmez.": {
     "yerler": [
-      "mobil/lib/yonetim.dart:1538"
+      "mobil/lib/yonetim.dart:1542"
     ]
   },
   "Öğretmene yönetim panelinde verilen mobil anahtarla her 30 saniyede değişen 5 haneli kilit açma kodunu üretir. Kod telefonda üretilir, internet bağlantısı gerekmez; telefonun saatinin doğru olması yeterlidir.": {
