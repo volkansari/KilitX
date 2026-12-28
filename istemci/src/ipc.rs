@@ -64,7 +64,8 @@ pub struct LockMedia {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum LockIn {
     State(Box<LockScreenData>),
-    AdminMessage { title: String, body: String },
+    /// `large_secs`: tam ekran ve büyük yazıyla, bu kadar saniye (yoksa küçük kutu, kapatılana kadar).
+    AdminMessage { title: String, body: String, large_secs: Option<u32> },
     /// Mobil kod reddedildi (kabul edilirse ajan kilit ekranını kapatır).
     CodeRejected { message: String },
     /// Süren geri sayım (yoksa `None`)
@@ -104,6 +105,9 @@ pub struct PopupData {
     pub body: String,
     pub size: Option<PopupSize>,
     pub require_approval: bool,
+    /// Pencere bu kadar saniye sonra kendiliğinden kapanır.
+    #[serde(default)]
+    pub secs: Option<u32>,
 }
 
 /// KilitX penceresi -> ajan (127.0.0.1 yerel kontrol portu)

@@ -32,6 +32,7 @@ pub fn run() {
         body: input,
         size: None,
         require_approval: false,
+        secs: None,
     });
 
     let mut vb = crate::off_taskbar(egui::ViewportBuilder::default()).with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
@@ -75,16 +76,20 @@ fn centered(p: &egui::Painter, x: f32, y: f32, text: &str, size: f32, max_w: f32
 
 /// Tam ekran mesaj: üstte başlık bandı, ortada ilk satır en büyük, sonraki satırlar daha küçük; son
 /// satır "Etiket: değer" ise vurgulu kutuda. Dikkat çekmesi için çerçeve ilk 30 saniye yanıp söner.
-/// Öğretmen "Kapat" düğmesine ya da Esc tuşuna bastıysa `true`.
-fn show_large(ctx: &egui::Context, data: &PopupData) -> bool {
+/// `shown`: ekranda geçen, `secs`: ekranda kalacağı süre (saniye). Süre dolduysa ya da öğretmen "Kapat"
+/// düğmesine / Esc tuşuna bastıysa `true`. Yazı tipleri `html_view::install_fonts` ile kurulmuş olmalı.
+pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs: Option<u32>) -> bool {
+    let left = secs.map(|s| (f64::from(s) - shown).ceil().max(0.0) as u32);
+    if left == Some(0) {
+        return true;
+    }
     let bold = html_view::bold_family();
     let (amber, dark) = (Color32::from_rgb(255, 200, 50), Color32::from_rgb(15, 23, 42));
-    let mut lines: Vec<&str> = data.body.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let mut lines: Vec<&str> = body.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
     let boxed = if lines.len() > 1 { lines.last().and_then(|l| l.split_once(": ")) } else { None };
     if boxed.is_some() {
         lines.pop();
     }
-    let time = ctx.input(|i| i.time);
     egui::CentralPanel::default()
         .frame(egui::Frame::default().fill(dark))
         .show(ctx, |ui| {
@@ -95,7 +100,7 @@ fn show_large(ctx: &egui::Context, data: &PopupData) -> bool {
 
             let band = Rect::from_min_size(rect.min, vec2(w, h * 0.2));
             p.rect_filled(band, 0.0, Color32::from_rgb(200, 30, 45));
-            centered(&p, cx, band.top() + h * 0.045, &data.title, h * 0.1, max_w, bold.clone(), Color32::WHITE);
+            centered(&p, cx, band.top() + h * 0.045, title, h * 0.1, max_w, bold.clone(), Color32::WHITE);
 
             // Satırlar bant ile kutu arasında dikeyde ortalanır.
             let box_h = h * 0.24;
@@ -120,15 +125,19 @@ fn show_large(ctx: &egui::Context, data: &PopupData) -> bool {
                 centered(&p, cx, y, value, h * 0.115, r.width() * 0.92, bold.clone(), dark);
             }
 
-            if time < 30.0 {
-                if (time * 2.0) as i64 % 2 == 0 {
+            if shown < 30.0 {
+                if (shown * 2.0) as i64 % 2 == 0 {
                     p.rect_stroke(rect, 0.0, Stroke::new(h * 0.015, amber), StrokeKind::Inside);
                 }
-                ctx.request_repaint_after(std::time::Duration::from_millis(100));
             }
-            let size = vec2(h * 0.42, h * 0.1);
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            let size = vec2(h * 0.5, h * 0.1);
             let button = Rect::from_center_size(pos2(cx, rect.bottom() - h * 0.075), size);
-            let text = RichText::new(tr!("✖ Kapat")).size(h * 0.05).family(bold.clone()).color(dark);
+            let label = match left {
+                Some(s) => format!("{}  {}:{:02}", tr!("✖ Kapat"), s / 60, s % 60),
+                None => tr!("✖ Kapat").to_string(),
+            };
+            let text = RichText::new(label).size(h * 0.05).family(bold.clone()).color(dark);
             ui.put(button, egui::Button::new(text).fill(Color32::WHITE).corner_radius(h * 0.012)).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape))
         })
         .inner
@@ -144,7 +153,8 @@ impl eframe::App for PopupApp {
             }
         }
         if is_large(&self.data) {
-            if show_large(ctx, &self.data) {
+            let shown = ctx.input(|i| i.time);
+            if show_large(ctx, &self.data.title, &self.data.body, shown, self.data.secs) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
             return;

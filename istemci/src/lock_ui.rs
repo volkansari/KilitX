@@ -27,6 +27,8 @@ use crate::yayin::{announcement_duration, scroll_offset, Cur, Sequencer, SCROLL_
 struct Incoming {
     data: Option<LockScreenData>,
     admin_msg: Option<(String, String)>,
+    /// Tam ekran mesaj: başlık, metin, süre (saniye), geldiği an
+    large_msg: Option<(String, String, u32, Instant)>,
     stdin_closed: bool,
     code_rejected: Option<String>,
 }
@@ -260,7 +262,10 @@ pub fn run() {
                             kilitx_common::i18n::set_language(&d.settings.dil);
                             sh3.lock().unwrap().data = Some(*d);
                         }
-                        Ok(LockIn::AdminMessage { title, body }) => sh3.lock().unwrap().admin_msg = Some((title, body)),
+                        Ok(LockIn::AdminMessage { title, body, large_secs: Some(secs) }) => {
+                            sh3.lock().unwrap().large_msg = Some((title, body, secs, Instant::now()));
+                        }
+                        Ok(LockIn::AdminMessage { title, body, large_secs: None }) => sh3.lock().unwrap().admin_msg = Some((title, body)),
                         Ok(LockIn::CodeRejected { message }) => sh3.lock().unwrap().code_rejected = Some(message),
                         // Süre sayacı kilit ekranında gösterilmez (kilit açıkken bildirim alanından kullanılır).
                         Ok(LockIn::Countdown(_) | LockIn::CountdownFinished) => {}
@@ -725,6 +730,16 @@ impl eframe::App for LockApp {
         if self.cooldown_until.is_some_and(|t| Instant::now() >= t) {
             self.cooldown_until = None;
             self.error = None;
+        }
+        // Tam ekran mesaj (ör. öğrenci çağrısı) kilit ekranının tamamını kaplar; bilgisayar kilitli kalır.
+        let large = self.sh.lock().unwrap().large_msg.clone();
+        if let Some((title, body, secs, since)) = large {
+            self.slot = None; // video arkada çalmasın
+            if crate::popup::show_large(ctx, &title, &body, since.elapsed().as_secs_f64(), Some(secs)) {
+                self.sh.lock().unwrap().large_msg = None;
+                ctx.request_repaint();
+            }
+            return;
         }
         self.keyboard(ctx);
 

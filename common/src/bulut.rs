@@ -262,6 +262,22 @@ pub struct Istek {
     pub komut: Komut,
 }
 
+/// Tam ekran mesajın ekranda kaldığı varsayılan süre (saniye).
+pub const BUYUK_MESAJ_SURE: u32 = 120;
+
+/// Komuttaki `sure` değerinden geçerli süre: 0 ise varsayılan, yoksa 10 saniye - 30 dakika.
+pub fn buyuk_mesaj_suresi(sure: u32) -> u32 {
+    if sure == 0 {
+        BUYUK_MESAJ_SURE
+    } else {
+        sure.clamp(10, 30 * 60)
+    }
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
 /// Komutun hedefi: tek sınıf (`""`: grubu olmayanlar) ya da seçilen sınıflar ve bilgisayarlar
 /// (bkz. [`crate::models::target_computer`]). 1.22 ve öncesi listeyi çözemez ve komutu uygulamaz.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -303,14 +319,17 @@ pub enum Komut {
     Kilitle { grup: Option<Hedef> },
     KilidiAc { grup: Option<Hedef> },
     // Yalnızca yönetici
-    /// `buyuk`: tam ekran ve büyük yazıyla (sınıfta uzaktan okunsun). Önceki sürümler alanı tanımaz,
-    /// mesajı küçük pencerede gösterir.
+    /// `buyuk`: tam ekran ve büyük yazıyla (sınıfta uzaktan okunsun); kilit ekranında da (1.35).
+    /// Önceki sürümler alanı tanımaz, mesajı küçük pencerede gösterir. `sure`: ekranda kalacağı saniye
+    /// (0: [`BUYUK_MESAJ_SURE`], bkz. [`buyuk_mesaj_suresi`]).
     Mesaj {
         grup: Option<Hedef>,
         baslik: String,
         metin: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         buyuk: bool,
+        #[serde(default, skip_serializing_if = "is_zero")]
+        sure: u32,
     },
     Zil { grup: Option<Hedef> },
     Guc { grup: Option<Hedef>, islem: PowerAction },
@@ -851,9 +870,11 @@ mod tests {
         assert!(!i.komut.teacher_allowed());
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":null,"baslik":"B","metin":"M"}}"#).unwrap();
         assert!(matches!(i.komut, Komut::Mesaj { buyuk: false, .. }));
-        assert!(!serde_json::to_string(&i.komut).unwrap().contains("buyuk"));
-        let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":["@pc:p1|Tahta"],"baslik":"B","metin":"M","buyuk":true}}"#).unwrap();
-        assert!(matches!(i.komut, Komut::Mesaj { buyuk: true, .. }) && i.komut.targets("6-A", "p1") && !i.komut.teacher_allowed());
+        let s = serde_json::to_string(&i.komut).unwrap();
+        assert!(!s.contains("buyuk") && !s.contains("sure"));
+        let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":["@pc:p1|Tahta"],"baslik":"B","metin":"M","buyuk":true,"sure":60}}"#).unwrap();
+        assert!(matches!(i.komut, Komut::Mesaj { buyuk: true, sure: 60, .. }) && i.komut.targets("6-A", "p1") && !i.komut.teacher_allowed());
+        assert_eq!([0, 1, 60, 99_999].map(buyuk_mesaj_suresi), [120, 10, 60, 1800]);
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"uyandir","macs":["aa:bb:cc:dd:ee:ff"]}}"#).unwrap();
         assert!(i.komut.targets("x", "x") && !i.komut.teacher_allowed());
     }

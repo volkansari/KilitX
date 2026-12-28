@@ -20,7 +20,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use kilitx_common::bulut::{
-    aad, apply_event, decode_key, download_parts, download_upload, id_time_ms, BilgisayarDurumu, ImzaliListe, Islem, IslemKaydi,
+    aad, apply_event, buyuk_mesaj_suresi, decode_key, download_parts, download_upload, id_time_ms, BilgisayarDurumu, ImzaliListe, Islem, IslemKaydi,
     Istek, Kayit, Komut, Rtdb, COMMAND_WINDOW_SECS,
 };
 use kilitx_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
@@ -293,9 +293,9 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
                 a.log(tr!("🔓 Kilit açıldı: {kim}", kim = who));
             }
         }
-        Komut::Mesaj { baslik, metin, buyuk, .. } => {
+        Komut::Mesaj { baslik, metin, buyuk, sure, .. } => {
             a.log(tr!("💬 {kim} mesaj gönderdi", kim = who));
-            show_message(me, a, baslik, metin, buyuk);
+            show_message(me, a, baslik, metin, buyuk.then(|| buyuk_mesaj_suresi(sure)));
         }
         Komut::Zil { .. } => {
             a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
@@ -480,7 +480,7 @@ fn receive_file(me: &AgentRef, job: FileJob) {
                 dosya = name,
                 klasor = path.parent().unwrap_or(&dir).display()
             );
-            show_message(me, a, tr!("Öğretmenden yeni dosya").into(), body, false);
+            show_message(me, a, tr!("Öğretmenden yeni dosya").into(), body, None);
         }
         // Parçalar silinmişse (7 günden eski) dosya Drive eşitlemesiyle gelir; yeniden denenmez.
         Err(e) if e.contains("bulunamadı") => {

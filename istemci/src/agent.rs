@@ -1175,6 +1175,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                         .into(),
                     size: None,
                     require_approval: false,
+                    secs: None,
                 },
                 None,
             );
@@ -1218,6 +1219,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                         ),
                         size: None,
                         require_approval: false,
+                        secs: None,
                     },
                     None,
                 );
@@ -1277,6 +1279,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                         body: crate::pencere::about_text(),
                         size: None,
                         require_approval: false,
+                        secs: None,
                     };
                     spawn_popup(&run_me, data, None);
                 }
@@ -1378,6 +1381,7 @@ fn start_drive_sync(me: &AgentRef) {
                     body: body.join("\n"),
                     size: None,
                     require_approval: false,
+                    secs: None,
                 };
                 drop(a);
                 spawn_popup(&me, data, None);
@@ -1648,7 +1652,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
                 a.send_lock(&LockIn::CodeRejected { message });
             }
         }
-        ToClient::Message { title, body } => show_message(me, a, title, body, false),
+        ToClient::Message { title, body } => show_message(me, a, title, body, None),
         ToClient::Power(p) => {
             a.log(tr!("{komut} komutu alındı", komut = p.label()));
             platform::power(p);
@@ -1821,12 +1825,13 @@ pub(crate) fn otomatik_giris_sonuc(me: &AgentRef, resp: Result<SvcResp, String>)
 }
 
 /// Yönetimin / telefonun mesajı: kilitliyse kilit ekranında, değilse pencerede gösterilir.
-fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body: String, large: bool) {
+/// `large_secs`: iki durumda da tam ekran, bu kadar saniye.
+fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body: String, large_secs: Option<u32>) {
     if a.locked {
-        a.send_lock(&LockIn::AdminMessage { title, body });
+        a.send_lock(&LockIn::AdminMessage { title, body, large_secs });
     } else {
         drop(a);
-        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: large.then_some(PopupSize::Full), require_approval: false }, None);
+        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: large_secs.map(|_| PopupSize::Full), require_approval: false, secs: large_secs }, None);
     }
 }
 
@@ -1989,6 +1994,7 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                             body: n.body.clone(),
                             size: Some(n.size),
                             require_approval: n.require_approval,
+                            secs: None,
                         },
                         n.require_approval.then_some(n.id),
                     );
