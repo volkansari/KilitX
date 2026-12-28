@@ -10,7 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, Timelike};
-use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, Settings};
+use kilitx_common::models::{ClientBundle, IdleAction, KeyKind, PopupSize, Settings};
 use kilitx_common::net::{connect, read_frame, write_frame};
 use kilitx_common::protocol::{ClientInfo, SealedKeys, ToClient, ToServer, PROTOCOL_V2};
 use kilitx_common::release;
@@ -1648,7 +1648,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
                 a.send_lock(&LockIn::CodeRejected { message });
             }
         }
-        ToClient::Message { title, body } => show_message(me, a, title, body),
+        ToClient::Message { title, body } => show_message(me, a, title, body, false),
         ToClient::Power(p) => {
             a.log(tr!("{komut} komutu alındı", komut = p.label()));
             platform::power(p);
@@ -1821,12 +1821,12 @@ pub(crate) fn otomatik_giris_sonuc(me: &AgentRef, resp: Result<SvcResp, String>)
 }
 
 /// Yönetimin / telefonun mesajı: kilitliyse kilit ekranında, değilse pencerede gösterilir.
-fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body: String) {
+fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body: String, large: bool) {
     if a.locked {
         a.send_lock(&LockIn::AdminMessage { title, body });
     } else {
         drop(a);
-        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: None, require_approval: false }, None);
+        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: large.then_some(PopupSize::Full), require_approval: false }, None);
     }
 }
 

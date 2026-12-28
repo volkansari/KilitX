@@ -482,7 +482,7 @@
   },
   "Bağlantı kapandı": {
     "yerler": [
-      "common/src/bulut.rs:736"
+      "common/src/bulut.rs:744"
     ]
   },
   "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.": {
@@ -492,7 +492,7 @@
   },
   "Bağlantı koptu: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:717"
+      "common/src/bulut.rs:725"
     ]
   },
   "Bağlantı ve güvenlik kuralları sorunsuz.": {
@@ -1292,7 +1292,7 @@
   },
   "Dosya boyutu geçersiz (en fazla 25 MB)": {
     "yerler": [
-      "common/src/bulut.rs:468"
+      "common/src/bulut.rs:476"
     ]
   },
   "Dosya bozuk ya da Excel dosyası değil.": {
@@ -1754,12 +1754,12 @@
   },
   "Firebase erişimi reddetti": {
     "yerler": [
-      "common/src/bulut.rs:730"
+      "common/src/bulut.rs:738"
     ]
   },
   "Firebase oturumu geçersiz": {
     "yerler": [
-      "common/src/bulut.rs:731"
+      "common/src/bulut.rs:739"
     ]
   },
   "Firebase'e bağlanılıyor…": {
@@ -1806,7 +1806,7 @@
   },
   "Geçersiz dosya adı": {
     "yerler": [
-      "common/src/bulut.rs:441"
+      "common/src/bulut.rs:449"
     ]
   },
   "Geçersiz istek.": {
@@ -1842,7 +1842,7 @@
   },
   "Geçersiz yükleme": {
     "yerler": [
-      "common/src/bulut.rs:471"
+      "common/src/bulut.rs:479"
     ]
   },
   "Geçersiz çalışma klasörü": {
@@ -4376,7 +4376,7 @@
   "Tamam": {
     "yerler": [
       "istemci/src/lock_ui.rs:887",
-      "istemci/src/popup.rs:85"
+      "istemci/src/popup.rs:178"
     ]
   },
   "Tamamlananları temizle": {
@@ -5347,8 +5347,8 @@
   },
   "dosya bozuk geldi": {
     "yerler": [
-      "common/src/bulut.rs:617",
-      "common/src/bulut.rs:621"
+      "common/src/bulut.rs:625",
+      "common/src/bulut.rs:629"
     ]
   },
   "dosya bulunamadı": {
@@ -5670,7 +5670,7 @@
   },
   "parça {i} doğrulanamadı": {
     "yerler": [
-      "common/src/bulut.rs:614"
+      "common/src/bulut.rs:622"
     ]
   },
   "pkexec çalıştırılamadı: {hata}": {
@@ -5940,7 +5940,7 @@
   },
   "{dosya}: desteklenmeyen dosya türü": {
     "yerler": [
-      "common/src/bulut.rs:460",
+      "common/src/bulut.rs:468",
       "yonetim/src/media.rs:42",
       "yonetim/src/oynat.rs:59"
     ]
@@ -6891,7 +6891,7 @@
   },
   "İnternet bağlantı hatası: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:645",
+      "common/src/bulut.rs:653",
       "common/src/gdrive.rs:148",
       "yonetim/src/drive.rs:241",
       "yonetim/src/web_yayin.rs:185"
@@ -7520,7 +7520,7 @@
   },
   "✔ Okudum, onaylıyorum": {
     "yerler": [
-      "istemci/src/popup.rs:75"
+      "istemci/src/popup.rs:168"
     ]
   },
   "✔ Tamamlandı": {
@@ -7546,7 +7546,8 @@
   },
   "✖ Kapat": {
     "yerler": [
-      "istemci/src/oynatici.rs:607"
+      "istemci/src/oynatici.rs:607",
+      "istemci/src/popup.rs:131"
     ]
   },
   "✖ Listeden çıkar": {
@@ -7825,7 +7826,7 @@
   },
   "📁 Klasörü Aç": {
     "yerler": [
-      "istemci/src/popup.rs:89"
+      "istemci/src/popup.rs:182"
     ]
   },
   "📂 Anahtar dosyasını seç…": {

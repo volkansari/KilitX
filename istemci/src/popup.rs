@@ -2,7 +2,9 @@
 
 use std::io::{self, Read, Write};
 
-use eframe::egui::{self, vec2, Align, Color32, Layout, RichText};
+use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, FontFamily, FontId, Layout, Rect, RichText, Stroke, StrokeKind};
+use kilitx_common::html_view;
+use kilitx_common::models::PopupSize;
 use kilitx_common::tr;
 use kilitx_common::util::{incoming_dir, open_path};
 
@@ -14,6 +16,11 @@ struct PopupApp {
     closing: bool,
     /// Linux: "tam ekran" bildirim ekrana henüz sığdırılmadı ("Utility" pencereleri Cinnamon büyütmez)
     fit_pending: bool,
+}
+
+/// Sınıfta uzaktan okunacak tam ekran mesaj mı? (`Komut::Mesaj` `buyuk`)
+fn is_large(data: &PopupData) -> bool {
+    data.kind == "message" && data.size == Some(PopupSize::Full)
 }
 
 pub fn run() {
@@ -35,16 +42,96 @@ pub fn run() {
         },
         None => vb = vb.with_inner_size([520.0, 340.0]),
     }
+    let large = is_large(&data);
+    // Linux'ta "Utility" pencereleri aşağıda ekrana elle sığdırılır.
+    if large && cfg!(windows) {
+        vb = vb.with_maximized(false).with_decorations(false).with_fullscreen(true);
+    }
     let fit_pending = cfg!(target_os = "linux") && data.size.is_some_and(|s| s.dims().is_none());
-    let options = eframe::NativeOptions { viewport: vb, centered: true, ..Default::default() };
+    let options = eframe::NativeOptions { viewport: vb, centered: !large, ..Default::default() };
     let _ = eframe::run_native(
         "KilitX Bildirim",
         options,
         Box::new(move |cc| {
             cc.egui_ctx.set_visuals(egui::Visuals::light());
+            if large {
+                html_view::install_fonts(&cc.egui_ctx);
+            }
             Ok(Box::new(PopupApp { data, closing: false, fit_pending }))
         }),
     );
+}
+
+/// Yazıyı en fazla `size` boyunda, `max_w` genişliğe sığdırıp ortalar; alt kenarını döndürür.
+fn centered(p: &egui::Painter, x: f32, y: f32, text: &str, size: f32, max_w: f32, font: FontFamily, color: Color32) -> f32 {
+    let mut g = p.layout_no_wrap(text.to_string(), FontId::new(size, font.clone()), color);
+    if g.size().x > max_w {
+        g = p.layout_no_wrap(text.to_string(), FontId::new(size * max_w / g.size().x, font), color);
+    }
+    let r = Align2::CENTER_TOP.anchor_size(pos2(x, y), g.size());
+    p.galley(r.min, g, color);
+    r.bottom()
+}
+
+/// Tam ekran mesaj: üstte başlık bandı, ortada ilk satır en büyük, sonraki satırlar daha küçük; son
+/// satır "Etiket: değer" ise vurgulu kutuda. Dikkat çekmesi için çerçeve ilk 30 saniye yanıp söner.
+/// Öğretmen "Kapat" düğmesine ya da Esc tuşuna bastıysa `true`.
+fn show_large(ctx: &egui::Context, data: &PopupData) -> bool {
+    let bold = html_view::bold_family();
+    let (amber, dark) = (Color32::from_rgb(255, 200, 50), Color32::from_rgb(15, 23, 42));
+    let mut lines: Vec<&str> = data.body.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let boxed = if lines.len() > 1 { lines.last().and_then(|l| l.split_once(": ")) } else { None };
+    if boxed.is_some() {
+        lines.pop();
+    }
+    let time = ctx.input(|i| i.time);
+    egui::CentralPanel::default()
+        .frame(egui::Frame::default().fill(dark))
+        .show(ctx, |ui| {
+            let rect = ui.max_rect();
+            let p = ui.painter_at(rect);
+            let (w, h, cx) = (rect.width(), rect.height(), rect.center().x);
+            let max_w = w * 0.9;
+
+            let band = Rect::from_min_size(rect.min, vec2(w, h * 0.2));
+            p.rect_filled(band, 0.0, Color32::from_rgb(200, 30, 45));
+            centered(&p, cx, band.top() + h * 0.045, &data.title, h * 0.1, max_w, bold.clone(), Color32::WHITE);
+
+            // Satırlar bant ile kutu arasında dikeyde ortalanır.
+            let box_h = h * 0.24;
+            let bottom = rect.bottom() - h * 0.15;
+            let area = bottom - if boxed.is_some() { box_h + h * 0.03 } else { 0.0 } - band.bottom();
+            let n = lines.len().max(1) as f32;
+            // Satır yüksekliği yazı boyunun yaklaşık 1,2 katıdır; ilk satır diğerlerinin iki katı büyüktür.
+            let small = (h * 0.075).min(area * 0.9 / (1.25 * (n + 1.0)));
+            let mut y = band.bottom() + (area - 1.25 * small * (n + 1.0)) / 2.0;
+            for (i, line) in lines.iter().enumerate() {
+                let (size, font, color) = if i == 0 {
+                    (small * 2.0, bold.clone(), Color32::WHITE)
+                } else {
+                    (small, FontFamily::Proportional, Color32::from_rgb(203, 213, 225))
+                };
+                y = centered(&p, cx, y, line, size, max_w, font, color);
+            }
+            if let Some((label, value)) = boxed {
+                let r = Rect::from_min_max(pos2(rect.left() + w * 0.08, bottom - box_h), pos2(rect.right() - w * 0.08, bottom));
+                p.rect_filled(r, h * 0.025, amber);
+                let y = centered(&p, cx, r.top() + box_h * 0.1, label, h * 0.045, r.width() * 0.9, FontFamily::Proportional, dark);
+                centered(&p, cx, y, value, h * 0.115, r.width() * 0.92, bold.clone(), dark);
+            }
+
+            if time < 30.0 {
+                if (time * 2.0) as i64 % 2 == 0 {
+                    p.rect_stroke(rect, 0.0, Stroke::new(h * 0.015, amber), StrokeKind::Inside);
+                }
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
+            let size = vec2(h * 0.42, h * 0.1);
+            let button = Rect::from_center_size(pos2(cx, rect.bottom() - h * 0.075), size);
+            let text = RichText::new(tr!("✖ Kapat")).size(h * 0.05).family(bold.clone()).color(dark);
+            ui.put(button, egui::Button::new(text).fill(Color32::WHITE).corner_radius(h * 0.012)).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape))
+        })
+        .inner
 }
 
 impl eframe::App for PopupApp {
@@ -55,6 +142,12 @@ impl eframe::App for PopupApp {
                 ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::Pos2::ZERO));
                 ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
             }
+        }
+        if is_large(&self.data) {
+            if show_large(ctx, &self.data) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            return;
         }
         let (icon, color) = match self.data.kind.as_str() {
             "notification" => ("🔔", Color32::from_rgb(40, 100, 190)),

@@ -115,6 +115,15 @@ pub fn install_fonts(ctx: &egui::Context) {
     FONTS.store(flags, Ordering::Relaxed);
 }
 
+/// Kalın yazı; [`install_fonts`] kalın yazı tipi bulamadıysa normal yazı.
+pub fn bold_family() -> FontFamily {
+    if FONTS.load(Ordering::Relaxed) & HAS_BOLD != 0 {
+        FontFamily::Name(BOLD.into())
+    } else {
+        FontFamily::Proportional
+    }
+}
+
 fn family(f: Family, bold: bool) -> FontFamily {
     let flags = FONTS.load(Ordering::Relaxed);
     match (f, bold) {

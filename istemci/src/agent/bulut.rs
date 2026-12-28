@@ -293,9 +293,9 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
                 a.log(tr!("🔓 Kilit açıldı: {kim}", kim = who));
             }
         }
-        Komut::Mesaj { baslik, metin, .. } => {
+        Komut::Mesaj { baslik, metin, buyuk, .. } => {
             a.log(tr!("💬 {kim} mesaj gönderdi", kim = who));
-            show_message(me, a, baslik, metin);
+            show_message(me, a, baslik, metin, buyuk);
         }
         Komut::Zil { .. } => {
             a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
@@ -480,7 +480,7 @@ fn receive_file(me: &AgentRef, job: FileJob) {
                 dosya = name,
                 klasor = path.parent().unwrap_or(&dir).display()
             );
-            show_message(me, a, tr!("Öğretmenden yeni dosya").into(), body);
+            show_message(me, a, tr!("Öğretmenden yeni dosya").into(), body, false);
         }
         // Parçalar silinmişse (7 günden eski) dosya Drive eşitlemesiyle gelir; yeniden denenmez.
         Err(e) if e.contains("bulunamadı") => {

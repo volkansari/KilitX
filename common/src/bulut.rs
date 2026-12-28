@@ -303,7 +303,15 @@ pub enum Komut {
     Kilitle { grup: Option<Hedef> },
     KilidiAc { grup: Option<Hedef> },
     // Yalnızca yönetici
-    Mesaj { grup: Option<Hedef>, baslik: String, metin: String },
+    /// `buyuk`: tam ekran ve büyük yazıyla (sınıfta uzaktan okunsun). Önceki sürümler alanı tanımaz,
+    /// mesajı küçük pencerede gösterir.
+    Mesaj {
+        grup: Option<Hedef>,
+        baslik: String,
+        metin: String,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        buyuk: bool,
+    },
     Zil { grup: Option<Hedef> },
     Guc { grup: Option<Hedef>, islem: PowerAction },
     /// Açık bilgisayarlar bu MAC adreslerine kendi ağlarından sihirli paket yayar.
@@ -842,7 +850,10 @@ mod tests {
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"guc","grup":"10-A","islem":"Shutdown"}}"#).unwrap();
         assert!(!i.komut.teacher_allowed());
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":null,"baslik":"B","metin":"M"}}"#).unwrap();
-        assert!(matches!(i.komut, Komut::Mesaj { .. }));
+        assert!(matches!(i.komut, Komut::Mesaj { buyuk: false, .. }));
+        assert!(!serde_json::to_string(&i.komut).unwrap().contains("buyuk"));
+        let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":["@pc:p1|Tahta"],"baslik":"B","metin":"M","buyuk":true}}"#).unwrap();
+        assert!(matches!(i.komut, Komut::Mesaj { buyuk: true, .. }) && i.komut.targets("6-A", "p1") && !i.komut.teacher_allowed());
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"uyandir","macs":["aa:bb:cc:dd:ee:ff"]}}"#).unwrap();
         assert!(i.komut.targets("x", "x") && !i.komut.teacher_allowed());
     }
