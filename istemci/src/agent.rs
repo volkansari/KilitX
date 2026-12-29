@@ -29,6 +29,15 @@ use crate::servis::{self, Machine, SvcReq, SvcResp};
 mod bulut;
 mod oynat;
 
+/// Ekrandaki tam ekran mesaj penceresi.
+struct LargeMessage {
+    child: Child,
+    title: String,
+    body: String,
+    /// Kendiliğinden kapanacağı an
+    until: Instant,
+}
+
 pub struct Agent {
     cfg: ClientConfig,
     hostname: String,
@@ -50,6 +59,8 @@ pub struct Agent {
     countdown: Option<geri_sayim::Running>,
     countdown_child: Option<(Child, ChildStdin)>,
     countdown_gen: u64,
+    /// Kilit açıkken gösterilen tam ekran mesaj (ör. öğrenci çağrısı)
+    large_msg: Option<LargeMessage>,
     last_minute: Option<(NaiveDate, u32)>,
     idle_action_done: bool,
     tm_disabled: bool,
@@ -165,7 +176,12 @@ impl Agent {
                 platform::set_task_manager(false);
                 self.tm_disabled = true;
             }
+            let msg = self.take_large_message();
             self.ensure_lock_ui(me);
+            // Ekrandaki çağrı kalan süresince kilit ekranında sürer.
+            if let Some((title, body, secs)) = msg {
+                self.send_lock(&LockIn::AdminMessage { title, body, large_secs: Some(secs) });
+            }
         } else {
             self.unlocked_by = by;
             self.kill_lock_ui();
@@ -548,6 +564,33 @@ impl Agent {
         }
     }
 
+    /// Tam ekran mesaj penceresini açar; öncekinin yerine geçer (ikisi de öne gelmeye çalışırsa ekran titrer).
+    fn open_large_message(&mut self, title: String, body: String, secs: u32) {
+        self.take_large_message();
+        let until = Instant::now() + Duration::from_secs(u64::from(secs));
+        let data = PopupData { kind: "message".into(), title, body, size: Some(PopupSize::Full), require_approval: false, secs: Some(secs) };
+        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
+        match Command::new(exe).arg("popup").stdin(Stdio::piped()).stdout(Stdio::null()).spawn() {
+            Ok(mut child) => {
+                if let Some(mut stdin) = child.stdin.take() {
+                    let _ = stdin.write_all(serde_json::to_string(&data).unwrap_or_default().as_bytes());
+                }
+                self.large_msg = Some(LargeMessage { child, title: data.title, body: data.body, until });
+            }
+            Err(e) => eprintln!("Mesaj penceresi açılamadı: {e}"),
+        }
+    }
+
+    /// Tam ekran mesaj penceresini kapatır. Hâlâ ekrandaysa başlığı, metni ve kalan süresi (saniye) döner.
+    fn take_large_message(&mut self) -> Option<(String, String, u32)> {
+        let mut m = self.large_msg.take()?;
+        let open = matches!(m.child.try_wait(), Ok(None));
+        let _ = m.child.kill();
+        let _ = m.child.wait();
+        let left = m.until.saturating_duration_since(Instant::now()).as_secs() as u32;
+        (open && left > 0).then_some((m.title, m.body, left))
+    }
+
     fn apply_bundle(&mut self, mut b: ClientBundle) {
         b.drop_shared_cloud();
         if !b.group.is_empty() {
@@ -900,6 +943,7 @@ fn restart_self(me: &AgentRef) {
         a.kill_lock_ui();
         a.kill_timer();
         a.kill_countdown_ui();
+        a.take_large_message();
         a.stop_play("");
     }
     #[cfg(unix)]
@@ -1096,6 +1140,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         countdown: None,
         countdown_child: None,
         countdown_gen: 0,
+        large_msg: None,
         last_minute: None,
         idle_action_done: false,
         tm_disabled: false,
@@ -1829,9 +1874,11 @@ pub(crate) fn otomatik_giris_sonuc(me: &AgentRef, resp: Result<SvcResp, String>)
 fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body: String, large_secs: Option<u32>) {
     if a.locked {
         a.send_lock(&LockIn::AdminMessage { title, body, large_secs });
+    } else if let Some(secs) = large_secs {
+        a.open_large_message(title, body, secs);
     } else {
         drop(a);
-        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: large_secs.map(|_| PopupSize::Full), require_approval: false, secs: large_secs }, None);
+        spawn_popup(me, PopupData { kind: "message".into(), title, body, size: None, require_approval: false, secs: None }, None);
     }
 }
 

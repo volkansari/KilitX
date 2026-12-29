@@ -1,6 +1,7 @@
 //! Bildirim / öğretmen mesajı / "dosya alındı" penceresi.
 
 use std::io::{self, Read, Write};
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, FontFamily, FontId, Layout, Rect, RichText, Stroke, StrokeKind};
 use kilitx_common::html_view;
@@ -16,6 +17,8 @@ struct PopupApp {
     closing: bool,
     /// Linux: "tam ekran" bildirim ekrana henüz sığdırılmadı ("Utility" pencereleri Cinnamon büyütmez)
     fit_pending: bool,
+    /// Tam ekran mesajın monitörü kaplayıp kaplamadığına son bakılan an
+    last_force: Instant,
 }
 
 /// Sınıfta uzaktan okunacak tam ekran mesaj mı? (`Komut::Mesaj` `buyuk`)
@@ -35,20 +38,22 @@ pub fn run() {
         secs: None,
     });
 
-    let mut vb = crate::off_taskbar(egui::ViewportBuilder::default()).with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
-    match data.size {
-        Some(size) => match size.dims() {
-            Some(d) => vb = vb.with_inner_size(d),
-            None => vb = vb.with_maximized(true),
-        },
-        None => vb = vb.with_inner_size([520.0, 340.0]),
-    }
     let large = is_large(&data);
-    // Linux'ta "Utility" pencereleri aşağıda ekrana elle sığdırılır.
-    if large && cfg!(windows) {
-        vb = vb.with_maximized(false).with_decorations(false).with_fullscreen(true);
+    let mut vb = egui::ViewportBuilder::default().with_title(format!("KilitX - {}", data.title)).with_icon(crate::app_icon()).with_always_on_top();
+    if large {
+        // Kilit ekranındaki gibi gerçek tam ekran. "Utility" türü verilmez: Cinnamon o pencereleri tam ekran yapmaz.
+        vb = vb.with_fullscreen(true).with_decorations(false).with_taskbar(false);
+    } else {
+        vb = crate::off_taskbar(vb);
+        match data.size {
+            Some(size) => match size.dims() {
+                Some(d) => vb = vb.with_inner_size(d),
+                None => vb = vb.with_maximized(true),
+            },
+            None => vb = vb.with_inner_size([520.0, 340.0]),
+        }
     }
-    let fit_pending = cfg!(target_os = "linux") && data.size.is_some_and(|s| s.dims().is_none());
+    let fit_pending = !large && cfg!(target_os = "linux") && data.size.is_some_and(|s| s.dims().is_none());
     let options = eframe::NativeOptions { viewport: vb, centered: !large, ..Default::default() };
     let _ = eframe::run_native(
         "KilitX Bildirim",
@@ -58,7 +63,7 @@ pub fn run() {
             if large {
                 html_view::install_fonts(&cc.egui_ctx);
             }
-            Ok(Box::new(PopupApp { data, closing: false, fit_pending }))
+            Ok(Box::new(PopupApp { data, closing: false, fit_pending, last_force: Instant::now() }))
         }),
     );
 }
@@ -143,8 +148,24 @@ pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs
         .inner
 }
 
+impl PopupApp {
+    /// Pencere yöneticisi tam ekranı uygulamadıysa pencereyi monitör boyutuna zorlar (kilit ekranındaki gibi).
+    fn force_fullscreen(&mut self, ctx: &egui::Context) {
+        if self.last_force.elapsed() < Duration::from_secs(1) {
+            return;
+        }
+        self.last_force = Instant::now();
+        let cur = ctx.screen_rect().size();
+        if let Some(m) = ctx.input(|i| i.viewport().monitor_size).filter(|m| cur.x + 1.0 < m.x || cur.y + 1.0 < m.y) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(true));
+            ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::Pos2::ZERO));
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(m));
+        }
+    }
+}
+
 impl eframe::App for PopupApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if self.fit_pending {
             if let Some(size) = ctx.input(|i| i.viewport().monitor_size).filter(|s| s.x > 1.0) {
                 self.fit_pending = false;
@@ -153,6 +174,9 @@ impl eframe::App for PopupApp {
             }
         }
         if is_large(&self.data) {
+            // Sunum, video ya da tam ekran tarayıcı mesajın önüne geçmesin.
+            crate::ust_katman::en_uste_al(frame);
+            self.force_fullscreen(ctx);
             let shown = ctx.input(|i| i.time);
             if show_large(ctx, &self.data.title, &self.data.body, shown, self.data.secs) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
