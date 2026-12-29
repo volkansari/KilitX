@@ -275,6 +275,9 @@ jobs:
             xvfb-run -a sh -c "timeout 12 kilitx-istemci kurulum-sor ad hesap --hesaplar ogrenci & sleep 6; xwininfo -root -tree > /tmp/pencereler; wait || true"
             grep KilitX /tmp/pencereler
             XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
+            # Kilit ekranı Cinnamon pencere yöneticisinde her pencerenin üstünde mi?
+            apt-get install -y --no-install-recommends muffin python3-xlib
+            timeout 180 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" dbus-run-session -- python3 .github/kilit-ustte-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz
           '
 

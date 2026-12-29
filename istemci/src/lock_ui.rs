@@ -57,6 +57,8 @@ struct LockApp {
     cooldown_until: Option<Instant>,
     unlocked_at: Option<Instant>,
     last_focus: Instant,
+    /// Pencereyi sürekli en üstte tutar (önizlemede yok)
+    guard: Option<crate::ust_katman::Koruma>,
     /// Kod paneli açık
     panel: bool,
     /// Panelde son işlem anı
@@ -276,7 +278,10 @@ pub fn run() {
                 sh3.lock().unwrap().stdin_closed = true;
                 ctx.request_repaint();
             });
+            // Pencere henüz görünmüyor: X11'de pencere yöneticisinin dışına ancak şimdi alınabilir.
+            let guard = if preview { None } else { crate::ust_katman::koru(cc) };
             Ok(Box::new(LockApp {
+                guard,
                 sh: sh2,
                 code: String::new(),
                 code_pending: None,
@@ -680,11 +685,10 @@ impl LockApp {
 }
 
 impl eframe::App for LockApp {
-    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         ctx.request_repaint_after(Duration::from_millis(500));
-        // Sonradan "her zaman üstte" olan pencereler kilit ekranının üstüne çıkmasın: her karede yeniden en üste.
-        if !self.preview && self.unlocked_at.is_none() {
-            crate::ust_katman::en_uste_al(frame);
+        if self.unlocked_at.is_some() {
+            self.guard = None;
         }
         let (data, admin, closed) = {
             let s = self.sh.lock().unwrap();

@@ -44,6 +44,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",
     "Win32_System_LibraryLoader",
     "Win32_Graphics_Gdi",
+    # Kilit ekranının önündeki pencerenin gerçekten görünüp görünmediği
+    "Win32_Graphics_Dwm",
     # Müzik / video oynatıcısının ses çıkışı (waveOut)
     "Win32_Media_Audio",
 ] }
@@ -60,7 +62,7 @@ windows = { version = "0.58", features = [
 # Linux uzak masaüstü: X11 ekran görüntüsü ve XTEST ile fare/klavye (saf Rust, sistem kütüphanesi
 # gerektirmez; eframe/winit zaten aynı sürümü kullanır).
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-x11rb = { version = "0.13", features = ["xtest"] }
+x11rb = { version = "0.13", features = ["xtest", "randr"] }
 # Bildirim alanı simgesi ve menüsü (D-Bus; saf Rust, panelin dosya seçme penceresi de aynı sürümü kullanır).
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 

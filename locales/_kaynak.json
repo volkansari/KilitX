@@ -869,9 +869,9 @@
   },
   "Bitiş: {saat}": {
     "yerler": [
-      "istemci/src/lock_ui.rs:100",
-      "istemci/src/lock_ui.rs:126",
-      "istemci/src/lock_ui.rs:127"
+      "istemci/src/lock_ui.rs:102",
+      "istemci/src/lock_ui.rs:128",
+      "istemci/src/lock_ui.rs:129"
     ]
   },
   "Bitti": {
@@ -945,7 +945,7 @@
   },
   "Bu bilgisayar kilitli": {
     "yerler": [
-      "istemci/src/lock_ui.rs:501"
+      "istemci/src/lock_ui.rs:506"
     ]
   },
   "Bu bilgisayarda 1.6 öncesi bir sürüm var: ekran yalnızca izlenebilir. Uzaktan kontrol için istemciyi güncelleyin.": {
@@ -1398,9 +1398,9 @@
   "Doğrulanıyor…": {
     "yerler": [
       "yonetim/src/yetki.rs:253",
-      "istemci/src/lock_ui.rs:638",
-      "istemci/src/lock_ui.rs:661",
-      "istemci/src/lock_ui.rs:868"
+      "istemci/src/lock_ui.rs:643",
+      "istemci/src/lock_ui.rs:666",
+      "istemci/src/lock_ui.rs:872"
     ]
   },
   "Drive hesabı kaydedilemedi: {hata}": {
@@ -2528,7 +2528,7 @@
   },
   "Kapat (Esc)": {
     "yerler": [
-      "istemci/src/lock_ui.rs:553"
+      "istemci/src/lock_ui.rs:558"
     ]
   },
   "Kapatmak için ekrana tıklayın": {
@@ -2618,7 +2618,7 @@
   },
   "Kayıtlı mobil anahtar yok.\nKilit yönetim panelinden açılabilir.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:606"
+      "istemci/src/lock_ui.rs:611"
     ]
   },
   "Kayıtlı yönetici hesabı devre dışı ya da kilitli.": {
@@ -2649,12 +2649,12 @@
   },
   "Kilidi açmak için alttaki “Kilidi Aç” düğmesine dokunun.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:511"
+      "istemci/src/lock_ui.rs:516"
     ]
   },
   "Kilidi açmak için öğretmen USB anahtarını bu bilgisayara takın.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:604"
+      "istemci/src/lock_ui.rs:609"
     ]
   },
   "Kilit": {
@@ -2750,7 +2750,7 @@
   },
   "KilitX Mobil'de “Tahtayı okut” ile kod gösterilir ve sınıfa dosya gönderilir.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:576"
+      "istemci/src/lock_ui.rs:581"
     ]
   },
   "KilitX Pano eklentisiyle tam ekran reklam / duyuru gösteren bilgisayarlar": {
@@ -2966,12 +2966,12 @@
   },
   "Klavyeden de yazabilirsiniz: rakamlar, Geri (sil), Enter (onayla), Esc (kapat).": {
     "yerler": [
-      "istemci/src/lock_ui.rs:671"
+      "istemci/src/lock_ui.rs:676"
     ]
   },
   "Kod {n} haneli olmalı.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:358"
+      "istemci/src/lock_ui.rs:363"
     ]
   },
   "Komut başlatılamadı: {hata}": {
@@ -3893,12 +3893,12 @@
   },
   "SINAV SAATİ": {
     "yerler": [
-      "istemci/src/lock_ui.rs:105"
+      "istemci/src/lock_ui.rs:107"
     ]
   },
   "SINAVINIZ BİTTİ": {
     "yerler": [
-      "istemci/src/lock_ui.rs:91"
+      "istemci/src/lock_ui.rs:93"
     ]
   },
   "Saat": {
@@ -4072,7 +4072,7 @@
   },
   "Sil": {
     "yerler": [
-      "istemci/src/lock_ui.rs:204"
+      "istemci/src/lock_ui.rs:206"
     ]
   },
   "Silinemedi (yönetici yetkisi gerekir): {hata}": {
@@ -4147,7 +4147,7 @@
   },
   "Sunucu bağlantısı yok": {
     "yerler": [
-      "istemci/src/lock_ui.rs:859"
+      "istemci/src/lock_ui.rs:863"
     ]
   },
   "Sunucu keşfi (yönetim bilgisayarı)": {
@@ -4177,12 +4177,12 @@
   },
   "Sunucudan yanıt alınamadı. Tekrar deneyin.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:706"
+      "istemci/src/lock_ui.rs:710"
     ]
   },
   "Sunucuya bağlı": {
     "yerler": [
-      "istemci/src/lock_ui.rs:859"
+      "istemci/src/lock_ui.rs:863"
     ]
   },
   "SÜRE DOLDU!": {
@@ -4274,7 +4274,7 @@
   },
   "Sınav durduruldu": {
     "yerler": [
-      "istemci/src/lock_ui.rs:125"
+      "istemci/src/lock_ui.rs:127"
     ]
   },
   "Sınav durduruldu: {sinav}": {
@@ -4375,7 +4375,7 @@
   },
   "Tamam": {
     "yerler": [
-      "istemci/src/lock_ui.rs:902",
+      "istemci/src/lock_ui.rs:906",
       "istemci/src/popup.rs:212"
     ]
   },
@@ -4483,7 +4483,7 @@
     "yerler": [
       "yonetim/src/win_school.rs:81",
       "yonetim/src/win_transfer.rs:69",
-      "istemci/src/lock_ui.rs:203"
+      "istemci/src/lock_ui.rs:205"
     ]
   },
   "Temizle / Vazgeç": {
@@ -5059,7 +5059,7 @@
   },
   "Yönetim bağlantısı yok: kod bu bilgisayarda doğrulanır.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:673"
+      "istemci/src/lock_ui.rs:678"
     ]
   },
   "Yönetim bilgisayarının adresi:": {
@@ -5764,7 +5764,7 @@
   },
   "veya öğretmen USB anahtarını takın": {
     "yerler": [
-      "istemci/src/lock_ui.rs:677"
+      "istemci/src/lock_ui.rs:682"
     ]
   },
   "v{surum} indiriliyor…": {
@@ -6571,7 +6571,7 @@
   },
   "Çok fazla hatalı deneme. 30 saniye bekleyin.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:312"
+      "istemci/src/lock_ui.rs:317"
     ]
   },
   "Çok fazla hatalı deneme. {n} saniye bekleyin.": {
@@ -6581,7 +6581,7 @@
   },
   "Çok fazla hatalı deneme. {w} sn bekleyin.": {
     "yerler": [
-      "istemci/src/lock_ui.rs:636"
+      "istemci/src/lock_ui.rs:641"
     ]
   },
   "Çok fazla hatalı kod. Bir dakika sonra tekrar deneyin.": {
@@ -6736,7 +6736,7 @@
   },
   "Öğretmenin telefonundaki {n} haneli kodu girin": {
     "yerler": [
-      "istemci/src/lock_ui.rs:642"
+      "istemci/src/lock_ui.rs:647"
     ]
   },
   "Öğretmenler Drive'daki sınıf klasörlerine dosya yükler; yönetim bilgisayarı bu dosyaları indirip öğrenci bilgisayarlarına gönderir. Öğrenci bilgisayarlarında dosyalar KilitX\\Drive\\<klasör> altında eşitlenir. Google hesabına yalnızca bu bilgisayar bağlanır.": {
@@ -7485,7 +7485,7 @@
   },
   "✔  Onayla": {
     "yerler": [
-      "istemci/src/lock_ui.rs:661"
+      "istemci/src/lock_ui.rs:666"
     ]
   },
   "✔ Bağlı — son eşitleme {saat}": {
@@ -7510,7 +7510,7 @@
   },
   "✔ Kilit açılıyor…": {
     "yerler": [
-      "istemci/src/lock_ui.rs:596"
+      "istemci/src/lock_ui.rs:601"
     ]
   },
   "✔ KilitX güncel.": {
@@ -8042,7 +8042,7 @@
   },
   "📱 Telefonla okutun": {
     "yerler": [
-      "istemci/src/lock_ui.rs:573"
+      "istemci/src/lock_ui.rs:578"
     ]
   },
   "📱 Toplu mobil anahtar oluşturuldu: {n} öğretmen": {
@@ -8237,7 +8237,7 @@
   },
   "🔒  Kilidi Aç": {
     "yerler": [
-      "istemci/src/lock_ui.rs:868"
+      "istemci/src/lock_ui.rs:872"
     ]
   },
   "🔒 Bilgisayar, istemciden kilitlendi": {
@@ -8291,7 +8291,7 @@
   },
   "🔓  Kilidi Aç": {
     "yerler": [
-      "istemci/src/lock_ui.rs:547"
+      "istemci/src/lock_ui.rs:552"
     ]
   },
   "🔓 Kilidi Aç": {
