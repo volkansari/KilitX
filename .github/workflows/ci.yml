@@ -275,10 +275,27 @@ jobs:
             xvfb-run -a sh -c "timeout 12 kilitx-istemci kurulum-sor ad hesap --hesaplar ogrenci & sleep 6; xwininfo -root -tree > /tmp/pencereler; wait || true"
             grep KilitX /tmp/pencereler
             XDG_CURRENT_DESKTOP=X-Cinnamon timeout 240 xvfb-run -a dbus-run-session -- python3 .github/tepsi-testi.py
-            # Kilit ekranı Cinnamon pencere yöneticisinde her pencerenin üstünde mi?
-            apt-get install -y --no-install-recommends muffin python3-xlib
-            timeout 180 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" dbus-run-session -- python3 .github/kilit-ustte-testi.py
             sh /tmp/kurulum.run --kaldir --sessiz
+          '
+
+  # Kilit ekranı, Pardus 23'ün pencere yöneticisinde (Cinnamon / muffin) her pencerenin üstünde kalmalı.
+  lock-screen-on-top:
+    name: Lock screen on top (Cinnamon, Pardus 23 / Debian 12)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          bash .github/hata-notu.sh "Kilit ekranı" docker run --rm -v "$PWD":/src -w /src debian:bookworm bash -euc '
+            export DEBIAN_FRONTEND=noninteractive PYTHONUTF8=1
+            apt-get update -q
+            apt-get install -y -q --no-install-recommends build-essential pkg-config cmake curl ca-certificates \
+              libasound2-dev libgtk-3-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libxkbcommon-dev libwayland-dev \
+              xvfb xauth dbus dbus-x11 libxkbcommon-x11-0 libgl1-mesa-dri libgl1 libegl1 muffin python3-xlib
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            . "$HOME/.cargo/env"
+            cargo build -p kilitx-istemci
+            export PATH="$PWD/target/debug:$PATH"
+            timeout 180 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX" dbus-run-session -- python3 .github/kilit-ustte-testi.py
           '
 
   linux-setup-x11:
