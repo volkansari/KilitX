@@ -520,7 +520,7 @@ pub fn apply_to_bundle(b: &mut ClientBundle, id: &str, islem: &Islem) {
                 b.day_lessons = g.clone();
             }
         }
-        Islem::Ayarlar { ayarlar } => b.settings = ayarlar.clone(),
+        Islem::Ayarlar { ayarlar } => b.settings = b.ozel.apply(ayarlar),
         Islem::Gruplar { .. } | Islem::AnahtarEkle { .. } | Islem::AnahtarSil { .. } | Islem::DosyaGonder { .. } => {}
         Islem::DuyuruEkle { duyuru } => {
             b.announcements.retain(|a| a.id != duyuru.id);
@@ -1031,6 +1031,18 @@ mod tests {
         assert!(b.media.is_empty());
         let s: IslemKaydi = serde_json::from_str(r#"{"t":1,"islem":{"tur":"duyuru_sil","no":4}}"#).unwrap();
         assert_eq!(s.islem, Islem::DuyuruSil { no: 4 });
+    }
+
+    /// Telefondan genel ayar değişince bilgisayara özel ayar ezilmez.
+    #[test]
+    fn overlay_keeps_computer_settings() {
+        use crate::models::{BilgisayarAyari, Settings};
+        let mut b = ClientBundle { ozel: BilgisayarAyari { lock_on_start: Some(false), ..Default::default() }, ..Default::default() };
+        let ayarlar = Settings { lock_at_lesson_end: true, ..Default::default() };
+        assert!(ayarlar.lock_on_start);
+        apply_to_bundle(&mut b, "pc1", &Islem::Ayarlar { ayarlar });
+        assert!(!b.settings.lock_on_start);
+        assert!(b.settings.lock_at_lesson_end);
     }
 
     #[test]

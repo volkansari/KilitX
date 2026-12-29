@@ -15,10 +15,14 @@ pub struct SettingsWin {
     new_proc: String,
     new_group: String,
     show_secret: bool,
+    pub pc: crate::win_bilgisayar::BilgisayarForm,
     pub password: crate::win_login::PasswordForm,
     cloud: crate::win_bulut::CloudForm,
     msg: Option<(bool, String)>,
 }
+
+/// "🖥 Bilgisayarlar" sekmesinin sırası
+const PC_TAB: usize = 1;
 
 impl SettingsWin {
     pub fn open_win(&mut self, sh: &SharedRef) {
@@ -26,13 +30,20 @@ impl SettingsWin {
         self.s = s.data.settings.clone();
         self.groups = s.data.groups.clone();
         self.cloud = crate::win_bulut::CloudForm::load(&s.data.bulut);
+        self.pc = crate::win_bilgisayar::BilgisayarForm::load(&s);
         self.msg = None;
         self.open = true;
     }
 
     /// Geliştirme önizlemesi: "📱 Mobil" sekmesi.
     pub fn preview_cloud(&mut self) {
-        self.tab = 5;
+        self.tab = 6;
+    }
+
+    /// Geliştirme önizlemesi: "🖥 Bilgisayarlar" sekmesi.
+    pub fn preview_computers(&mut self) {
+        self.tab = PC_TAB;
+        self.pc.preview();
     }
 
     pub fn show(&mut self, ctx: &egui::Context, sh: &SharedRef) {
@@ -40,15 +51,16 @@ impl SettingsWin {
             return;
         }
         let mut open = self.open;
-        dialog(ctx, tr!("Ayarlar"), &mut open, [660.0, 640.0]).show(ctx, |ui| {
-            tab_bar(ui, &mut self.tab, &[tr!("⚙ Genel"), tr!("🔒 Kilit Ekranı"), tr!("⛔ Engellenenler"), tr!("👥 Gruplar"), tr!("🌐 Ağ"), tr!("📱 Mobil"), tr!("🔐 Panel")]);
+        dialog(ctx, tr!("Ayarlar"), &mut open, [860.0, 660.0]).show(ctx, |ui| {
+            tab_bar(ui, &mut self.tab, &[tr!("⚙ Genel"), tr!("🖥 Bilgisayarlar"), tr!("🔒 Kilit Ekranı"), tr!("⛔ Engellenenler"), tr!("👥 Gruplar"), tr!("🌐 Ağ"), tr!("📱 Mobil"), tr!("🔐 Panel")]);
             egui::ScrollArea::vertical().max_height(500.0).show(ui, |ui| match self.tab {
                 0 => self.general(ui, sh),
-                1 => self.lock_screen(ui),
-                2 => self.blocked(ui),
-                3 => self.groups_tab(ui),
-                4 => self.network(ui, sh),
-                5 => self.cloud.ui(ui, sh),
+                PC_TAB => self.pc.ui(ui, sh, &self.s),
+                2 => self.lock_screen(ui),
+                3 => self.blocked(ui),
+                4 => self.groups_tab(ui),
+                5 => self.network(ui, sh),
+                6 => self.cloud.ui(ui, sh),
                 _ => self.password.ui(ui, sh, &mut self.msg),
             });
             status_line(ui, &self.msg);
@@ -60,12 +72,14 @@ impl SettingsWin {
                     s.data.settings = self.s.clone();
                     kilitx_common::i18n::set_language(&self.s.dil);
                     s.data.groups = self.groups.clone();
+                    self.pc.save(&mut s);
+                    self.groups = s.data.groups.clone();
                     s.save();
                     s.push_bundles();
                     s.log(tr!("Ayarlar güncellendi ve bilgisayarlara gönderildi"));
                     self.msg = Some((true, tr!("Kaydedildi ve tüm bilgisayarlara gönderildi.").into()));
                 }
-                if ui.button(tr!("Varsayılan")).clicked() {
+                if self.tab != PC_TAB && ui.button(tr!("Varsayılan")).clicked() {
                     self.s = Settings::default();
                     self.msg = Some((true, tr!("Varsayılan değerler yüklendi (kaydetmeyi unutmayın).").into()));
                 }
@@ -147,6 +161,7 @@ impl SettingsWin {
         });
         section(ui, tr!("Kilitleme"), |ui| {
             ui.checkbox(&mut self.s.lock_on_start, tr!("Bilgisayar açıldığında kilitli başlasın"));
+            ui.weak(tr!("Tek tek bilgisayarlar için \"🖥 Bilgisayarlar\" sekmesinden farklı ayarlanabilir."));
             ui.checkbox(&mut self.s.lock_at_lesson_end, tr!("Her ders bitiminde (teneffüste) otomatik kilitlensin"));
             ui.checkbox(&mut self.s.lock_on_usb_removal, tr!("USB anahtarla açılan bilgisayar, USB çıkarılınca tekrar kilitlensin"));
             ui.checkbox(&mut self.s.disable_task_manager, tr!("Kilitliyken Görev Yöneticisi engellensin (Windows)"));

@@ -1118,7 +1118,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
     if resume.is_some() {
         cfg.save();
     }
-    let lock_on_start = resume.unwrap_or_else(|| cfg.bundle.as_ref().map(|b| b.settings.lock_on_start).unwrap_or(true));
+    let lock_on_start = cfg.starts_locked(resume);
     // Kilitli başlanacaksa set_locked adı siler.
     let now = crate::config::Unlocked::now(String::new());
     let unlocked_by = cfg.unlocked.as_ref().filter(|u| u.still(&now)).map(|u| u.by.clone());

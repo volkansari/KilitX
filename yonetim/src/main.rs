@@ -20,6 +20,7 @@ mod update;
 mod widgets;
 mod win_announce;
 mod web_yayin;
+mod win_bilgisayar;
 mod win_bulut;
 mod win_clientupdate;
 mod win_control;
@@ -44,7 +45,7 @@ mod win_transfer;
 use eframe::egui;
 
 /// Geliştirme önizlemesi (yalnızca debug derlemede; sürümde derlenmez): `KILITX_PANEL_ONIZLEME=duyuru|liste|toplu|qr`
-/// ya da örnek bilgisayarlarla `ana|drive|guncelle|kontrol|transfer|oynat|medya|bulut|masaustu`.
+/// ya da örnek bilgisayarlarla `ana|drive|guncelle|kontrol|transfer|oynat|medya|bulut|masaustu|bilgisayarlar`.
 /// Ağ başlatılmaz, giriş atlanır ve istenen pencere örnek verilerle açılır. `KILITX_DATA` ile boş bir
 /// veri klasörü verilmelidir; örnek veriler oraya yazılır.
 pub fn preview() -> Option<String> {

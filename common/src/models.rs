@@ -350,6 +350,57 @@ impl Default for Settings {
     }
 }
 
+/// Tek bir bilgisayara özel ayarlar: `None` olanlarda genel ayar ([`Settings`]) geçerlidir. Panel, bilgisayara
+/// giden ayarları bunlarla birleştirip gönderir; bu yüzden eski istemcilerde de çalışır.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct BilgisayarAyari {
+    pub lock_on_start: Option<bool>,
+    pub lock_at_lesson_end: Option<bool>,
+    pub lock_on_usb_removal: Option<bool>,
+    pub disable_task_manager: Option<bool>,
+    pub stop_sound_on_lock: Option<bool>,
+    pub bell_at_lesson_end: Option<bool>,
+    pub bell_at_lesson_start: Option<bool>,
+    pub show_lesson_timer: Option<bool>,
+    pub show_media: Option<bool>,
+    /// `Some(false)`: bilgisayar kendiliğinden kapanmaz (saatli, son ders ve boşta kapanma). `Some(true)`
+    /// genel ayarla aynıdır.
+    pub auto_shutdown: Option<bool>,
+}
+
+impl BilgisayarAyari {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+
+    /// Genel ayarların bu bilgisayarda geçerli hâli.
+    pub fn apply(&self, general: &Settings) -> Settings {
+        let mut s = general.clone();
+        for (own, target) in [
+            (self.lock_on_start, &mut s.lock_on_start),
+            (self.lock_at_lesson_end, &mut s.lock_at_lesson_end),
+            (self.lock_on_usb_removal, &mut s.lock_on_usb_removal),
+            (self.disable_task_manager, &mut s.disable_task_manager),
+            (self.stop_sound_on_lock, &mut s.stop_sound_on_lock),
+            (self.bell_at_lesson_end, &mut s.bell_at_lesson_end),
+            (self.bell_at_lesson_start, &mut s.bell_at_lesson_start),
+            (self.show_lesson_timer, &mut s.show_lesson_timer),
+            (self.show_media, &mut s.show_media),
+        ] {
+            if let Some(v) = own {
+                *target = v;
+            }
+        }
+        if self.auto_shutdown == Some(false) {
+            s.shutdown_times.iter_mut().for_each(|t| t.enabled = false);
+            s.shutdown_after_last_lesson = false;
+            s.idle_action = IdleAction::KeepRunning;
+        }
+        s
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub enum KeyKind {
     /// Argon2 PHC biçiminde şifre özeti.
@@ -399,7 +450,11 @@ pub struct ClientBundle {
     pub exams: Vec<crate::sinav::Exam>,
     pub announcements: Vec<Announcement>,
     pub notifications: Vec<Notification>,
+    /// Bu bilgisayarda geçerli ayarlar (genel ayarlar ve `ozel` birleştirilmiş)
     pub settings: Settings,
+    /// Bu bilgisayara özel ayarlar: panel kapalıyken telefondan genel ayar değişirse yeniden uygulanır.
+    #[serde(skip_serializing_if = "BilgisayarAyari::is_empty")]
+    pub ozel: BilgisayarAyari,
     pub keys: Vec<KeyEntry>,
     pub lab_secret: String,
     pub group: String,

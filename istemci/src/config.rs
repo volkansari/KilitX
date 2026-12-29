@@ -120,6 +120,12 @@ impl ClientConfig {
     pub fn settings(&self) -> Settings {
         self.bundle.as_ref().map(|b| b.settings.clone()).unwrap_or_default()
     }
+
+    /// İstemci başlarken ekran kilitlensin mi? Uzaktan güncellemeden sonra önceki durum (`resume`) sürer;
+    /// panelden henüz ayar gelmediyse kilitli başlar.
+    pub fn starts_locked(&self, resume: Option<bool>) -> bool {
+        resume.unwrap_or_else(|| self.settings().lock_on_start)
+    }
 }
 
 fn backup_path(path: &Path) -> PathBuf {
@@ -151,6 +157,17 @@ mod tests {
         // Yeniden uygulanınca eski kimlik korunur.
         assert!(!c.adopt(&m));
         assert_eq!(c.old_id, "hesap2");
+    }
+
+    #[test]
+    fn starts_locked_unless_panel_says_otherwise() {
+        let mut c = ClientConfig::default();
+        assert!(c.starts_locked(None), "varsayılan kilitli");
+        let mut b = ClientBundle::default();
+        b.settings.lock_on_start = false;
+        c.bundle = Some(b);
+        assert!(!c.starts_locked(None));
+        assert!(c.starts_locked(Some(true)), "güncellemeden önce kilitliydi");
     }
 
     #[test]

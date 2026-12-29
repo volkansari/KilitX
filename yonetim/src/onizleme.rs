@@ -41,7 +41,12 @@ pub fn load(sh: &SharedRef) {
             let (width, height) = (img.width() as u32, img.height() as u32);
             s.screens.insert(id.clone(), ScreenImage { image: Some(Arc::new(img.clone())), width, height, seq: 1, error: None });
         }
-        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, oynatma: true, ffmpeg: true, ..Default::default() };
+        let otomatik = kilitx_common::otomatik_giris::Durum {
+            hesaplar: vec!["ogrenci".into(), "ogretmen".into()],
+            hesap: if i == 1 { String::new() } else { "ogrenci".into() },
+            ..Default::default()
+        };
+        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, oynatma: true, ffmpeg: true, otomatik_giris: Some(otomatik), ..Default::default() };
         let oynatma = (online && !locked).then(|| OynatmaDurumu {
             hal: OynatmaHali::Oynuyor,
             ad: "belgesel.mp4".into(),

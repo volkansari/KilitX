@@ -1,0 +1,435 @@
+//! Ayarlar penceresinin "🖥 Bilgisayarlar" sekmesi: bilgisayarların adı, grubu ve genel ayarlardan farkları
+//! (kilitli / kilitsiz açılma, ders sonu kilidi, zil, kapanma...). Otomatik oturum ayrı pencerede ayarlanır
+//! ([`crate::win_otomatik`]): hesabın şifresi ayar dosyasına yazılmaz, bilgisayarın servisine şifreli gider.
+//!
+//! Değişiklikler "Kaydet"e kadar taslaktır; yalnızca değiştirilen alanlar yazılır.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use eframe::egui::{self, Color32, RichText};
+use kilitx_common::models::{BilgisayarAyari, IdleAction, Settings};
+use kilitx_common::tr;
+
+use crate::state::{lock, Shared, SharedRef};
+use crate::widgets::section;
+
+#[derive(Clone, Default, PartialEq)]
+struct Satir {
+    ad: String,
+    grup: String,
+    ayar: BilgisayarAyari,
+}
+
+#[derive(Default)]
+pub struct BilgisayarForm {
+    /// İstemci kimliği -> düzenlenen değerler
+    taslak: BTreeMap<String, Satir>,
+    /// Son yüklenen / kaydedilen değerler
+    ilk: BTreeMap<String, Satir>,
+    secili: BTreeSet<String>,
+    ara: String,
+    /// Otomatik Giriş penceresi bu bilgisayarlar için açılsın
+    pub auto_login_request: Option<Vec<String>>,
+}
+
+/// Ayarın `BilgisayarAyari` içindeki yeri
+type Alan = fn(&mut BilgisayarAyari) -> &mut Option<bool>;
+
+/// [`alanlar`] içinde "Kendiliğinden kapansın" satırının sırası
+const KAPANMA: usize = 4;
+
+/// Açılışta kilitleme dışındaki, bilgisayara özel verilebilen ayarlar: etiket, alan ve genel ayardaki değeri.
+fn alanlar(s: &Settings) -> Vec<(&'static str, Alan, bool)> {
+    let kapanma = s.shutdown_after_last_lesson || s.idle_action == IdleAction::Shutdown || s.shutdown_times.iter().any(|t| t.enabled);
+    vec![
+        (tr!("Ders bitiminde kilitlensin"), |a| &mut a.lock_at_lesson_end, s.lock_at_lesson_end),
+        (tr!("USB anahtar çıkarılınca kilitlensin"), |a| &mut a.lock_on_usb_removal, s.lock_on_usb_removal),
+        (tr!("Kilitliyken Görev Yöneticisi engellensin"), |a| &mut a.disable_task_manager, s.disable_task_manager),
+        (tr!("Kilitlenince ses durdurulsun"), |a| &mut a.stop_sound_on_lock, s.stop_sound_on_lock),
+        (tr!("Kendiliğinden kapansın"), |a| &mut a.auto_shutdown, kapanma),
+        (tr!("Ders bitiminde zil çalsın"), |a| &mut a.bell_at_lesson_end, s.bell_at_lesson_end),
+        (tr!("Ders başlangıcında zil çalsın"), |a| &mut a.bell_at_lesson_start, s.bell_at_lesson_start),
+        (tr!("Ders sayacı gösterilsin"), |a| &mut a.show_lesson_timer, s.show_lesson_timer),
+        (tr!("Kilit ekranında resim / video gösterilsin"), |a| &mut a.show_media, s.show_media),
+    ]
+}
+
+fn acilis_metni(kilitli: bool) -> &'static str {
+    if kilitli {
+        tr!("🔒 Kilitli")
+    } else {
+        tr!("🔓 Kilitsiz")
+    }
+}
+
+fn evet_hayir(v: bool) -> &'static str {
+    if v {
+        tr!("Evet")
+    } else {
+        tr!("Hayır")
+    }
+}
+
+/// Seçilenlerin ortak değeri; farklıysa `None`.
+fn ortak<T: PartialEq>(mut it: impl Iterator<Item = T>) -> Option<T> {
+    let ilk = it.next()?;
+    it.all(|v| v == ilk).then_some(ilk)
+}
+
+/// "Genel ayar / evet / hayır" seçimi. `deger` `None`: seçilenlerde farklı. Dönen: yeni seçim.
+fn uclu_secim(
+    ui: &mut egui::Ui,
+    salt: impl std::hash::Hash,
+    deger: Option<Option<bool>>,
+    genel: bool,
+    metin: fn(bool) -> &'static str,
+    evet_var: bool,
+) -> Option<Option<bool>> {
+    let genel_metin = tr!("Genel ayar ({deger})", deger = metin(genel));
+    let secili = match deger {
+        None => tr!("(farklı)").to_string(),
+        Some(None) => genel_metin.clone(),
+        Some(Some(v)) => metin(v).to_string(),
+    };
+    let mut yeni = None;
+    egui::ComboBox::from_id_salt(salt).width(170.0).selected_text(secili).show_ui(ui, |ui| {
+        let mut sec = |ui: &mut egui::Ui, v: Option<bool>, t: &str| {
+            if ui.selectable_label(deger == Some(v), t).clicked() {
+                yeni = Some(v);
+            }
+        };
+        sec(ui, None, &genel_metin);
+        if evet_var {
+            sec(ui, Some(true), metin(true));
+        }
+        sec(ui, Some(false), metin(false));
+    });
+    yeni
+}
+
+fn satirlar(s: &Shared) -> BTreeMap<String, Satir> {
+    s.clients
+        .values()
+        .map(|c| {
+            let ayar = s.data.client_settings.get(&c.id).cloned().unwrap_or_default();
+            (c.id.clone(), Satir { ad: c.hostname.clone(), grup: c.group.clone(), ayar })
+        })
+        .collect()
+}
+
+impl BilgisayarForm {
+    pub fn load(s: &Shared) -> Self {
+        let ilk = satirlar(s);
+        BilgisayarForm { taslak: ilk.clone(), ilk, ..Default::default() }
+    }
+
+    /// Geliştirme önizlemesi için örnek seçim ve ayar.
+    pub fn preview(&mut self) {
+        self.secili.insert("ornek-0".into());
+        if let Some(r) = self.taslak.get_mut("ornek-0") {
+            r.ayar.lock_on_start = Some(false);
+            r.ayar.auto_shutdown = Some(false);
+        }
+    }
+
+    /// Pencere açıkken bağlanan ya da silinen bilgisayarları, düzenlenmemiş satırların başka yerden
+    /// (telefon, ana ekran) değişen değerlerini alır.
+    fn sync(&mut self, simdi: BTreeMap<String, Satir>) {
+        self.taslak.retain(|id, _| simdi.contains_key(id));
+        self.secili.retain(|id| simdi.contains_key(id));
+        for (id, yeni) in &simdi {
+            match (self.taslak.get_mut(id), self.ilk.get(id)) {
+                (Some(t), Some(i)) if yeni != i => {
+                    if t.ad == i.ad {
+                        t.ad = yeni.ad.clone();
+                    }
+                    if t.grup == i.grup {
+                        t.grup = yeni.grup.clone();
+                    }
+                    if t.ayar == i.ayar {
+                        t.ayar = yeni.ayar.clone();
+                    }
+                }
+                (Some(_), _) => {}
+                (None, _) => {
+                    self.taslak.insert(id.clone(), yeni.clone());
+                }
+            }
+        }
+        self.ilk = simdi;
+    }
+
+    /// Değişen satırları panelin verisine yazar. Ayarları bilgisayarlara çağıran gönderir (`push_bundles`).
+    pub fn save(&mut self, s: &mut Shared) {
+        self.sync(satirlar(s));
+        for (id, t) in &self.taslak {
+            let Some(i) = self.ilk.get(id).filter(|i| *i != t) else { continue };
+            if t.ayar != i.ayar {
+                s.set_client_settings(id, t.ayar.clone());
+            }
+            if t.grup != i.grup {
+                s.set_group(id, &t.grup);
+            }
+            if t.ad.trim() != i.ad {
+                s.set_name(id, &t.ad);
+            }
+        }
+        *self = BilgisayarForm { secili: std::mem::take(&mut self.secili), ara: std::mem::take(&mut self.ara), ..Self::load(s) };
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui, sh: &SharedRef, genel: &Settings) {
+        // Kimlik -> (çevrimiçi, otomatik oturum hesabı)
+        let (canli, gruplar) = {
+            let s = lock(sh);
+            self.sync(satirlar(&s));
+            let canli: BTreeMap<String, (bool, Option<String>)> = s
+                .clients
+                .values()
+                .map(|c| (c.id.clone(), (c.online, c.ext.info.otomatik_giris.as_ref().map(|d| d.hesap.clone()))))
+                .collect();
+            (canli, s.all_groups())
+        };
+        if self.taslak.is_empty() {
+            ui.weak(tr!("Henüz bilgisayar yok. Öğrenci bilgisayarları bağlanınca burada listelenir."));
+            return;
+        }
+        let ara = self.ara.trim().to_lowercase();
+        let mut gorunen: Vec<String> = self
+            .taslak
+            .iter()
+            .filter(|(id, r)| {
+                ara.is_empty() || self.secili.contains(*id) || r.ad.to_lowercase().contains(&ara) || r.grup.to_lowercase().contains(&ara)
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        // Sıra kayıtlı ada göredir: ad yazılırken satır yer değiştirmesin.
+        gorunen.sort_by_key(|id| (self.ilk.get(id).map(|r| r.ad.to_lowercase()), id.clone()));
+
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.ara).hint_text(tr!("🔍 Ad ya da grup ara")).desired_width(220.0));
+            if ui.button(tr!("Tümünü Seç")).clicked() {
+                self.secili.extend(gorunen.iter().cloned());
+            }
+            if ui.button(tr!("Seçimi Kaldır")).clicked() {
+                self.secili.clear();
+            }
+        });
+        ui.add_space(4.0);
+        let ozel_alanlar = alanlar(genel);
+        egui::ScrollArea::vertical().id_salt("bilgisayar-listesi").max_height(190.0).auto_shrink([false, true]).show(ui, |ui| {
+            egui::Grid::new("bilgisayar-tablosu").striped(true).num_columns(6).spacing([14.0, 6.0]).show(ui, |ui| {
+                ui.label("");
+                ui.strong(tr!("Bilgisayar"));
+                ui.strong(tr!("Grup"));
+                ui.strong(tr!("Açılışta"));
+                ui.strong(tr!("Otomatik oturum"));
+                ui.strong(tr!("Özel ayar"));
+                ui.end_row();
+                for id in &gorunen {
+                    let (Some(r), Some((online, hesap))) = (self.taslak.get_mut(id), canli.get(id)) else { continue };
+                    let mut sec = self.secili.contains(id);
+                    if ui.checkbox(&mut sec, "").changed() {
+                        if sec {
+                            self.secili.insert(id.clone());
+                        } else {
+                            self.secili.remove(id);
+                        }
+                    }
+                    let ad = RichText::new(&r.ad);
+                    ui.label(if *online { ad } else { ad.weak() }).on_hover_text(if *online { tr!("çevrimiçi") } else { tr!("çevrimdışı") });
+                    ui.label(if r.grup.is_empty() { "-" } else { &r.grup });
+                    if let Some(v) = uclu_secim(ui, ("acilis", id), Some(r.ayar.lock_on_start), genel.lock_on_start, acilis_metni, true) {
+                        r.ayar.lock_on_start = v;
+                    }
+                    let metin = match hesap {
+                        Some(h) if !h.is_empty() => format!("🔑 {h}"),
+                        Some(_) => tr!("kapalı").to_string(),
+                        None => "-".to_string(),
+                    };
+                    if ui.add_enabled(*online, egui::Button::new(metin).small()).on_hover_text(tr!("Otomatik oturum açılacak hesabı ayarla")).clicked() {
+                        self.auto_login_request = Some(vec![id.clone()]);
+                    }
+                    let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count();
+                    if n == 0 {
+                        ui.weak("-");
+                    } else {
+                        ui.label(n.to_string());
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+        ui.add_space(6.0);
+
+        let ids: Vec<String> = self.secili.iter().cloned().collect();
+        if ids.is_empty() {
+            ui.weak(tr!("Ad, grup ve diğer ayarlar için listeden bir ya da birkaç bilgisayar seçin."));
+        } else {
+            section(ui, &tr!("Seçili {n} bilgisayarın ayarları", n = ids.len()), |ui| self.secili_ui(ui, &ids, genel, &gruplar, &canli));
+        }
+        ui.weak(tr!(
+            "\"Genel ayar\" seçiliyken ⚙ Genel sekmesindeki değer geçerlidir. Kapalı bilgisayara ayar, açılıp panele \
+             bağlanınca ulaşır; kilitli / kilitsiz açılma bir sonraki açılıştan itibaren uygulanır."
+        ));
+    }
+
+    fn secili_ui(
+        &mut self,
+        ui: &mut egui::Ui,
+        ids: &[String],
+        genel: &Settings,
+        gruplar: &[String],
+        canli: &BTreeMap<String, (bool, Option<String>)>,
+    ) {
+        // İki sütun hâlinde: etiket + seçim, etiket + seçim
+        let mut hucre = 0;
+        let mut bitir = move |ui: &mut egui::Ui| {
+            hucre += 1;
+            if hucre % 2 == 0 {
+                ui.end_row();
+            }
+        };
+        egui::Grid::new("bilgisayar-ayarlari").num_columns(4).spacing([14.0, 6.0]).show(ui, |ui| {
+            if let [id] = ids {
+                if let Some(r) = self.taslak.get_mut(id) {
+                    ui.label(tr!("Bilgisayar adı"));
+                    ui.add(egui::TextEdit::singleline(&mut r.ad).char_limit(60).desired_width(160.0))
+                        .on_hover_text(tr!("Boş bırakılırsa bilgisayarın kendi adı kullanılır."));
+                    bitir(ui);
+                }
+            }
+            ui.label(tr!("Grup"));
+            let grup = ortak(ids.iter().filter_map(|id| self.taslak.get(id)).map(|r| r.grup.clone()));
+            let secili = match &grup {
+                None => tr!("(farklı)"),
+                Some(g) if g.is_empty() => tr!("(grupsuz)"),
+                Some(g) => g,
+            };
+            let mut yeni_grup = None;
+            egui::ComboBox::from_id_salt("bilgisayar-grubu").width(170.0).selected_text(secili).show_ui(ui, |ui| {
+                if ui.selectable_label(grup.as_deref() == Some(""), tr!("(grupsuz)")).clicked() {
+                    yeni_grup = Some(String::new());
+                }
+                for g in gruplar {
+                    if ui.selectable_label(grup.as_ref() == Some(g), g).clicked() {
+                        yeni_grup = Some(g.clone());
+                    }
+                }
+            });
+            if let Some(g) = yeni_grup {
+                self.her_biri(ids, |r| r.grup = g.clone());
+            }
+            bitir(ui);
+
+            ui.label(tr!("Bilgisayar açılınca"));
+            self.ayar_secimi(ui, ids, "acilis-secili", |a| &mut a.lock_on_start, genel.lock_on_start, acilis_metni, true);
+            bitir(ui);
+
+            ui.label(tr!("Otomatik oturum"));
+            let online: Vec<String> = ids.iter().filter(|id| canli.get(*id).is_some_and(|c| c.0)).cloned().collect();
+            if ui
+                .add_enabled(!online.is_empty(), egui::Button::new(tr!("🔑 Hesabı ayarla…")))
+                .on_disabled_hover_text(tr!("Bilgisayar açık olmalı."))
+                .clicked()
+            {
+                self.auto_login_request = Some(online);
+            }
+            bitir(ui);
+
+            for (i, (etiket, alan, genel_deger)) in alanlar(genel).into_iter().enumerate() {
+                ui.label(etiket);
+                // Kapanma saatleri genel ayardadır: tek bilgisayarda yalnızca kapatılabilir.
+                let evet_var = i != KAPANMA;
+                self.ayar_secimi(ui, ids, ("ayar", i), alan, genel_deger, evet_hayir, evet_var);
+                bitir(ui);
+            }
+        });
+        let acik = ids.iter().any(|id| {
+            self.taslak.get(id).is_some_and(|r| !r.ayar.lock_on_start.unwrap_or(genel.lock_on_start))
+                && canli.get(id).and_then(|c| c.1.as_ref()).is_some_and(|h| !h.is_empty())
+        });
+        if acik {
+            ui.colored_label(
+                Color32::from_rgb(170, 110, 0),
+                tr!("⚠ Hem otomatik oturum açan hem kilitsiz açılan bilgisayarı, açan herkes şifresiz kullanabilir."),
+            );
+        }
+        if ui.button(tr!("↺ Seçilenlerde genel ayarlara dön")).clicked() {
+            self.her_biri(ids, |r| r.ayar = BilgisayarAyari::default());
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn ayar_secimi(
+        &mut self,
+        ui: &mut egui::Ui,
+        ids: &[String],
+        salt: impl std::hash::Hash,
+        alan: Alan,
+        genel: bool,
+        metin: fn(bool) -> &'static str,
+        evet_var: bool,
+    ) {
+        let deger = ortak(ids.iter().filter_map(|id| self.taslak.get(id)).map(|r| *alan(&mut r.ayar.clone())));
+        if let Some(v) = uclu_secim(ui, salt, deger, genel, metin, evet_var) {
+            self.her_biri(ids, |r| *alan(&mut r.ayar) = v);
+        }
+    }
+
+    fn her_biri(&mut self, ids: &[String], f: impl Fn(&mut Satir)) {
+        for id in ids {
+            if let Some(r) = self.taslak.get_mut(id) {
+                f(r);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn draft_saves_only_changes() {
+        let dir = std::env::temp_dir().join(format!("kilitx-bilgisayar-sekmesi-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        for (id, ad) in [("a", "Tahta A"), ("b", "Tahta B")] {
+            s.data.known.insert(id.into(), crate::state::KnownClient { hostname: ad.into(), ..Default::default() });
+        }
+        s.save();
+        let sh2 = Shared::for_test(s.data_path().clone());
+        drop(s);
+        let mut s = lock(&sh2);
+        let mut f = BilgisayarForm::load(&s);
+        f.her_biri(&["a".into(), "b".into()], |r| r.ayar.lock_on_start = Some(false));
+        f.taslak.get_mut("a").unwrap().ad = "Laboratuvar 1".into();
+        // Pencere açıkken başka yerden yapılan değişiklik kaydedince geri alınmaz.
+        s.set_group("b", "10-A");
+        f.save(&mut s);
+        assert!(!s.bundle_for("", "a").settings.lock_on_start);
+        assert!(!s.bundle_for("", "b").settings.lock_on_start);
+        assert_eq!(s.clients["a"].hostname, "Laboratuvar 1");
+        assert_eq!(s.clients["b"].group, "10-A");
+        assert!(!s.data.client_names.contains_key("b"));
+        f.her_biri(&["a".into()], |r| r.ayar = BilgisayarAyari::default());
+        f.save(&mut s);
+        assert_eq!(s.data.client_settings.keys().collect::<Vec<_>>(), ["b"]);
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn shutdown_row() {
+        let mut a = BilgisayarAyari::default();
+        *(alanlar(&Settings::default())[KAPANMA].1)(&mut a) = Some(false);
+        assert_eq!(a.auto_shutdown, Some(false));
+    }
+
+    #[test]
+    fn mixed_values() {
+        assert_eq!(ortak([Some(true), Some(true)].into_iter()), Some(Some(true)));
+        assert_eq!(ortak([Some(true), None].into_iter()), None);
+    }
+}

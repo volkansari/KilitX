@@ -31,6 +31,8 @@ pub struct ServerData {
     pub client_groups: HashMap<String, String>,
     /// Yöneticinin verdiği ad (istemci kimliği -> ad); yoksa bilgisayarın kendi adı görünür
     pub client_names: HashMap<String, String>,
+    /// Bilgisayara özel ayarlar (istemci kimliği -> genel ayarlardan farkları)
+    pub client_settings: HashMap<String, kilitx_common::models::BilgisayarAyari>,
     /// İstemci kimliği -> uygulanmış son kurulum adının kimliği
     pub setup_ids: HashMap<String, String>,
     pub known: BTreeMap<String, KnownClient>,
@@ -367,6 +369,7 @@ impl Shared {
     pub fn bundle_for(&self, group: &str, id: &str) -> ClientBundle {
         let now = Local::now().naive_local();
         let today = now.date();
+        let ozel = self.data.client_settings.get(id).cloned().unwrap_or_default();
         ClientBundle {
             school: self.data.school.clone(),
             lessons: self.data.lessons.clone(),
@@ -386,7 +389,8 @@ impl Shared {
                 .filter(|n| n.targets(group, id) && n.is_active(today))
                 .cloned()
                 .collect(),
-            settings: self.data.settings.clone(),
+            settings: ozel.apply(&self.data.settings),
+            ozel,
             // Mobil anahtarların gizli değeri öğrenci bilgisayarlarına gönderilmez.
             keys: self.data.keys.iter().filter(|k| !matches!(k.kind, KeyKind::Mobile { .. })).cloned().collect(),
             lab_secret: self.data.lab_secret.clone(),
@@ -793,6 +797,7 @@ impl Shared {
         self.data.known.remove(id);
         self.data.client_groups.remove(id);
         self.data.client_names.remove(id);
+        self.data.client_settings.remove(id);
         self.data.setup_ids.remove(id);
         self.data.service_keys.remove(id);
         self.key_conflicts.remove(id);
@@ -828,7 +833,11 @@ impl Shared {
         for old in dups {
             let name = self.data.client_names.get(&old).cloned().filter(|_| !self.data.client_names.contains_key(id));
             let group = self.data.client_groups.get(&old).cloned().filter(|_| !self.data.client_groups.contains_key(id));
+            let ozel = self.data.client_settings.get(&old).cloned().filter(|_| !self.data.client_settings.contains_key(id));
             self.forget(&old);
+            if let Some(o) = ozel {
+                self.data.client_settings.insert(id.to_string(), o);
+            }
             if let Some(n) = name {
                 self.set_name(id, &n);
             }
@@ -850,6 +859,15 @@ impl Shared {
         self.data.setup_ids.insert(id.to_string(), setup_id.to_string());
         self.set_name(id, &name);
         Some(name)
+    }
+
+    /// Bilgisayara özel ayarları değiştirir (boş: genel ayarlar geçerli). Kaydetmez ve göndermez.
+    pub fn set_client_settings(&mut self, id: &str, ozel: kilitx_common::models::BilgisayarAyari) {
+        if ozel.is_empty() {
+            self.data.client_settings.remove(id);
+        } else {
+            self.data.client_settings.insert(id.to_string(), ozel);
+        }
     }
 
     /// Bilgisayara KilitX'te görünecek bir ad verir (boş: bilgisayarın kendi adı).
@@ -980,6 +998,35 @@ mod tests {
     }
 
     #[test]
+    fn computer_settings_override_general_ones() {
+        use kilitx_common::models::{BilgisayarAyari, IdleAction};
+        let dir = std::env::temp_dir().join(format!("kilitx-ozel-ayar-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        s.data.settings.idle_action = IdleAction::Shutdown;
+        // Varsayılan: kilitli açılır.
+        assert!(s.bundle_for("", "pc").settings.lock_on_start);
+        s.set_client_settings("pc", BilgisayarAyari { lock_on_start: Some(false), auto_shutdown: Some(false), ..Default::default() });
+        let b = s.bundle_for("", "pc");
+        assert!(!b.settings.lock_on_start);
+        assert!(b.settings.shutdown_times.iter().all(|t| !t.enabled));
+        assert_eq!(b.settings.idle_action, IdleAction::KeepRunning);
+        assert_eq!(s.bundle_for("", "baska").settings, s.data.settings);
+        // Genel ayar kilitsizken tek bilgisayar kilitli açılabilir.
+        s.data.settings.lock_on_start = false;
+        s.set_client_settings("pc", BilgisayarAyari { lock_on_start: Some(true), ..Default::default() });
+        assert!(s.bundle_for("", "pc").settings.lock_on_start);
+        s.save();
+        let kayit: ServerData = load_json(s.data_path()).unwrap();
+        assert_eq!(kayit.client_settings["pc"].lock_on_start, Some(true));
+        s.set_client_settings("pc", BilgisayarAyari::default());
+        assert!(s.data.client_settings.is_empty());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn same_mac_records_are_merged() {
         let dir = std::env::temp_dir().join(format!("kilitx-birlestir-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -1019,10 +1066,14 @@ mod tests {
         );
         s.data.client_names.insert("hesap".into(), "Tahta 10-A".into());
         s.data.client_groups.insert("kurulum".into(), "10-A".into());
+        let ozel = kilitx_common::models::BilgisayarAyari { lock_on_start: Some(false), ..Default::default() };
+        s.set_client_settings("hesap", ozel.clone());
         assert_eq!(s.merge_same_machine("yok"), None);
         assert_eq!(s.merge_same_machine("yeni").as_deref(), Some("Tahta 10-A"));
         assert_eq!(s.data.known.keys().collect::<Vec<_>>(), ["acik", "baska", "rastgele", "yeni"]);
         assert_eq!((s.data.client_names["yeni"].as_str(), s.data.client_groups["yeni"].as_str()), ("Tahta 10-A", "10-A"));
+        assert_eq!(s.data.client_settings.get("yeni"), Some(&ozel));
+        assert!(!s.data.client_settings.contains_key("hesap"));
         assert_eq!(s.merge_same_machine("yeni"), None);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);

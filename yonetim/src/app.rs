@@ -174,6 +174,10 @@ impl App {
                             app.settings.open_win(&app.sh);
                             app.settings.preview_cloud();
                         }
+                        "bilgisayarlar" => {
+                            app.settings.open_win(&app.sh);
+                            app.settings.preview_computers();
+                        }
                         "masaustu" => {
                             app.desktop.open = true;
                             app.desktop.client_id = Some("ornek-0".into());
@@ -1009,6 +1013,9 @@ impl eframe::App for App {
         self.desktop.show(ctx, &self.sh, &mut self.textures);
         self.client_update.show(ctx, &self.sh);
         self.eklenti.show(ctx, &self.sh);
+        if let Some(ids) = self.settings.pc.auto_login_request.take() {
+            self.otomatik.open_for(ids);
+        }
         self.otomatik.show(ctx, &self.sh);
         self.uygulama.show(ctx, &self.sh);
         self.terminal.show(ctx, &self.sh);
