@@ -75,7 +75,7 @@ fn show(app: ClientApp) {
         centered: true,
         ..Default::default()
     };
-    let _ = eframe::run_native(
+    let _ = kilitx_common::pencere::run(
         "KilitX",
         options,
         Box::new(move |cc| {

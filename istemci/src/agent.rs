@@ -52,6 +52,8 @@ pub struct Agent {
     server_ip: Option<IpAddr>,
     lock_child: Option<(Child, ChildStdin)>,
     last_spawn: Option<Instant>,
+    /// Kilit ekranının yönetime bildirilen açılma hatası (iki saniyede bir denenir, aynı hata bir kez yazılır)
+    lock_error: Option<String>,
     /// Ders sayacı penceresi (kilit açıkken)
     timer_child: Option<(Child, ChildStdin)>,
     last_timer_spawn: Option<Instant>,
@@ -169,6 +171,7 @@ impl Agent {
             self.start_lock_pending = false;
             self.idle_action_done = false;
             self.last_spawn = None;
+            self.lock_error = None;
             self.kill_timer();
             self.kill_countdown_ui();
             self.stop_play(tr!("Bilgisayar kilitlendi"));
@@ -686,6 +689,13 @@ fn read_lock_ui(me: AgentRef, stdout: ChildStdout) {
                 }
             }
             Ok(LockOut::Countdown(cmd)) => countdown_cmd(&me, cmd),
+            Ok(LockOut::Failed { error }) => {
+                let mut a = lock(&me);
+                if a.locked && a.lock_error.as_ref() != Some(&error) {
+                    a.log(tr!("⚠ Kilit ekranı açılamadı, ekran kilitlenmedi. Ekran kartı sürücüsünü kurun. ({hata})", hata = error));
+                    a.lock_error = Some(error);
+                }
+            }
             Err(_) => {}
         }
     }
@@ -1135,6 +1145,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         server_ip: None,
         lock_child: None,
         last_spawn: None,
+        lock_error: None,
         timer_child: None,
         last_timer_spawn: None,
         countdown: None,
@@ -1674,6 +1685,9 @@ fn handle(me: &AgentRef, msg: ToClient) {
     let mut a = lock(me);
     match msg {
         ToClient::Welcome { bundle } | ToClient::Bundle(bundle) => {
+            if !a.welcomed {
+                a.lock_error = None; // bağlantı yokken yazılan hata yönetime ulaşmadı
+            }
             a.welcomed = true;
             a.apply_bundle(bundle);
             a.send_info();

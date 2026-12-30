@@ -19,6 +19,8 @@ pub mod models;
 pub mod net;
 pub mod otomatik_giris;
 pub mod oynat;
+#[cfg(feature = "ui")]
+pub mod pencere;
 pub mod protocol;
 pub mod release;
 pub mod sifreli_metin;

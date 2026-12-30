@@ -45,7 +45,7 @@ pub fn run() {
         .with_decorations(false)
         .with_always_on_top();
     let options = eframe::NativeOptions { viewport: vb, ..Default::default() };
-    let _ = eframe::run_native(
+    let _ = kilitx_common::pencere::run(
         "KilitX Ders Sayacı",
         options,
         Box::new(move |cc| {

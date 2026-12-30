@@ -110,7 +110,7 @@ fn window(form: Form, apply: Apply) -> Result<bool, String> {
         .with_always_on_top();
     let done = Arc::new(Mutex::new(false));
     let shared = done.clone();
-    eframe::run_native(
+    kilitx_common::pencere::run(
         "KilitX Kurulum",
         eframe::NativeOptions { viewport: vb, centered: true, ..Default::default() },
         Box::new(move |cc| {

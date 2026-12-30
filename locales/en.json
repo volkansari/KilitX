@@ -1514,5 +1514,6 @@
   "Paketler yönetici parolasıyla (pkexec) kurulur ve panel yeniden açılır. Öğrenci bilgisayarlarını sonra araç çubuğundaki ⬆ Güncelle düğmesiyle güncelleyin.": "Packages are installed with the admin password (pkexec) and the panel reopens. Then update student computers with the ⬆ Update button on the toolbar.",
   "Pano yönetim panelinde Ayarlar bölümünde görünen kod": "The code shown in the Settings section of the Pano management panel",
   "pkexec çalıştırılamadı: {hata}. {elle}": "could not run pkexec: {hata}. {elle}",
-  "📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca Pano görünür": "📺 Show full screen (kiosk): after sign-in only Pano is on screen"
+  "📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca Pano görünür": "📺 Show full screen (kiosk): after sign-in only Pano is on screen",
+  "⚠ Kilit ekranı açılamadı, ekran kilitlenmedi. Ekran kartı sürücüsünü kurun. ({hata})": "⚠ The lock screen could not open, the screen is not locked. Install the graphics driver. ({hata})"
 }

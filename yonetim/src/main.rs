@@ -94,7 +94,7 @@ fn main() {
             .with_min_inner_size([900.0, 560.0]),
         ..Default::default()
     };
-    if let Err(e) = eframe::run_native(
+    if let Err(e) = kilitx_common::pencere::run(
         "KilitX - Yönetim",
         options,
         Box::new(move |cc| {

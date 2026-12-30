@@ -479,7 +479,7 @@ pub fn run() {
     };
     let options = eframe::NativeOptions { viewport: vb, centered: video && !fullscreen, ..Default::default() };
     let scr = Arc::new(Mutex::new(Ekran { frame: None, konum: 0.0, paused: false, fullscreen }));
-    let res = eframe::run_native(
+    let res = kilitx_common::pencere::run(
         "KilitX Oynatıcı",
         options,
         Box::new(move |cc| {

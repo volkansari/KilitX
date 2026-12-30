@@ -241,7 +241,7 @@ pub fn run(args: &[String]) {
         crate::off_taskbar(vb).with_inner_size(SETUP_SIZE).with_resizable(false).with_maximize_button(false)
     };
     let options = eframe::NativeOptions { viewport: vb, centered: !finished, ..Default::default() };
-    let res = eframe::run_native(
+    let res = kilitx_common::pencere::run(
         "KilitX Süre Sayacı",
         options,
         Box::new(move |cc| {

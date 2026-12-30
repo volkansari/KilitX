@@ -246,7 +246,7 @@ pub fn run() {
     };
     let options = eframe::NativeOptions { viewport, ..Default::default() };
     let sh2 = sh.clone();
-    let res = eframe::run_native(
+    let res = kilitx_common::pencere::run(
         "KilitX",
         options,
         Box::new(move |cc| {
@@ -305,6 +305,7 @@ pub fn run() {
     );
     if let Err(e) = res {
         eprintln!("Kilit ekranı açılamadı: {e}");
+        LockApp::send(&LockOut::Failed { error: e.to_string() });
     }
 }
 

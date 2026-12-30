@@ -25,7 +25,10 @@ image = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_Globalization"] }
+# Ekran kartı sürücüsü olmayan bilgisayarda pencereler DirectX 12 ile çizilir (bkz. src/pencere.rs)
+eframe = { workspace = true, optional = true, features = ["wgpu"] }
+wgpu = { version = "24", default-features = false, features = ["dx12", "wgsl"], optional = true }
 
 [features]
 gdrive = ["dep:ureq", "dep:rustls", "dep:rustls-native-certs", "dep:webpki-roots"]
-ui = ["dep:eframe", "dep:image"]
+ui = ["dep:eframe", "dep:image", "dep:wgpu"]

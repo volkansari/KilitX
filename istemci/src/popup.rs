@@ -55,7 +55,7 @@ pub fn run() {
     }
     let fit_pending = !large && cfg!(target_os = "linux") && data.size.is_some_and(|s| s.dims().is_none());
     let options = eframe::NativeOptions { viewport: vb, centered: !large, ..Default::default() };
-    let _ = eframe::run_native(
+    let _ = kilitx_common::pencere::run(
         "KilitX Bildirim",
         options,
         Box::new(move |cc| {

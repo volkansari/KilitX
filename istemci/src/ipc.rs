@@ -95,6 +95,8 @@ pub enum LockOut {
     /// Girilen 5 haneli mobil kod; ajan sunucuya doğrulatır.
     MobileCode { code: String },
     Countdown(CountdownCmd),
+    /// Kilit ekranı açılamadı (ör. ekran kartı sürücüsü yok); ajan yönetime bildirir.
+    Failed { error: String },
 }
 
 /// Bildirim / mesaj penceresi verisi (stdin üzerinden JSON).
