@@ -1515,5 +1515,6 @@
   "Pano yönetim panelinde Ayarlar bölümünde görünen kod": "The code shown in the Settings section of the Pano management panel",
   "pkexec çalıştırılamadı: {hata}. {elle}": "could not run pkexec: {hata}. {elle}",
   "📺 Tam ekran göster (kiosk): oturum açılınca ekranda yalnızca Pano görünür": "📺 Show full screen (kiosk): after sign-in only Pano is on screen",
-  "⚠ Kilit ekranı açılamadı, ekran kilitlenmedi. Ekran kartı sürücüsünü kurun. ({hata})": "⚠ The lock screen could not open, the screen is not locked. Install the graphics driver. ({hata})"
+  "⚠ Kilit ekranı açılamadı, ekran kilitlenmedi. Ekran kartı sürücüsünü kurun. ({hata})": "⚠ The lock screen could not open, the screen is not locked. Install the graphics driver. ({hata})",
+  "Bilgisayarda Windows güvenlik ekranı açık (yönetici onayı, Ctrl+Alt+Del ya da oturum kilidi). Windows bu ekranın görüntüsünü vermez; kapanınca görüntü kendiliğinden gelir.": "A Windows security screen is open on the computer (administrator prompt, Ctrl+Alt+Del or session lock). Windows does not allow capturing it; the picture returns by itself when it closes."
 }

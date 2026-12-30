@@ -31,6 +31,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_Security",
     "Win32_System_Threading",
     "Win32_System_RemoteDesktop",
+    # Uzak masaüstü: ekranda Windows'un güvenlik masaüstü var mı
+    "Win32_System_StationsAndDesktops",
     "Win32_System_Environment",
     # Otomatik giriş: Winlogon kayıt değerleri ve LSA gizli deposundaki şifre
     "Win32_System_Registry",

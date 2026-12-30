@@ -976,8 +976,12 @@ fn restart_self(me: &AgentRef) {
 
 /// Yönetimin istediği aralıkla ekran görüntüsü gönderir (önizleme ve uzak masaüstü).
 fn screen_loop(me: AgentRef) {
+    /// Görüntü alınamayınca yeniden deneme aralığı (ms)
+    const RETRY_MS: u32 = 2000;
     let mut last: Option<Instant> = None;
     let mut gen = 0;
+    // Yönetime bildirilen ve süren hata
+    let mut error: Option<String> = None;
     loop {
         let ((interval, max_width, quality), g) = {
             let a = lock(&me);
@@ -986,8 +990,10 @@ fn screen_loop(me: AgentRef) {
         if g != gen {
             gen = g;
             last = None;
+            error = None;
         }
-        if interval == 0 || last.is_some_and(|t| t.elapsed() < Duration::from_millis(interval as u64)) {
+        let wait = if error.is_some() { interval.max(RETRY_MS) } else { interval };
+        if interval == 0 || last.is_some_and(|t| t.elapsed() < Duration::from_millis(wait as u64)) {
             thread::sleep(Duration::from_millis(30));
             continue;
         }
@@ -999,11 +1005,20 @@ fn screen_loop(me: AgentRef) {
             continue;
         }
         match frame {
-            Ok((width, height, jpeg)) => a.send(ToServer::Screen { width, height, jpeg }),
+            Ok((width, height, jpeg)) => {
+                error = None;
+                a.send(ToServer::Screen { width, height, jpeg });
+            }
             Err(e) => {
-                a.send(ToServer::DesktopError(e));
-                // Hata kalıcıysa (ör. Wayland) sürekli denenmesin.
-                a.screen.0 = 0;
+                if error.as_ref() != Some(&e) {
+                    a.send(ToServer::DesktopError(e.clone()));
+                }
+                error = Some(e);
+                // Windows'ta hata geçicidir (ör. yönetici onayı penceresi): görüntü gelene kadar denenir.
+                // Diğerlerinde kalıcıdır (ör. Wayland), sürekli denenmez.
+                if !cfg!(windows) {
+                    a.screen.0 = 0;
+                }
             }
         }
     }

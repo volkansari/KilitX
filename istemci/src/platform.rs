@@ -71,11 +71,30 @@ pub fn capture_screen_png() -> Result<(u32, u32, Vec<u8>), String> {
     Ok((width, height, encode_png(width, height, &rgba)?))
 }
 
+/// Ekranda Windows'un güvenlik masaüstü mü var? Programlar onu açamaz; ekran görüntüsü "Erişim engellendi" verir.
+#[cfg(windows)]
+fn secure_desktop() -> bool {
+    use windows_sys::Win32::System::StationsAndDesktops::{CloseDesktop, OpenInputDesktop, DESKTOP_READOBJECTS};
+    unsafe {
+        let d = OpenInputDesktop(0, 0, DESKTOP_READOBJECTS);
+        if d.is_null() {
+            return true;
+        }
+        CloseDesktop(d);
+        false
+    }
+}
+
 /// Birincil ekranın RGBA pikselleri (uzaktan kontroldeki mutlak fare konumu da birincil ekrana göredir).
 #[cfg(windows)]
 pub fn capture_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
     use screenshots::Screen;
 
+    if secure_desktop() {
+        return Err(kilitx_common::tr!("Bilgisayarda Windows güvenlik ekranı açık (yönetici onayı, Ctrl+Alt+Del ya da oturum kilidi). \
+Windows bu ekranın görüntüsünü vermez; kapanınca görüntü kendiliğinden gelir.")
+        .into());
+    }
     let mut screens = Screen::all().map_err(|e| kilitx_common::tr!("Ekranlar listelenemedi: {hata}", hata = e))?;
     let i = screens.iter().position(|s| s.display_info.is_primary).unwrap_or(0);
     if i >= screens.len() {
