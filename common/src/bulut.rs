@@ -189,6 +189,9 @@ pub struct BilgisayarDurumu {
     /// Yöneticinin uzaktan çaldığı müzik (`None`: istemci bunu bilmiyor)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub muzik: Option<crate::muzik::MuzikDurumu>,
+    /// Sesli anonsu Türkçe okuyabiliyor mu (`None`: istemci anons bilmiyor)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anons: Option<bool>,
     /// Yazılma zamanı (unix saniye); eskiyse bilgisayar kapalı sayılır
     pub t: i64,
 }
@@ -366,6 +369,8 @@ pub enum Komut {
     UygulamaKaldir { bilgisayarlar: Vec<String>, uygulamalar: Vec<String> },
     /// Bilgisayardaki müzik klasörünü listele / çal (bkz. [`crate::muzik`]). Yanıt `parcalar/{yanit}/0` altına yazılır.
     Muzik { bilgisayar: String, yanit: String, islem: crate::muzik::MuzikIslemi },
+    /// Metni bilgisayarın hoparlöründen Türkçe oku (Öğretmen Takip: çağrılan öğrenci). Kilitliyken de okunur.
+    Anons { grup: Option<Hedef>, metin: String },
 }
 
 impl Komut {
@@ -390,6 +395,7 @@ impl Komut {
         let g = match self {
             Komut::Kilitle { grup } | Komut::KilidiAc { grup } | Komut::Zil { grup } => grup,
             Komut::Mesaj { grup, .. } | Komut::Guc { grup, .. } | Komut::Oynat { grup, .. } | Komut::Oynatici { grup, .. } => grup,
+            Komut::Anons { grup, .. } => grup,
             Komut::Uyandir { .. } => return true,
             Komut::OtomatikGiris { bilgisayarlar, .. } | Komut::UygulamaKaldir { bilgisayarlar, .. } => {
                 return bilgisayarlar.iter().any(|b| b == id)
@@ -880,6 +886,9 @@ mod tests {
         assert!(!s.contains("buyuk") && !s.contains("sure"));
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"mesaj","grup":["@pc:p1|Tahta"],"baslik":"B","metin":"M","buyuk":true,"sure":60}}"#).unwrap();
         assert!(matches!(i.komut, Komut::Mesaj { buyuk: true, sure: 60, .. }) && i.komut.targets("6-A", "p1") && !i.komut.teacher_allowed());
+        // Öğretmen Takip'in bildirim aracısı aynı biçimi yazar.
+        let k: Komut = serde_json::from_str(r#"{"tur":"anons","grup":["@pc:p1|Tahta","@pc:p2|İdare"],"metin":"Ali Işık"}"#).unwrap();
+        assert!(k.targets("6-A", "p1") && k.targets("", "p2") && !k.targets("6-A", "p3") && !k.teacher_allowed());
         assert_eq!([0, 1, 60, 99_999].map(buyuk_mesaj_suresi), [120, 10, 60, 1800]);
         let i: Istek = serde_json::from_str(r#"{"t":1,"komut":{"tur":"uyandir","macs":["aa:bb:cc:dd:ee:ff"]}}"#).unwrap();
         assert!(i.komut.targets("x", "x") && !i.komut.teacher_allowed());

@@ -11,6 +11,7 @@
 //!   kilitx-istemci kur | kaldir          oturum açılışında otomatik başlatmayı ekler/kaldırır
 
 mod agent;
+mod anons;
 #[cfg(windows)]
 mod bekci;
 mod config;

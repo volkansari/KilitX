@@ -8,7 +8,7 @@
 
 use std::f32::consts::TAU;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -83,6 +83,11 @@ pub fn melody_wav(id: &str) -> Vec<u8> {
     wav(&notes, last + TAIL_SECS)
 }
 
+/// Anonstan önceki kısa dikkat sesi.
+fn attention_wav() -> Vec<u8> {
+    wav(&[(659.3, 0.0), (523.3, 0.6)], 2.2)
+}
+
 /// Süre sayacının bitiş sesi.
 pub fn alarm_wav() -> Vec<u8> {
     wav(&alarm_notes(), 4.5)
@@ -134,7 +139,7 @@ fn wav(notes: &[(f32, f32)], length: f32) -> Vec<u8> {
 }
 
 /// Zil başlarken (`true`) ve bitince (`false`), zili çalan iş parçacığında çağrılır; dönene kadar beklenir.
-/// İkinci değer zilin türüdür (`ogrenci`, `ogretmen`, `bitis`, `el`, `sayac`).
+/// İkinci değer zilin türüdür (`ogrenci`, `ogretmen`, `bitis`, `el`, `sayac`, `anons`).
 pub type Hook = fn(bool, &str);
 
 static HOOK: OnceLock<Hook> = OnceLock::new();
@@ -142,6 +147,10 @@ static HOOK: OnceLock<Hook> = OnceLock::new();
 static PLAYING: Mutex<()> = Mutex::new(());
 /// Çalan ve sırada bekleyen ziller: aynı zil ikinci kez sıraya girmez.
 static QUEUE: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+/// Sırada bekleyen en fazla anons: art arda gelen komutlar hoparlörü dakikalarca doldurmasın.
+const MAX_SPEECH: usize = 5;
+/// Çalan ve sırada bekleyen anonslar
+static SPEECH: AtomicUsize = AtomicUsize::new(0);
 /// Her `stop`ta artar; çalan dosya değişince durur.
 static STOPS: AtomicU64 = AtomicU64::new(0);
 
@@ -189,18 +198,53 @@ fn enqueue(kind: &'static str, make: impl FnOnce() -> Source + Send + 'static) {
         q.push(kind);
     }
     std::thread::spawn(move || {
-        let _playing = lock(&PLAYING);
-        let hook = |start| {
-            if let Some(h) = HOOK.get() {
-                h(start, kind);
+        with_hook(kind, || {
+            if let Err(e) = play_source(make(), STOPS.load(Ordering::SeqCst)) {
+                eprintln!("Zil çalınamadı: {e}");
             }
-        };
-        hook(true);
-        if let Err(e) = play_source(make(), STOPS.load(Ordering::SeqCst)) {
-            eprintln!("Zil çalınamadı: {e}");
-        }
-        hook(false);
+        });
         lock(&QUEUE).retain(|k| *k != kind);
+    });
+}
+
+/// Sırasını bekler, `play`den önce ve sonra kancayı çağırır.
+fn with_hook(kind: &str, play: impl FnOnce()) {
+    let _playing = lock(&PLAYING);
+    let hook = |start| {
+        if let Some(h) = HOOK.get() {
+            h(start, kind);
+        }
+    };
+    hook(true);
+    play();
+    hook(false);
+}
+
+/// Arka planda dikkat sesi çalar, ardından `make`in ürettiği konuşmayı (WAV) iki kez okur. Konuşma üretilemezse
+/// (`None`) yalnızca dikkat sesi duyulur.
+pub fn play_speech(make: impl FnOnce() -> Option<Vec<u8>> + Send + 'static) {
+    if SPEECH.fetch_add(1, Ordering::SeqCst) >= MAX_SPEECH {
+        SPEECH.fetch_sub(1, Ordering::SeqCst);
+        eprintln!("Anons atlandı: sırada çok anons var");
+        return;
+    }
+    std::thread::spawn(move || {
+        let speech = make();
+        with_hook("anons", || {
+            let gen = STOPS.load(Ordering::SeqCst);
+            let parts = [Some(attention_wav()), speech.clone(), speech];
+            for wav in parts.into_iter().flatten() {
+                if STOPS.load(Ordering::SeqCst) != gen {
+                    break;
+                }
+                if let Err(e) = play_wav(wav, gen) {
+                    eprintln!("Anons çalınamadı: {e}");
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(400));
+            }
+        });
+        SPEECH.fetch_sub(1, Ordering::SeqCst);
     });
 }
 
@@ -361,6 +405,7 @@ mod tests {
             check(melody_wav(id));
         }
         check(alarm_wav());
+        check(attention_wav());
     }
 
     fn check(w: Vec<u8>) {

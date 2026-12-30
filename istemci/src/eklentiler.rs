@@ -6,7 +6,8 @@
 //!
 //! - `baslat` verilmişse (tek programda her zaman) program istemciyle birlikte başlar.
 //! - `olaylar` verilmişse program o olaylarda çalıştırılır: `acilis` (eklenti yüklendi), `zil-once` (zil, komut
-//!   bitene kadar bekler), `zil-sonra`. Uzaktan çalınan müzik de zil gibi bildirilir (`KILITX_ZIL=muzik`).
+//!   bitene kadar bekler), `zil-sonra`. Uzaktan çalınan müzik ve sesli anons da zil gibi
+//!   bildirilir (`KILITX_ZIL=muzik`, `anons`).
 //!
 //! Panel, kurulu bir eklentiyi bu bilgisayarda kapatabilir (`BilgisayarAyari::kapali_eklentiler`): kapalı eklenti
 //! yüklenmez, olaylarda çalışmaz.

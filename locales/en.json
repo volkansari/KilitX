@@ -1471,6 +1471,7 @@
   "📋 Kopyala": "📋 Copy",
   "📋 Mevcut Bildirimler": "📋 Current notifications",
   "📝 Sınav Saatleri": "📝 Exam Times",
+  "📢 Sesli anons yapıldı ({kim})": "📢 Voice announcement made ({kim})",
   "📤 Gönder": "📤 Send",
   "📥 Dosya alındı: {dosya} ({gonderen})": "📥 File received: {dosya} ({gonderen})",
   "📥 Gelen dosyalar klasörünü aç": "📥 Open incoming files folder",

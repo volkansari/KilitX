@@ -61,6 +61,9 @@ windows = { version = "0.58", features = [
     "Win32_System_Com",
     "Media_Control",
     "Foundation_Collections",
+    # Sesli anons: Windows'un konuşma sesi
+    "Media_SpeechSynthesis",
+    "Storage_Streams",
 ] }
 
 # Linux uzak masaüstü: X11 ekran görüntüsü ve XTEST ile fare/klavye (saf Rust, sistem kütüphanesi
@@ -80,8 +83,9 @@ license-file = ["../LICENSE", "0"]
 depends = "$auto"
 # Kilit ekranında video, kilit açıkken müzik / video oynatmak için (resimler ffmpeg olmadan da gösterilir);
 # pulseaudio-utils: oynatıcının ses çıkışı (pacat);
+# espeak-ng: sesli anons;
 # ethtool / iw: ağ kartlarında Wake on LAN / WLAN'ı açmak için.
-recommends = "ffmpeg, pulseaudio-utils, ethtool, iw"
+recommends = "ffmpeg, pulseaudio-utils, espeak-ng, ethtool, iw"
 section = "admin"
 # KilitX servisini (systemd) etkinleştirir / kaldırır.
 maintainer-scripts = "../packaging/linux/istemci-deb"

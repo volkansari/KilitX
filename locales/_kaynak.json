@@ -510,7 +510,7 @@
   },
   "Bağlantı kapandı": {
     "yerler": [
-      "common/src/bulut.rs:769"
+      "common/src/bulut.rs:775"
     ]
   },
   "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.": {
@@ -520,7 +520,7 @@
   },
   "Bağlantı koptu: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:750"
+      "common/src/bulut.rs:756"
     ]
   },
   "Bağlantı ve güvenlik kuralları sorunsuz.": {
@@ -1382,7 +1382,7 @@
   },
   "Dosya boyutu geçersiz (en fazla 25 MB)": {
     "yerler": [
-      "common/src/bulut.rs:501"
+      "common/src/bulut.rs:507"
     ]
   },
   "Dosya bozuk ya da Excel dosyası değil.": {
@@ -1883,12 +1883,12 @@
   },
   "Firebase erişimi reddetti": {
     "yerler": [
-      "common/src/bulut.rs:763"
+      "common/src/bulut.rs:769"
     ]
   },
   "Firebase oturumu geçersiz": {
     "yerler": [
-      "common/src/bulut.rs:764"
+      "common/src/bulut.rs:770"
     ]
   },
   "Firebase'e bağlanılıyor…": {
@@ -1945,7 +1945,7 @@
   },
   "Geçersiz dosya adı": {
     "yerler": [
-      "common/src/bulut.rs:474"
+      "common/src/bulut.rs:480"
     ]
   },
   "Geçersiz istek.": {
@@ -1981,7 +1981,7 @@
   },
   "Geçersiz yükleme": {
     "yerler": [
-      "common/src/bulut.rs:504"
+      "common/src/bulut.rs:510"
     ]
   },
   "Geçersiz çalışma klasörü": {
@@ -3013,7 +3013,7 @@
   },
   "KilitX İstemci\n\nKullanım:\n  kilitx-istemci                         arka plan ajanını başlatır\n  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  kilitx-istemci pencere                 KilitX penceresini açar\n  kilitx-istemci kilitle                 bilgisayarı hemen kilitler\n  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  kilitx-istemci kaldir                  otomatik başlatmayı kaldır\n  kilitx-istemci eklenti-kur <yol>       eklenti klasörünü ya da programı kurar (yönetici)\n  kilitx-istemci eklenti-sil <kimlik>    eklentiyi siler (yönetici)\n  kilitx-istemci eklenti-liste           kurulu eklentiler ve eklenti klasörü\n  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
-      "istemci/src/main.rs:50"
+      "istemci/src/main.rs:51"
     ]
   },
   "KilitX İstemci  v{surum}": {
@@ -3263,7 +3263,7 @@
   },
   "Kullanım: eklenti-kur <klasör ya da program> | eklenti-sil <kimlik>": {
     "yerler": [
-      "istemci/src/eklentiler.rs:385"
+      "istemci/src/eklentiler.rs:386"
     ]
   },
   "Kullanım: kilitx-istemci anahtar-yukle <anahtarlar.lkp>": {
@@ -4050,7 +4050,7 @@
   },
   "PlaySound başarısız (ses aygıtı yok olabilir)": {
     "yerler": [
-      "common/src/bell.rs:246"
+      "common/src/bell.rs:290"
     ]
   },
   "Port {port} açılamadı: {hata}": {
@@ -4278,7 +4278,7 @@
   },
   "Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)": {
     "yerler": [
-      "common/src/bell.rs:329"
+      "common/src/bell.rs:373"
     ]
   },
   "Ses:": {
@@ -5344,7 +5344,7 @@
   },
   "Yönetici onayı alınamadı: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:452"
+      "istemci/src/eklentiler.rs:453"
     ]
   },
   "Yönetici onayı bekleniyor…": {
@@ -5359,8 +5359,8 @@
   },
   "Yönetici onayı verilmedi": {
     "yerler": [
-      "istemci/src/eklentiler.rs:435",
-      "istemci/src/eklentiler.rs:457"
+      "istemci/src/eklentiler.rs:436",
+      "istemci/src/eklentiler.rs:458"
     ]
   },
   "Yönetici yetkisi gerekiyor": {
@@ -5531,7 +5531,7 @@
   },
   "anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış": {
     "yerler": [
-      "common/src/bulut.rs:255"
+      "common/src/bulut.rs:258"
     ]
   },
   "anahtar numarası olmayan işlem atlandı": {
@@ -5635,7 +5635,7 @@
   },
   "bozuk imza": {
     "yerler": [
-      "common/src/bulut.rs:253"
+      "common/src/bulut.rs:256"
     ]
   },
   "bozuk kayıt": {
@@ -5698,8 +5698,8 @@
   },
   "dosya bozuk geldi": {
     "yerler": [
-      "common/src/bulut.rs:650",
-      "common/src/bulut.rs:654"
+      "common/src/bulut.rs:656",
+      "common/src/bulut.rs:660"
     ]
   },
   "dosya bulunamadı": {
@@ -5778,7 +5778,7 @@
   },
   "geçersiz anahtar listesi: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:257"
+      "common/src/bulut.rs:260"
     ]
   },
   "geçersiz hesap adı: {hesap}": {
@@ -6041,7 +6041,7 @@
   },
   "parça {i} doğrulanamadı": {
     "yerler": [
-      "common/src/bulut.rs:647"
+      "common/src/bulut.rs:653"
     ]
   },
   "pkexec çalıştırılamadı: {hata}": {
@@ -6225,7 +6225,7 @@
       "common/src/yerel_eklenti.rs:140",
       "common/src/yerel_eklenti.rs:345",
       "common/src/yerel_eklenti.rs:394",
-      "istemci/src/eklentiler.rs:363"
+      "istemci/src/eklentiler.rs:364"
     ]
   },
   "{ad}: program adı eklenti kimliği olamıyor": {
@@ -6274,7 +6274,7 @@
   "{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).": {
     "yerler": [
       "common/src/eklenti.rs:138",
-      "istemci/src/eklentiler.rs:327",
+      "istemci/src/eklentiler.rs:328",
       "istemci/src/servis.rs:1064"
     ]
   },
@@ -6328,7 +6328,7 @@
       "yonetim/src/update.rs:179",
       "yonetim/src/update.rs:230",
       "yonetim/src/update.rs:320",
-      "istemci/src/eklentiler.rs:324",
+      "istemci/src/eklentiler.rs:325",
       "istemci/src/servis.rs:1093",
       "istemci/src/servis_eklenti.rs:82"
     ]
@@ -6359,7 +6359,7 @@
   },
   "{dosya}: desteklenmeyen dosya türü": {
     "yerler": [
-      "common/src/bulut.rs:493",
+      "common/src/bulut.rs:499",
       "yonetim/src/media.rs:42",
       "yonetim/src/oynat.rs:59"
     ]
@@ -6413,15 +6413,15 @@
   },
   "{eklenti} kaldırıldı.": {
     "yerler": [
-      "istemci/src/eklentiler.rs:342",
-      "istemci/src/eklentiler.rs:387",
+      "istemci/src/eklentiler.rs:343",
+      "istemci/src/eklentiler.rs:388",
       "istemci/src/servis_eklenti.rs:106"
     ]
   },
   "{eklenti} kuruldu.": {
     "yerler": [
-      "istemci/src/eklentiler.rs:365",
-      "istemci/src/eklentiler.rs:386"
+      "istemci/src/eklentiler.rs:366",
+      "istemci/src/eklentiler.rs:387"
     ]
   },
   "{eklenti} listeden silindi.": {
@@ -6463,7 +6463,7 @@
   "{eklenti} {platform} için yok.": {
     "yerler": [
       "yonetim/src/eklenti.rs:129",
-      "istemci/src/eklentiler.rs:350",
+      "istemci/src/eklentiler.rs:351",
       "istemci/src/servis_eklenti.rs:75"
     ]
   },
@@ -6565,7 +6565,7 @@
   },
   "{kim} bu bilgisayara dosya gönderdi:\n\n• {dosya}\n\nKlasör: {klasor}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:501"
+      "istemci/src/agent/bulut.rs:506"
     ]
   },
   "{kim} kilitlemek istedi, ancak kilit açma anahtarı olmadığı için kilitlenmedi": {
@@ -6595,7 +6595,7 @@
   },
   "{komut} hata kodu: {kod}": {
     "yerler": [
-      "common/src/bell.rs:333"
+      "common/src/bell.rs:377"
     ]
   },
   "{komut} komutu alındı": {
@@ -6605,7 +6605,7 @@
   },
   "{komut} komutu alındı ({kim})": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:306"
+      "istemci/src/agent/bulut.rs:311"
     ]
   },
   "{no}. Ders": {
@@ -6892,7 +6892,7 @@
   },
   "{ogretmen} ({tahta} tahtasından)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:497"
+      "istemci/src/agent/bulut.rs:502"
     ]
   },
   "{ogretmen} anahtarı yönetim panelinde silinmiş (#{no})": {
@@ -7210,7 +7210,7 @@
   },
   "Öğretmenden yeni dosya": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:507"
+      "istemci/src/agent/bulut.rs:512"
     ]
   },
   "Öğretmenden yeni dosyalar": {
@@ -7382,7 +7382,7 @@
   },
   "İndiriliyor: {dosya}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:354",
+      "istemci/src/eklentiler.rs:355",
       "istemci/src/servis.rs:1091",
       "istemci/src/servis_eklenti.rs:80"
     ]
@@ -7399,7 +7399,7 @@
   },
   "İnternet bağlantı hatası: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:678",
+      "common/src/bulut.rs:684",
       "common/src/gdrive.rs:148",
       "yonetim/src/drive.rs:241",
       "yonetim/src/web_yayin.rs:185"
@@ -7482,7 +7482,7 @@
   },
   "İşlem tamamlanamadı": {
     "yerler": [
-      "istemci/src/eklentiler.rs:444"
+      "istemci/src/eklentiler.rs:445"
     ]
   },
   "İşletim sistemi:": {
@@ -7779,7 +7779,7 @@
   },
   "▶ {kim} oynatmak istedi: {dosya}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:311"
+      "istemci/src/agent/bulut.rs:316"
     ]
   },
   "▶ Çalıştır": {
@@ -8273,17 +8273,17 @@
   },
   "🎵 {kim} müzik klasörünü seçti: {klasor}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:320"
+      "istemci/src/agent/bulut.rs:325"
     ]
   },
   "🎵 {kim} müzik çalıyor: {dosya}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:318"
+      "istemci/src/agent/bulut.rs:323"
     ]
   },
   "🎵 {kim} müziği durdurdu": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:319"
+      "istemci/src/agent/bulut.rs:324"
     ]
   },
   "🏫 Okul Bilgileri": {
@@ -8486,6 +8486,11 @@
       "yonetim/src/win_school.rs:64"
     ]
   },
+  "📢 Sesli anons yapıldı ({kim})": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:306"
+    ]
+  },
   "📤 Gönder": {
     "yerler": [
       "yonetim/src/win_transfer.rs:74"
@@ -8598,7 +8603,7 @@
   },
   "📱 Telefondan gelen dosya indirilemedi ({dosya}): {hata}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:515"
+      "istemci/src/agent/bulut.rs:520"
     ]
   },
   "📱 Telefonla okutun": {
@@ -8638,12 +8643,12 @@
   },
   "📱 {dosya}: buluttaki dosya artık yok ({hata})": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:512"
+      "istemci/src/agent/bulut.rs:517"
     ]
   },
   "📱 {kim} dosya gönderdi: {dosya}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:500"
+      "istemci/src/agent/bulut.rs:505"
     ]
   },
   "📱 {ogretmen} (telefon): {islem}": {
@@ -9008,7 +9013,7 @@
   },
   "🖼 Buluttan medya indirilemedi ({baslik}): {hata}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:376"
+      "istemci/src/agent/bulut.rs:381"
     ]
   },
   "🖼 Ekran önizlemesi": {
@@ -9018,7 +9023,7 @@
   },
   "🖼 Kilit ekranı medyası buluttan indirildi: {baslik}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:373"
+      "istemci/src/agent/bulut.rs:378"
     ]
   },
   "🖼 Kilit ekranı medyası eklendi: {dosya} ({boyut})": {
@@ -9132,22 +9137,22 @@
   },
   "🧩 Eklenti kaldırıldı: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:189"
+      "istemci/src/eklentiler.rs:190"
     ]
   },
   "🧩 Eklenti panelden kapatıldı: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:187"
+      "istemci/src/eklentiler.rs:188"
     ]
   },
   "🧩 Eklenti yüklendi: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:170"
+      "istemci/src/eklentiler.rs:171"
     ]
   },
   "🧩 Eklenti yüklenemedi: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:204"
+      "istemci/src/eklentiler.rs:205"
     ]
   },
   "🧩 Eklentiler": {
@@ -9158,18 +9163,18 @@
   },
   "🧩 {eklenti} çalıştırılamadı: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:105",
-      "istemci/src/eklentiler.rs:172"
+      "istemci/src/eklentiler.rs:106",
+      "istemci/src/eklentiler.rs:173"
     ]
   },
   "🧩 {eklenti}: {olay} başarısız (çıkış kodu {kod})": {
     "yerler": [
-      "istemci/src/eklentiler.rs:114"
+      "istemci/src/eklentiler.rs:115"
     ]
   },
   "🧩 {eklenti}: {olay} zamanında bitmedi, durduruldu": {
     "yerler": [
-      "istemci/src/eklentiler.rs:121"
+      "istemci/src/eklentiler.rs:122"
     ]
   },
   "🧩 {n} bilgisayara {eklenti} v{surum} kurulumu gönderildi": {

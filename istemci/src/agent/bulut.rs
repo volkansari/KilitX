@@ -302,6 +302,11 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
             a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
             a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis);
         }
+        Komut::Anons { metin, .. } => {
+            a.log(tr!("📢 Sesli anons yapıldı ({kim})", kim = who));
+            drop(a);
+            crate::anons::oku(&metin);
+        }
         Komut::Guc { islem, .. } => {
             a.log(tr!("{komut} komutu alındı ({kim})", komut = islem.label(), kim = who));
             crate::platform::power(islem);
@@ -534,6 +539,7 @@ fn status_loop(me: AgentRef) {
             continue;
         };
         let Some(kt) = decode_key(&c.kt) else { continue };
+        let anons = Some(crate::anons::turkce_var());
         let (cid, durum) = {
             let a = lock(&me);
             let durum = BilgisayarDurumu {
@@ -546,6 +552,7 @@ fn status_loop(me: AgentRef) {
                 otomatik_giris: a.svc_otomatik(),
                 uygulamalar: a.svc_uygulamalar().map(|l| kilitx_common::uygulama::bulut_listesi(l)),
                 muzik: Some(crate::muzik::durum()),
+                anons,
                 t: 0,
             };
             (a.cfg.id.clone(), durum)

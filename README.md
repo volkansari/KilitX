@@ -436,6 +436,14 @@ Güvenlik:
 - Komut yalnızca yönetici anahtarıyla kabul edilir; dosya adları bulutta şifrelidir.
 - ffmpeg gerekir (bkz. **ffmpeg** notu).
 
+### Sesli anons (Öğretmen Takip)
+
+Öğretmen Takip'ten öğrenci çağrılınca, yönetici açtıysa çağrı sınıfın tahtasından ve seçilen bilgisayardan (ör. anfiye bağlı olan) **Türkçe olarak okunur**: önce kısa bir dikkat sesi çalar, ardından metin iki kez okunur (istemci 1.42+). Kilitliyken de okunur; çalan müzik duraklar, AKAC eklentisi anfiyi açıp kapatır. İnternetten ses indirilmez, metin bilgisayarda seslendirilir. Komut yalnızca yönetici anahtarıyla kabul edilir.
+
+- **Windows 10 / 11:** Türkçe Windows'ta ses hazırdır. Yoksa **Ayarlar → Zaman ve Dil → Konuşma → Ses ekle → Türkçe** ile kurulup bilgisayar yeniden başlatılır. Windows 7 / 8'de okunmaz.
+- **Linux:** `espeak-ng` gerekir; istemci paketi önerilen paket olarak kurar.
+- Türkçe ses yoksa yalnızca dikkat sesi çalar.
+
 ### Eklenti klasörü (istemci)
 
 İstemci, program klasöründeki `eklentiler` klasörünü (`C:\Program Files\KilitX\eklentiler`; Linux: `/usr/lib/kilitx/eklentiler`) birkaç saniyede bir tarar ve içindeki uygulamaları eklenti olarak kendiliğinden yükler; silineni durdurur. İstemciyi yeniden başlatmak gerekmez.
@@ -462,7 +470,7 @@ Güvenlik:
 }
 ```
 
-`baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`, `muzik` (uzaktan çalınan müzik).
+`baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`, `muzik` (uzaktan çalınan müzik), `anons` (sesli anons).
 
 Güvenlik: klasöre yalnızca yönetici yazabilir. Uzaktan kurma ve silme komutunu panel, hedef bilgisayarın servis kimliğine ve zamana bağlı olarak imzalar; servis imzayı, dosya listesinin ve her dosyanın SHA-256 özetini doğrulamadan kurmaz. Eklentiler KilitX servisinin değil, oturumdaki kullanıcının yetkisiyle çalışır. Eklenti programının kendi yayıncı imzası denetlenmez; yalnızca güvendiğiniz programları kurun.
 
