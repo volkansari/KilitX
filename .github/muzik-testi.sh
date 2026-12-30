@@ -12,8 +12,8 @@ acilis() { printf '{"yol":"%s","ad":"a.mp3","ayar":{"ses":30},"penceresiz":true}
 
 echo "== Sonuna kadar"
 { acilis "$d/Deneme Marşı.mp3"; sleep 15; } | oynat
-grep -q '"oynuyor"' "$d/cikti"
-tail -1 "$d/cikti" | grep -q '"bitti"'
+grep -q '"Oynuyor"' "$d/cikti"
+tail -1 "$d/cikti" | grep -q '"Bitti"'
 
 echo "== Duraklat, sürdür, durdur"
 {
@@ -22,11 +22,11 @@ echo "== Duraklat, sürdür, durdur"
   echo '{"ad":"surdur"}'; sleep 1
   echo '{"ad":"durdur"}'; sleep 1
 } | oynat
-grep -q '"duraklatildi"' "$d/cikti"
-tail -1 "$d/cikti" | grep -q '"durduruldu"'
+grep -q '"Duraklatildi"' "$d/cikti"
+tail -1 "$d/cikti" | grep -q '"Durduruldu"'
 
 echo "== Bozuk dosya"
 echo bozuk > "$d/bozuk.mp3"
 { acilis "$d/bozuk.mp3"; sleep 3; } | oynat || true
-tail -1 "$d/cikti" | grep -q '"hata"'
+tail -1 "$d/cikti" | grep -q '"Hata"'
 echo "Tamam"
