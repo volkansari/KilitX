@@ -186,6 +186,9 @@ pub struct BilgisayarDurumu {
     pub otomatik_giris: Option<crate::otomatik_giris::Durum>,
     /// Kurulu uygulamalar (kısaltılmış, bkz. `uygulama::bulut_listesi`; servis yoksa `None`)
     pub uygulamalar: Option<Vec<crate::uygulama::Uygulama>>,
+    /// Yöneticinin uzaktan çaldığı müzik (`None`: istemci bunu bilmiyor)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub muzik: Option<crate::muzik::MuzikDurumu>,
     /// Yazılma zamanı (unix saniye); eskiyse bilgisayar kapalı sayılır
     pub t: i64,
 }
@@ -361,6 +364,8 @@ pub enum Komut {
     OtomatikGiris { bilgisayarlar: Vec<String>, ayar: crate::otomatik_giris::Ayar },
     /// Seçilen bilgisayarlardan bu adlı uygulamaları arka planda kaldır. Ajan kaydı açmadan servise iletir.
     UygulamaKaldir { bilgisayarlar: Vec<String>, uygulamalar: Vec<String> },
+    /// Bilgisayardaki müzik klasörünü listele / çal (bkz. [`crate::muzik`]). Yanıt `parcalar/{yanit}/0` altına yazılır.
+    Muzik { bilgisayar: String, yanit: String, islem: crate::muzik::MuzikIslemi },
 }
 
 impl Komut {
@@ -389,6 +394,7 @@ impl Komut {
             Komut::OtomatikGiris { bilgisayarlar, .. } | Komut::UygulamaKaldir { bilgisayarlar, .. } => {
                 return bilgisayarlar.iter().any(|b| b == id)
             }
+            Komut::Muzik { bilgisayar, .. } => return bilgisayar == id,
         };
         g.as_ref().is_none_or(|h| h.list().iter().any(|t| target_matches(t, group, id)))
     }

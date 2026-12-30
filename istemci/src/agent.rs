@@ -966,6 +966,7 @@ fn restart_self(me: &AgentRef) {
         a.take_large_message();
         a.stop_play("");
     }
+    crate::muzik::birak();
     crate::eklentiler::birak();
     #[cfg(unix)]
     {

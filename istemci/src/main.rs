@@ -27,6 +27,7 @@ mod media_player;
 mod media_sync;
 mod otomatik_giris;
 mod oturum;
+mod muzik;
 mod oynatici;
 mod pencere;
 mod platform;

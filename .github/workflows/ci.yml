@@ -56,7 +56,8 @@ jobs:
           bash .github/hata-notu.sh "Windows bekçi testleri" cargo test -p kilitx-istemci bekci::
           bash .github/hata-notu.sh "Windows servis görevi testi" cargo test -p kilitx-istemci servis::win::
           bash .github/hata-notu.sh "Windows AKAC testi" cargo test -p kilitx-eklenti-akac
-          bash .github/hata-notu.sh "Windows zil testleri" cargo test -p kilitx-common -- bell:: zil:: yerel_eklenti::
+          bash .github/hata-notu.sh "Windows zil testleri" cargo test -p kilitx-common -- bell:: zil:: yerel_eklenti:: muzik::
+          bash .github/hata-notu.sh "Windows müzik testleri" cargo test -p kilitx-istemci muzik::
           bash .github/hata-notu.sh "Windows panel eklenti testleri" cargo test -p kilitx-yonetim eklenti
       # Kurulum betiği (Pascal kodu) yalnızca sürümde derleniyordu: hatalar önceden yakalansın.
       # Programlar yerine boş dosyalarla derlenir.

@@ -11,7 +11,7 @@
 
 use std::io::{self, BufRead, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -48,6 +48,22 @@ pub struct Acilis {
     pub yol: PathBuf,
     pub ad: String,
     pub ayar: OynatmaAyari,
+    /// Yalnızca ses: pencere açılmaz (bkz. `crate::muzik`)
+    #[serde(default)]
+    pub penceresiz: bool,
+}
+
+/// Oynatıcı sürecini başlatır ve açılış bilgisini gönderir.
+pub fn baslat(open: &Acilis) -> io::Result<(Child, ChildStdin, ChildStdout)> {
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
+    let mut child = Command::new(exe).arg("oynatici").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
+        let _ = child.kill();
+        return Err(io::Error::other("stdin / stdout"));
+    };
+    writeln!(stdin, "{}", serde_json::to_string(open).unwrap_or_default())?;
+    stdin.flush()?;
+    Ok((child, stdin, stdout))
 }
 
 // ---------------------------------------------------------------- Dosya bilgisi
@@ -461,6 +477,16 @@ pub fn run() {
         }
         // tx bırakılır: motor süreci kapatır.
     });
+
+    if open.penceresiz {
+        if !info.ses {
+            fail(tr!("Dosya oynatılamadı (bozuk ya da desteklenmeyen biçim)"));
+        }
+        info.goruntu = false;
+        let scr = Mutex::new(Ekran { frame: None, konum: 0.0, paused: false, fullscreen: false });
+        // Süreci motor kapatır.
+        return motor(&open, &info, (0, 0), &rx, &scr, &egui::Context::default());
+    }
 
     let video = info.goruntu;
     let fullscreen = video && open.ayar.tam_ekran;

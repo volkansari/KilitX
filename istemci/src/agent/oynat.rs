@@ -4,7 +4,7 @@
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
@@ -131,8 +131,8 @@ impl Agent {
         }
         let Some(p) = &mut self.oynatma else { return };
         let Some(yol) = p.path.clone() else { return };
-        let open = Acilis { yol, ad: p.oge.ad.clone(), ayar: p.ayar.clone() };
-        match spawn_process(&open) {
+        let open = Acilis { yol, ad: p.oge.ad.clone(), ayar: p.ayar.clone(), penceresiz: false };
+        match crate::oynatici::baslat(&open) {
             Ok((child, stdin, stdout)) => {
                 let (me, gen) = (me.clone(), p.gen);
                 p.child = Some((child, stdin));
@@ -163,18 +163,6 @@ impl Agent {
             let _ = writeln!(stdin, "{line}").and_then(|_| stdin.flush());
         }
     }
-}
-
-fn spawn_process(open: &Acilis) -> std::io::Result<(Child, ChildStdin, ChildStdout)> {
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("kilitx-istemci"));
-    let mut child = Command::new(exe).arg("oynatici").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
-    let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
-        let _ = child.kill();
-        return Err(std::io::Error::other("stdin / stdout"));
-    };
-    writeln!(stdin, "{}", serde_json::to_string(open).unwrap_or_default())?;
-    stdin.flush()?;
-    Ok((child, stdin, stdout))
 }
 
 /// Oynatmayı başlatır; süren oynatma varsa yerine geçer. `bulut` yoksa dosya panelden çekilir.

@@ -24,6 +24,7 @@ use kilitx_common::bulut::{
     Istek, Kayit, Komut, Rtdb, COMMAND_WINDOW_SECS,
 };
 use kilitx_common::models::{BundleCloud, MediaItem, DRIVE_ALL_FOLDER};
+use kilitx_common::muzik::{gecerli_yanit, MuzikIslemi};
 use kilitx_common::totp::unix_now;
 use kilitx_common::tr;
 use kilitx_common::VERSION;
@@ -312,9 +313,32 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
             super::oynat::start(me, 0, oge, ayar, bulut, false);
         }
         Komut::Oynatici { islem, .. } => a.play_command(me, islem),
+        Komut::Muzik { yanit, islem, .. } => {
+            match &islem {
+                MuzikIslemi::Cal { dosya, .. } => a.log(tr!("🎵 {kim} müzik çalıyor: {dosya}", kim = who, dosya = dosya)),
+                MuzikIslemi::Durdur => a.log(tr!("🎵 {kim} müziği durdurdu", kim = who)),
+                MuzikIslemi::KlasorSec { yol } => a.log(tr!("🎵 {kim} müzik klasörünü seçti: {klasor}", kim = who, klasor = yol)),
+                _ => {}
+            }
+            drop(a);
+            muzik(me, yanit, islem);
+        }
         // Servise iletilir (bkz. `process`).
         Komut::OtomatikGiris { .. } | Komut::UygulamaKaldir { .. } => {}
     }
+}
+
+/// Müzik işlemini arka planda uygular ve yanıtını buluta yazar.
+fn muzik(me: &AgentRef, yanit: String, islem: MuzikIslemi) {
+    let Some(c) = cloud(me) else { return };
+    let Some(kt) = decode_key(&c.kt).filter(|_| gecerli_yanit(&yanit)) else { return };
+    thread::spawn(move || {
+        let y = crate::muzik::calistir(islem);
+        let kayit = Kayit::seal("", &kt, &aad("muzik", &c.sid, &yanit), &y);
+        if let Err(e) = Rtdb::new(&c.sid, &c.db).put(&format!("parcalar/{yanit}/0"), &kayit) {
+            eprintln!("[kilitx-istemci] Müzik yanıtı yazılamadı: {e}");
+        }
+    });
 }
 
 // ---------------------------------------------------------------- Medya
@@ -498,7 +522,13 @@ fn status_loop(me: AgentRef) {
     // (okul, ortak anahtar, durum, zaman)
     let mut last: Option<(String, String, BilgisayarDurumu, Instant)> = None;
     loop {
-        thread::sleep(Duration::from_secs(5));
+        // Müzik değişince beklenmez: uygulama durumu buradan izler.
+        for _ in 0..5 {
+            thread::sleep(Duration::from_secs(1));
+            if crate::muzik::degisti() {
+                break;
+            }
+        }
         let Some(c) = cloud(&me) else {
             last = None;
             continue;
@@ -515,6 +545,7 @@ fn status_loop(me: AgentRef) {
                 nics: a.nics.clone(),
                 otomatik_giris: a.svc_otomatik(),
                 uygulamalar: a.svc_uygulamalar().map(|l| kilitx_common::uygulama::bulut_listesi(l)),
+                muzik: Some(crate::muzik::durum()),
                 t: 0,
             };
             (a.cfg.id.clone(), durum)

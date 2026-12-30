@@ -6,7 +6,7 @@
 //!
 //! - `baslat` verilmişse (tek programda her zaman) program istemciyle birlikte başlar.
 //! - `olaylar` verilmişse program o olaylarda çalıştırılır: `acilis` (eklenti yüklendi), `zil-once` (zil, komut
-//!   bitene kadar bekler), `zil-sonra`.
+//!   bitene kadar bekler), `zil-sonra`. Uzaktan çalınan müzik de zil gibi bildirilir (`KILITX_ZIL=muzik`).
 //!
 //! Panel, kurulu bir eklentiyi bu bilgisayarda kapatabilir (`BilgisayarAyari::kapali_eklentiler`): kapalı eklenti
 //! yüklenmez, olaylarda çalışmaz.
@@ -60,8 +60,9 @@ type Gunluk = Box<dyn Fn(String) + Send + Sync>;
 static YUKLU: Mutex<Vec<Yuklu>> = Mutex::new(Vec::new());
 /// Klasördeki bütün eklentiler, panelden kapatılmış olanlar da (`None`: henüz taranmadı)
 static KURULU: Mutex<Option<Vec<YerelEklenti>>> = Mutex::new(None);
-/// Çalmakta olan zilin öncesinde çalıştırılanlar
-static ZILDE: Mutex<Vec<Eklenti>> = Mutex::new(Vec::new());
+/// Süren sesler (zil, müzik) ve onlardan önce çalıştırılan eklentiler. Kilidi olay komutları bitene kadar tutulur:
+/// biten müziğin "kapat" komutu, başlayan zilin "aç" komutundan sonraya kalmasın.
+static SESTE: Mutex<(BTreeSet<&'static str>, Vec<Eklenti>)> = Mutex::new((BTreeSet::new(), Vec::new()));
 static GUNLUK: OnceLock<Gunluk> = OnceLock::new();
 
 fn kilit() -> MutexGuard<'static, Vec<Yuklu>> {
@@ -138,16 +139,29 @@ fn olay(ad: &'static str, zil: &str, eklentiler: Vec<Eklenti>) {
     thread::sleep(Duration::from_millis(bekle));
 }
 
-/// `kilitx_common::bell` her zilden önce ve sonra çağırır. Zil sonrası, öncesinde yüklü olan eklentilerde çalışır:
-/// zil çalarken panelden kapatılan eklenti açtığını (ör. anfi) açık bırakmasın.
+/// `kilitx_common::bell` her zilden önce ve sonra çağırır.
 fn zil_kancasi(basliyor: bool, tur: &str) {
-    let zilde = || ZILDE.lock().unwrap_or_else(|e| e.into_inner());
+    crate::muzik::zil(basliyor);
+    ses_olayi_tur("zil", basliyor, tur);
+}
+
+/// Zil ya da müzik (`ses`) başlıyor / bitti: eklentilerin `zil-once` / `zil-sonra` komutları çalışır. Sonraki komut,
+/// sürmekte olan son ses de bitince ve öncesinde yüklü olan eklentilerde çalışır: müzik çalarken biten zil anfiyi
+/// kapatmasın, zil çalarken panelden kapatılan eklenti de açtığını açık bırakmasın.
+pub fn ses_olayi(ses: &'static str, basliyor: bool) {
+    ses_olayi_tur(ses, basliyor, ses);
+}
+
+fn ses_olayi_tur(ses: &'static str, basliyor: bool, tur: &str) {
+    let mut s = SESTE.lock().unwrap_or_else(|e| e.into_inner());
     if basliyor {
         let yuklu: Vec<Eklenti> = kilit().iter().map(|y| y.e.clone()).collect();
-        *zilde() = yuklu.clone();
+        s.0.insert(ses);
+        s.1.retain(|e| !yuklu.iter().any(|y| y.tanim.id == e.tanim.id));
+        s.1.extend(yuklu.iter().cloned());
         olay(ZIL_ONCE, tur, yuklu);
-    } else {
-        let kalan = std::mem::take(&mut *zilde());
+    } else if s.0.remove(ses) && s.0.is_empty() {
+        let kalan = std::mem::take(&mut s.1);
         olay(ZIL_SONRA, tur, kalan.into_iter().filter(|e| e.program.is_file()).collect());
     }
 }
@@ -590,6 +604,14 @@ mod tests {
         assert_eq!(fs::read_to_string(k.join("kayit.txt")).unwrap(), "ac zil-once el\nkapat zil-sonra el\n");
         esitle(&kok, &acik, &mut b);
         assert_eq!(kilit().len(), 1);
+        // Müzik sürerken biten zil anfiyi kapatmaz; müzik bitince kapanır.
+        fs::remove_file(k.join("kayit.txt")).unwrap();
+        ses_olayi("muzik", true);
+        zil_kancasi(true, "el");
+        zil_kancasi(false, "el");
+        ses_olayi("muzik", false);
+        ses_olayi("muzik", false);
+        assert_eq!(fs::read_to_string(k.join("kayit.txt")).unwrap(), "ac zil-once muzik\nac zil-once el\nkapat zil-sonra muzik\n");
         fs::remove_dir_all(&k).unwrap();
         esitle(&kok, &acik, &mut b);
         assert!(kilit().is_empty());

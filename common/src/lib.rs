@@ -16,6 +16,7 @@ pub mod html_view;
 pub mod ikon;
 pub mod kurulum;
 pub mod models;
+pub mod muzik;
 pub mod net;
 pub mod otomatik_giris;
 pub mod oynat;

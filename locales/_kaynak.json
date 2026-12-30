@@ -510,7 +510,7 @@
   },
   "Bağlantı kapandı": {
     "yerler": [
-      "common/src/bulut.rs:763"
+      "common/src/bulut.rs:769"
     ]
   },
   "Bağlantı kesildi. Öğrenci bilgisayarlarındaki Drive dosyaları kaldırılacak.": {
@@ -520,7 +520,7 @@
   },
   "Bağlantı koptu: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:744"
+      "common/src/bulut.rs:750"
     ]
   },
   "Bağlantı ve güvenlik kuralları sorunsuz.": {
@@ -563,7 +563,7 @@
   "Başladı": {
     "yerler": [
       "istemci/src/agent.rs:951",
-      "istemci/src/agent.rs:1930"
+      "istemci/src/agent.rs:1931"
     ]
   },
   "Başlangıç": {
@@ -647,6 +647,11 @@
   "Bekliyor": {
     "yerler": [
       "yonetim/src/win_announce.rs:485"
+    ]
+  },
+  "Belgeler": {
+    "yerler": [
+      "common/src/muzik.rs:208"
     ]
   },
   "Bildirim başlığı:": {
@@ -754,7 +759,7 @@
   "Bilgisayar kilitli; yalnızca kilit açıkken oynatılır": {
     "yerler": [
       "istemci/src/agent/oynat.rs:130",
-      "istemci/src/agent/oynat.rs:189"
+      "istemci/src/agent/oynat.rs:177"
     ]
   },
   "Bilgisayar kilitliyken medya sırayla tam ekran gösterilir. Öğrenci bir tuşa basınca veya tıklayınca kilit kartı (mobil kod alanı) açılır; 30 saniye işlem yapılmazsa gösteri sürer.": {
@@ -841,7 +846,7 @@
   },
   "Bilgisayarın adı: {ad}": {
     "yerler": [
-      "istemci/src/agent.rs:1801"
+      "istemci/src/agent.rs:1802"
     ]
   },
   "Bilgisayarın kimliği bilinmiyor": {
@@ -993,7 +998,7 @@
   },
   "Bu bilgisayar için kilit açma anahtarı tanımlı değil, bu yüzden kilit ekranı devreye girmedi.\n\nYönetim panelinde Anahtarlar bölümünden bir mobil anahtar ya da USB anahtar oluşturun. Anahtar bu bilgisayara ulaşınca kilit kendiliğinden devreye girer.": {
     "yerler": [
-      "istemci/src/agent.rs:1254"
+      "istemci/src/agent.rs:1255"
     ]
   },
   "Bu bilgisayar kilitli": {
@@ -1058,7 +1063,7 @@
   },
   "Bu dosya yönetim panelinde; panel açık ve bağlı olmalı": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:253"
+      "istemci/src/agent/oynat.rs:241"
     ]
   },
   "Bu eklenti panelin listesinde yok; bilgisayarlardan yalnızca silinebilir.": {
@@ -1265,12 +1270,12 @@
   },
   "Ders bitti, ancak kilit açma anahtarı ve yönetim bağlantısı olmadığı için kilitlenmedi": {
     "yerler": [
-      "istemci/src/agent.rs:2077"
+      "istemci/src/agent.rs:2078"
     ]
   },
   "Ders bitti, bilgisayar kilitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:2073"
+      "istemci/src/agent.rs:2074"
     ]
   },
   "Ders durumu gösterilsin (kaçıncı ders / teneffüs)": {
@@ -1315,7 +1320,7 @@
   },
   "Desteklenmeyen dosya türü": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:192"
+      "istemci/src/agent/oynat.rs:180"
     ]
   },
   "Desteklenmeyen renk derinliği: {n} bit": {
@@ -1372,12 +1377,12 @@
   },
   "Dosya alındı": {
     "yerler": [
-      "istemci/src/agent.rs:1295"
+      "istemci/src/agent.rs:1296"
     ]
   },
   "Dosya boyutu geçersiz (en fazla 25 MB)": {
     "yerler": [
-      "common/src/bulut.rs:495"
+      "common/src/bulut.rs:501"
     ]
   },
   "Dosya bozuk ya da Excel dosyası değil.": {
@@ -1416,8 +1421,9 @@
   },
   "Dosya oynatılamadı (bozuk ya da desteklenmeyen biçim)": {
     "yerler": [
-      "istemci/src/oynatici.rs:396",
-      "istemci/src/oynatici.rs:451"
+      "istemci/src/oynatici.rs:412",
+      "istemci/src/oynatici.rs:467",
+      "istemci/src/oynatici.rs:483"
     ]
   },
   "Dosya portu:": {
@@ -1733,7 +1739,7 @@
   },
   "Engellenen program kapatıldı: {programlar}": {
     "yerler": [
-      "istemci/src/agent.rs:2162"
+      "istemci/src/agent.rs:2163"
     ]
   },
   "Engellenen program yok.": {
@@ -1877,12 +1883,12 @@
   },
   "Firebase erişimi reddetti": {
     "yerler": [
-      "common/src/bulut.rs:757"
+      "common/src/bulut.rs:763"
     ]
   },
   "Firebase oturumu geçersiz": {
     "yerler": [
-      "common/src/bulut.rs:758"
+      "common/src/bulut.rs:764"
     ]
   },
   "Firebase'e bağlanılıyor…": {
@@ -1939,7 +1945,7 @@
   },
   "Geçersiz dosya adı": {
     "yerler": [
-      "common/src/bulut.rs:468"
+      "common/src/bulut.rs:474"
     ]
   },
   "Geçersiz istek.": {
@@ -1975,7 +1981,7 @@
   },
   "Geçersiz yükleme": {
     "yerler": [
-      "common/src/bulut.rs:498"
+      "common/src/bulut.rs:504"
     ]
   },
   "Geçersiz çalışma klasörü": {
@@ -2155,7 +2161,7 @@
   "Grup: {grup}": {
     "yerler": [
       "yonetim/src/win_setup.rs:439",
-      "istemci/src/agent.rs:1083"
+      "istemci/src/agent.rs:1084"
     ]
   },
   "Gruplar; duyuru, bildirim ve komut hedeflemede kullanılır. Bir bilgisayarı gruba atamak için kartına sağ tıklayın → Grup Ata.": {
@@ -2293,7 +2299,7 @@
   },
   "Günün son dersi bitti, bilgisayar kapatılıyor": {
     "yerler": [
-      "istemci/src/agent.rs:2063"
+      "istemci/src/agent.rs:2064"
     ]
   },
   "Güvenlik denetimi başarısız (state).": {
@@ -2629,7 +2635,7 @@
   },
   "Kaldırılamadı: beklenmeyen servis yanıtı": {
     "yerler": [
-      "istemci/src/agent.rs:1852"
+      "istemci/src/agent.rs:1853"
     ]
   },
   "Kaldırılamadı: {hatalar}": {
@@ -2640,7 +2646,7 @@
   "Kaldırılamadı: {hata}": {
     "yerler": [
       "yonetim/src/android.rs:260",
-      "istemci/src/agent.rs:1851",
+      "istemci/src/agent.rs:1852",
       "istemci/src/servis_eklenti.rs:147",
       "istemci/src/servis_eklenti.rs:193"
     ]
@@ -2674,7 +2680,7 @@
   "Kapat": {
     "yerler": [
       "common/src/models.rs:652",
-      "istemci/src/oynatici.rs:637"
+      "istemci/src/oynatici.rs:663"
     ]
   },
   "Kapat (Esc)": {
@@ -2830,7 +2836,7 @@
   },
   "Kilit anahtarı tanımlı değil": {
     "yerler": [
-      "istemci/src/agent.rs:1253"
+      "istemci/src/agent.rs:1254"
     ]
   },
   "Kilit açma anahtarlarını pakete ekle (ağ bağlantısı yokken de açılabilsin)": {
@@ -2845,7 +2851,7 @@
   },
   "Kilit açma anahtarı tanımlı değil; açılışta kilitlenmedi": {
     "yerler": [
-      "istemci/src/agent.rs:1247"
+      "istemci/src/agent.rs:1248"
     ]
   },
   "Kilit açma kodu; telefondan istediği sınıfın kilidini açar / kilitler": {
@@ -2861,7 +2867,7 @@
   "Kilit açıldı: {kim}": {
     "yerler": [
       "istemci/src/agent.rs:723",
-      "istemci/src/agent.rs:1772"
+      "istemci/src/agent.rs:1773"
     ]
   },
   "Kilit ekranı mesajı": {
@@ -2936,7 +2942,7 @@
   },
   "KilitX bu bilgisayardan kaldırılıyor.": {
     "yerler": [
-      "istemci/src/agent.rs:1850"
+      "istemci/src/agent.rs:1851"
     ]
   },
   "KilitX eski sürüm ya da servis çalışmıyor; önce güncelleyin": {
@@ -2949,7 +2955,7 @@
   },
   "KilitX istemcisi zaten çalışıyor.": {
     "yerler": [
-      "istemci/src/agent.rs:1135"
+      "istemci/src/agent.rs:1136"
     ]
   },
   "KilitX istemcisi çalışmıyor. Önce kilitx-istemci programını başlatın.": {
@@ -3007,7 +3013,7 @@
   },
   "KilitX İstemci\n\nKullanım:\n  kilitx-istemci                         arka plan ajanını başlatır\n  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  kilitx-istemci pencere                 KilitX penceresini açar\n  kilitx-istemci kilitle                 bilgisayarı hemen kilitler\n  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  kilitx-istemci kaldir                  otomatik başlatmayı kaldır\n  kilitx-istemci eklenti-kur <yol>       eklenti klasörünü ya da programı kurar (yönetici)\n  kilitx-istemci eklenti-sil <kimlik>    eklentiyi siler (yönetici)\n  kilitx-istemci eklenti-liste           kurulu eklentiler ve eklenti klasörü\n  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
-      "istemci/src/main.rs:49"
+      "istemci/src/main.rs:50"
     ]
   },
   "KilitX İstemci  v{surum}": {
@@ -3122,6 +3128,12 @@
       "yonetim/src/drive.rs:747"
     ]
   },
+  "Klasör bulunamadı: {klasor}": {
+    "yerler": [
+      "common/src/muzik.rs:189",
+      "istemci/src/muzik.rs:101"
+    ]
+  },
   "Klasör ekleniyor…": {
     "yerler": [
       "yonetim/src/win_drive.rs:262"
@@ -3146,7 +3158,12 @@
   },
   "Klasör: {klasor}": {
     "yerler": [
-      "istemci/src/agent.rs:1473"
+      "istemci/src/agent.rs:1474"
+    ]
+  },
+  "Klasörde başka müzik yok": {
+    "yerler": [
+      "istemci/src/muzik.rs:353"
     ]
   },
   "Klasörler hazır, ancak bazı yetkiler verilemedi: {hatalar}": {
@@ -3246,7 +3263,7 @@
   },
   "Kullanım: eklenti-kur <klasör ya da program> | eklenti-sil <kimlik>": {
     "yerler": [
-      "istemci/src/eklentiler.rs:371"
+      "istemci/src/eklentiler.rs:385"
     ]
   },
   "Kullanım: kilitx-istemci anahtar-yukle <anahtarlar.lkp>": {
@@ -3503,6 +3520,11 @@
       "common/src/util.rs:13"
     ]
   },
+  "Masaüstü": {
+    "yerler": [
+      "common/src/muzik.rs:207"
+    ]
+  },
   "Mayıs": {
     "yerler": [
       "common/src/util.rs:15"
@@ -3597,6 +3619,21 @@
   "Mobil kod (öğretmen)": {
     "yerler": [
       "common/src/models.rs:466"
+    ]
+  },
+  "Müzik": {
+    "yerler": [
+      "common/src/muzik.rs:206"
+    ]
+  },
+  "Müzik bulunamadı: {dosya}": {
+    "yerler": [
+      "common/src/muzik.rs:161"
+    ]
+  },
+  "Müzik klasörü seçilmemiş": {
+    "yerler": [
+      "istemci/src/muzik.rs:98"
     ]
   },
   "Müzik ve Video Oynat": {
@@ -3764,13 +3801,13 @@
   },
   "Otomatik giriş ayarlanamadı: beklenmeyen servis yanıtı": {
     "yerler": [
-      "istemci/src/agent.rs:1943"
+      "istemci/src/agent.rs:1944"
     ]
   },
   "Otomatik giriş ayarlanamadı: {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1883",
-      "istemci/src/agent.rs:1942",
+      "istemci/src/agent.rs:1884",
+      "istemci/src/agent.rs:1943",
       "istemci/src/kurulum_sor.rs:138",
       "istemci/src/otomatik_giris.rs:28",
       "istemci/src/otomatik_giris.rs:685",
@@ -3866,7 +3903,8 @@
   },
   "Oynatıcı beklenmedik biçimde kapandı": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:286"
+      "istemci/src/agent/oynat.rs:274",
+      "istemci/src/muzik.rs:226"
     ]
   },
   "Oynatılacak müzik ya da videoları seçin": {
@@ -4220,7 +4258,7 @@
   },
   "Ses aygıtı açılamadı; ses çalınmıyor": {
     "yerler": [
-      "istemci/src/oynatici.rs:388"
+      "istemci/src/oynatici.rs:404"
     ]
   },
   "Ses açık: video sesli oynatılır": {
@@ -4873,7 +4911,7 @@
   },
   "USB anahtar ile açıldı: {ogretmen}": {
     "yerler": [
-      "istemci/src/agent.rs:2148"
+      "istemci/src/agent.rs:2149"
     ]
   },
   "USB anahtar oluşturuldu ve tüm bilgisayarlara gönderildi ({ogretmen}).": {
@@ -4883,7 +4921,7 @@
   },
   "USB anahtar çıkarıldı, bilgisayar kilitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:2152"
+      "istemci/src/agent.rs:2153"
     ]
   },
   "USB anahtar çıkarılınca kilitlensin": {
@@ -4958,12 +4996,12 @@
   },
   "Uzak masaüstü izleme başladı ({fps} FPS)": {
     "yerler": [
-      "istemci/src/agent.rs:1815"
+      "istemci/src/agent.rs:1816"
     ]
   },
   "Uzak masaüstü izleme durduruldu": {
     "yerler": [
-      "istemci/src/agent.rs:1824"
+      "istemci/src/agent.rs:1825"
     ]
   },
   "Uzak masaüstü için listeden tek bir çevrimiçi bilgisayar seçin.": {
@@ -5281,7 +5319,7 @@
   },
   "Yönetici": {
     "yerler": [
-      "istemci/src/agent.rs:1767"
+      "istemci/src/agent.rs:1768"
     ]
   },
   "Yönetici adı:": {
@@ -5306,7 +5344,7 @@
   },
   "Yönetici onayı alınamadı: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:438"
+      "istemci/src/eklentiler.rs:452"
     ]
   },
   "Yönetici onayı bekleniyor…": {
@@ -5321,8 +5359,8 @@
   },
   "Yönetici onayı verilmedi": {
     "yerler": [
-      "istemci/src/eklentiler.rs:421",
-      "istemci/src/eklentiler.rs:443"
+      "istemci/src/eklentiler.rs:435",
+      "istemci/src/eklentiler.rs:457"
     ]
   },
   "Yönetici yetkisi gerekiyor": {
@@ -5382,7 +5420,7 @@
   },
   "Yönetim paneli başka bir IP grubunda bulundu: {ip}": {
     "yerler": [
-      "istemci/src/agent.rs:1562"
+      "istemci/src/agent.rs:1563"
     ]
   },
   "Yönetim paneli şifresi belirlendi": {
@@ -5413,12 +5451,12 @@
   },
   "Yönetime bağlı ({ip})": {
     "yerler": [
-      "istemci/src/agent.rs:1076"
+      "istemci/src/agent.rs:1077"
     ]
   },
   "Yönetime bağlı değil": {
     "yerler": [
-      "istemci/src/agent.rs:1077"
+      "istemci/src/agent.rs:1078"
     ]
   },
   "Yüklenemedi: {hata}": {
@@ -5448,7 +5486,7 @@
   },
   "Zamanlanmış kapanma başlatıldı": {
     "yerler": [
-      "istemci/src/agent.rs:2055"
+      "istemci/src/agent.rs:2056"
     ]
   },
   "Zamanlanmış kapanmada öğrencilere 1 dakika önceden uyarı gösterilir.": {
@@ -5483,7 +5521,7 @@
   },
   "anahtar değişikliği (panel açılınca uygulanır)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:259"
+      "istemci/src/agent/bulut.rs:260"
     ]
   },
   "anahtar geçersiz ya da zaten var": {
@@ -5493,7 +5531,7 @@
   },
   "anahtar listesi bu bilgisayarın yönetim panelince imzalanmamış": {
     "yerler": [
-      "common/src/bulut.rs:252"
+      "common/src/bulut.rs:255"
     ]
   },
   "anahtar numarası olmayan işlem atlandı": {
@@ -5540,7 +5578,7 @@
   "ayarlar güncellendi": {
     "yerler": [
       "yonetim/src/bulut.rs:690",
-      "istemci/src/agent/bulut.rs:250"
+      "istemci/src/agent/bulut.rs:251"
     ]
   },
   "açık": {
@@ -5576,12 +5614,12 @@
   "bildirim silindi": {
     "yerler": [
       "yonetim/src/bulut.rs:727",
-      "istemci/src/agent/bulut.rs:255"
+      "istemci/src/agent/bulut.rs:256"
     ]
   },
   "bildirim: {baslik}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:254"
+      "istemci/src/agent/bulut.rs:255"
     ]
   },
   "bilinmeyen anahtardan (#{no}) işlem atlandı": {
@@ -5597,15 +5635,15 @@
   },
   "bozuk imza": {
     "yerler": [
-      "common/src/bulut.rs:250"
+      "common/src/bulut.rs:253"
     ]
   },
   "bozuk kayıt": {
     "yerler": [
       "common/src/bulut.rs:142",
       "common/src/bulut.rs:143",
-      "istemci/src/agent/bulut.rs:117",
-      "istemci/src/agent/oynat.rs:245"
+      "istemci/src/agent/bulut.rs:118",
+      "istemci/src/agent/oynat.rs:233"
     ]
   },
   "boş: KilitX grubu": {
@@ -5655,13 +5693,13 @@
   "ders saatleri güncellendi": {
     "yerler": [
       "yonetim/src/bulut.rs:686",
-      "istemci/src/agent/bulut.rs:249"
+      "istemci/src/agent/bulut.rs:250"
     ]
   },
   "dosya bozuk geldi": {
     "yerler": [
-      "common/src/bulut.rs:644",
-      "common/src/bulut.rs:648"
+      "common/src/bulut.rs:650",
+      "common/src/bulut.rs:654"
     ]
   },
   "dosya bulunamadı": {
@@ -5681,7 +5719,7 @@
   },
   "dosya: {ad}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:260"
+      "istemci/src/agent/bulut.rs:261"
     ]
   },
   "doğrulanamadı (anahtar yanlış ya da veri değiştirilmiş)": {
@@ -5697,12 +5735,12 @@
   "duyuru silindi": {
     "yerler": [
       "yonetim/src/bulut.rs:715",
-      "istemci/src/agent/bulut.rs:253"
+      "istemci/src/agent/bulut.rs:254"
     ]
   },
   "duyuru: {baslik}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:252"
+      "istemci/src/agent/bulut.rs:253"
     ]
   },
   "eşleşmemiş": {
@@ -5723,8 +5761,9 @@
   },
   "ffmpeg bulunamadı": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:195",
-      "istemci/src/oynatici.rs:444"
+      "istemci/src/agent/oynat.rs:183",
+      "istemci/src/muzik.rs:290",
+      "istemci/src/oynatici.rs:460"
     ]
   },
   "flatpak çalıştırılamadı: {hata}": {
@@ -5739,7 +5778,7 @@
   },
   "geçersiz anahtar listesi: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:254"
+      "common/src/bulut.rs:257"
     ]
   },
   "geçersiz hesap adı: {hesap}": {
@@ -5776,7 +5815,7 @@
   "gruplar güncellendi": {
     "yerler": [
       "yonetim/src/bulut.rs:694",
-      "istemci/src/agent/bulut.rs:251"
+      "istemci/src/agent/bulut.rs:252"
     ]
   },
   "henüz yok": {
@@ -5861,7 +5900,7 @@
   },
   "kilit ekranı medyası düzenlendi": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:257"
+      "istemci/src/agent/bulut.rs:258"
     ]
   },
   "kilit ekranı medyası eklendi: {dosya}": {
@@ -5871,12 +5910,12 @@
   },
   "kilit ekranı medyası silindi": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:258"
+      "istemci/src/agent/bulut.rs:259"
     ]
   },
   "kilit ekranı medyası: {baslik}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:256"
+      "istemci/src/agent/bulut.rs:257"
     ]
   },
   "kilitx-istemci programını seçin": {
@@ -5966,7 +6005,7 @@
   },
   "mobil köprü kapalı": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:244"
+      "istemci/src/agent/oynat.rs:232"
     ]
   },
   "ogretmen@okul.k12.tr": {
@@ -5977,7 +6016,7 @@
   "okul bilgileri güncellendi": {
     "yerler": [
       "yonetim/src/bulut.rs:670",
-      "istemci/src/agent/bulut.rs:248"
+      "istemci/src/agent/bulut.rs:249"
     ]
   },
   "ornek.sinif@gmail.com": {
@@ -6002,7 +6041,7 @@
   },
   "parça {i} doğrulanamadı": {
     "yerler": [
-      "common/src/bulut.rs:641"
+      "common/src/bulut.rs:647"
     ]
   },
   "pkexec çalıştırılamadı: {hata}": {
@@ -6077,12 +6116,12 @@
   "sınav silindi": {
     "yerler": [
       "yonetim/src/bulut.rs:787",
-      "istemci/src/agent/bulut.rs:262"
+      "istemci/src/agent/bulut.rs:263"
     ]
   },
   "sınav: {sinav}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:261"
+      "istemci/src/agent/bulut.rs:262"
     ]
   },
   "tüm sınıflar": {
@@ -6186,7 +6225,7 @@
       "common/src/yerel_eklenti.rs:140",
       "common/src/yerel_eklenti.rs:345",
       "common/src/yerel_eklenti.rs:394",
-      "istemci/src/eklentiler.rs:349"
+      "istemci/src/eklentiler.rs:363"
     ]
   },
   "{ad}: program adı eklenti kimliği olamıyor": {
@@ -6217,7 +6256,7 @@
   },
   "{baslik}: boyut uyuşmuyor ({gelen} / {beklenen})": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:258",
+      "istemci/src/agent/oynat.rs:246",
       "istemci/src/media_sync.rs:53",
       "istemci/src/zil_sync.rs:23"
     ]
@@ -6235,7 +6274,7 @@
   "{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).": {
     "yerler": [
       "common/src/eklenti.rs:138",
-      "istemci/src/eklentiler.rs:313",
+      "istemci/src/eklentiler.rs:327",
       "istemci/src/servis.rs:1064"
     ]
   },
@@ -6289,7 +6328,7 @@
       "yonetim/src/update.rs:179",
       "yonetim/src/update.rs:230",
       "yonetim/src/update.rs:320",
-      "istemci/src/eklentiler.rs:310",
+      "istemci/src/eklentiler.rs:324",
       "istemci/src/servis.rs:1093",
       "istemci/src/servis_eklenti.rs:82"
     ]
@@ -6320,7 +6359,7 @@
   },
   "{dosya}: desteklenmeyen dosya türü": {
     "yerler": [
-      "common/src/bulut.rs:487",
+      "common/src/bulut.rs:493",
       "yonetim/src/media.rs:42",
       "yonetim/src/oynat.rs:59"
     ]
@@ -6374,15 +6413,15 @@
   },
   "{eklenti} kaldırıldı.": {
     "yerler": [
-      "istemci/src/eklentiler.rs:328",
-      "istemci/src/eklentiler.rs:373",
+      "istemci/src/eklentiler.rs:342",
+      "istemci/src/eklentiler.rs:387",
       "istemci/src/servis_eklenti.rs:106"
     ]
   },
   "{eklenti} kuruldu.": {
     "yerler": [
-      "istemci/src/eklentiler.rs:351",
-      "istemci/src/eklentiler.rs:372"
+      "istemci/src/eklentiler.rs:365",
+      "istemci/src/eklentiler.rs:386"
     ]
   },
   "{eklenti} listeden silindi.": {
@@ -6424,7 +6463,7 @@
   "{eklenti} {platform} için yok.": {
     "yerler": [
       "yonetim/src/eklenti.rs:129",
-      "istemci/src/eklentiler.rs:336",
+      "istemci/src/eklentiler.rs:350",
       "istemci/src/servis_eklenti.rs:75"
     ]
   },
@@ -6455,7 +6494,7 @@
   },
   "{gonderen} size bir dosya gönderdi:\n\n{dosya}\n\nKonum: {konum}": {
     "yerler": [
-      "istemci/src/agent.rs:1296"
+      "istemci/src/agent.rs:1297"
     ]
   },
   "{gonderildi}: {dosya} → Drive: {klasorler}": {
@@ -6526,12 +6565,12 @@
   },
   "{kim} bu bilgisayara dosya gönderdi:\n\n• {dosya}\n\nKlasör: {klasor}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:477"
+      "istemci/src/agent/bulut.rs:501"
     ]
   },
   "{kim} kilitlemek istedi, ancak kilit açma anahtarı olmadığı için kilitlenmedi": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:286"
+      "istemci/src/agent/bulut.rs:287"
     ]
   },
   "{klasor} klasörüne konamadı: {hata}": {
@@ -6561,12 +6600,12 @@
   },
   "{komut} komutu alındı": {
     "yerler": [
-      "istemci/src/agent.rs:1779"
+      "istemci/src/agent.rs:1780"
     ]
   },
   "{komut} komutu alındı ({kim})": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:305"
+      "istemci/src/agent/bulut.rs:306"
     ]
   },
   "{no}. Ders": {
@@ -6746,7 +6785,7 @@
   },
   "{n} dakika anahtar kullanılmadı, bilgisayar kapatılıyor": {
     "yerler": [
-      "istemci/src/agent.rs:2090"
+      "istemci/src/agent.rs:2091"
     ]
   },
   "{n} dk": {
@@ -6821,12 +6860,12 @@
   },
   "{ogretmen} (USB)": {
     "yerler": [
-      "istemci/src/agent.rs:2146"
+      "istemci/src/agent.rs:2147"
     ]
   },
   "{ogretmen} (mobil kod)": {
     "yerler": [
-      "istemci/src/agent.rs:1770"
+      "istemci/src/agent.rs:1771"
     ]
   },
   "{ogretmen} (mobil kod, çevrimdışı)": {
@@ -6836,7 +6875,7 @@
   },
   "{ogretmen} (telefon)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:278",
+      "istemci/src/agent/bulut.rs:279",
       "istemci/src/servis.rs:878",
       "istemci/src/servis.rs:905"
     ]
@@ -6853,7 +6892,7 @@
   },
   "{ogretmen} ({tahta} tahtasından)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:473"
+      "istemci/src/agent/bulut.rs:497"
     ]
   },
   "{ogretmen} anahtarı yönetim panelinde silinmiş (#{no})": {
@@ -6973,7 +7012,7 @@
   },
   "Çalıştırılıyor: {komut}": {
     "yerler": [
-      "istemci/src/agent.rs:1783"
+      "istemci/src/agent.rs:1784"
     ]
   },
   "Çarşamba": {
@@ -7171,12 +7210,12 @@
   },
   "Öğretmenden yeni dosya": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:483"
+      "istemci/src/agent/bulut.rs:507"
     ]
   },
   "Öğretmenden yeni dosyalar": {
     "yerler": [
-      "istemci/src/agent.rs:1476"
+      "istemci/src/agent.rs:1477"
     ]
   },
   "Öğretmene özel bir mobil anahtar (şifre) üretilir. Öğretmen bu anahtarı telefonundaki \"KilitX Mobil\" uygulamasına bir kez girer; uygulama her 30 saniyede değişen 5 haneli bir kod gösterir. Kilit ekranındaki \"Mobil Kod\" alanına bu kod yazılınca kilit açılır.\nAnahtarı elle yazmak yerine \"QR kodu göster\" ile telefona okutabilirsiniz.\nKod, yönetim bilgisayarına bağlı olmayan öğrenci bilgisayarlarında da çalışır. Telefonun, bu bilgisayarın ve öğrenci bilgisayarlarının saati doğru olmalıdır.": {
@@ -7336,9 +7375,14 @@
       "istemci/src/youtube.rs:191"
     ]
   },
+  "İndirilenler": {
+    "yerler": [
+      "common/src/muzik.rs:209"
+    ]
+  },
   "İndiriliyor: {dosya}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:340",
+      "istemci/src/eklentiler.rs:354",
       "istemci/src/servis.rs:1091",
       "istemci/src/servis_eklenti.rs:80"
     ]
@@ -7355,7 +7399,7 @@
   },
   "İnternet bağlantı hatası: {hata}": {
     "yerler": [
-      "common/src/bulut.rs:672",
+      "common/src/bulut.rs:678",
       "common/src/gdrive.rs:148",
       "yonetim/src/drive.rs:241",
       "yonetim/src/web_yayin.rs:185"
@@ -7438,7 +7482,7 @@
   },
   "İşlem tamamlanamadı": {
     "yerler": [
-      "istemci/src/eklentiler.rs:430"
+      "istemci/src/eklentiler.rs:444"
     ]
   },
   "İşletim sistemi:": {
@@ -7558,7 +7602,7 @@
   },
   "… ve {n} dosya daha": {
     "yerler": [
-      "istemci/src/agent.rs:1471"
+      "istemci/src/agent.rs:1472"
     ]
   },
   "… çıktı {boyut} sınırında kesildi …": {
@@ -7695,7 +7739,7 @@
   },
   "▶ Oynatılıyor: {dosya}": {
     "yerler": [
-      "istemci/src/agent/oynat.rs:276"
+      "istemci/src/agent/oynat.rs:264"
     ]
   },
   "▶ Sürdür": {
@@ -7735,7 +7779,7 @@
   },
   "▶ {kim} oynatmak istedi: {dosya}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:310"
+      "istemci/src/agent/bulut.rs:311"
     ]
   },
   "▶ Çalıştır": {
@@ -7751,7 +7795,7 @@
   },
   "☁ Drive eşitleme hatası ({n} dosya): {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1465"
+      "istemci/src/agent.rs:1466"
     ]
   },
   "☁ Drive hatası: {hata}": {
@@ -7771,12 +7815,12 @@
   },
   "☁ Drive: {n} dosya eşitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:1459"
+      "istemci/src/agent.rs:1460"
     ]
   },
   "☁ Drive: {n} dosya kaldırıldı": {
     "yerler": [
-      "istemci/src/agent.rs:1462"
+      "istemci/src/agent.rs:1463"
     ]
   },
   "☁ Google Drive bağlantısı kesildi": {
@@ -8032,7 +8076,7 @@
   },
   "✖ Kapat": {
     "yerler": [
-      "istemci/src/oynatici.rs:607",
+      "istemci/src/oynatici.rs:633",
       "istemci/src/popup.rs:142",
       "istemci/src/popup.rs:143"
     ]
@@ -8227,6 +8271,21 @@
       "yonetim/src/app.rs:399"
     ]
   },
+  "🎵 {kim} müzik klasörünü seçti: {klasor}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:320"
+    ]
+  },
+  "🎵 {kim} müzik çalıyor: {dosya}": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:318"
+    ]
+  },
+  "🎵 {kim} müziği durdurdu": {
+    "yerler": [
+      "istemci/src/agent/bulut.rs:319"
+    ]
+  },
   "🏫 Okul Bilgileri": {
     "yerler": [
       "yonetim/src/win_school.rs:64"
@@ -8260,7 +8319,7 @@
   },
   "💬 {kim} mesaj gönderdi": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:297"
+      "istemci/src/agent/bulut.rs:298"
     ]
   },
   "💻 Bu bilgisayara sunucu olarak kur": {
@@ -8434,7 +8493,7 @@
   },
   "📥 Dosya alındı: {dosya} ({gonderen})": {
     "yerler": [
-      "istemci/src/agent.rs:1287"
+      "istemci/src/agent.rs:1288"
     ]
   },
   "📥 Gelen dosyalar klasörünü aç": {
@@ -8534,12 +8593,12 @@
   },
   "📱 Telefon komutu reddedildi: {hata}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:174"
+      "istemci/src/agent/bulut.rs:175"
     ]
   },
   "📱 Telefondan gelen dosya indirilemedi ({dosya}): {hata}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:491"
+      "istemci/src/agent/bulut.rs:515"
     ]
   },
   "📱 Telefonla okutun": {
@@ -8579,27 +8638,27 @@
   },
   "📱 {dosya}: buluttaki dosya artık yok ({hata})": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:488"
+      "istemci/src/agent/bulut.rs:512"
     ]
   },
   "📱 {kim} dosya gönderdi: {dosya}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:476"
+      "istemci/src/agent/bulut.rs:500"
     ]
   },
   "📱 {ogretmen} (telefon): {islem}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:232"
+      "istemci/src/agent/bulut.rs:233"
     ]
   },
   "📱 {ogretmen}: yönetici olmayan anahtarın değişikliği reddedildi (öğretmen yalnızca tek bir sınıfa dosya gönderir)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:206"
+      "istemci/src/agent/bulut.rs:207"
     ]
   },
   "📱 {ogretmen}: öğretmen anahtarı bu komutu gönderemez (öğretmen yalnızca tek bir sınıfı ya da seçtiği bilgisayarları kilitler / açar, orada müzik / video oynatır)": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:269"
+      "istemci/src/agent/bulut.rs:270"
     ]
   },
   "📱 Çevrimdışı mobil kod anahtarları güncellendi ({n} anahtar)": {
@@ -8744,7 +8803,7 @@
   },
   "🔑 {ogretmen} (telefon) otomatik girişi değiştiriyor": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:152"
+      "istemci/src/agent/bulut.rs:153"
     ]
   },
   "🔒  Kilidi Aç": {
@@ -8754,7 +8813,7 @@
   },
   "🔒 Bilgisayar, istemciden kilitlendi": {
     "yerler": [
-      "istemci/src/agent.rs:1510"
+      "istemci/src/agent.rs:1511"
     ]
   },
   "🔒 Bu bilgisayar kilitli": {
@@ -8798,7 +8857,7 @@
   },
   "🔒 {kim} kilitledi": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:284"
+      "istemci/src/agent/bulut.rs:285"
     ]
   },
   "🔒 {n} bilgisayara kilitleme komutu gönderildi": {
@@ -8820,7 +8879,7 @@
   },
   "🔓 Kilit açıldı: {kim}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:293"
+      "istemci/src/agent/bulut.rs:294"
     ]
   },
   "🔓 Kilitsiz": {
@@ -8860,7 +8919,7 @@
   },
   "🔔 Zil melodisi indirilemedi: {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1741"
+      "istemci/src/agent.rs:1742"
     ]
   },
   "🔔 Zil {n} bilgisayarda çalındı": {
@@ -8876,17 +8935,17 @@
   },
   "🔔 Zil çalındı (yönetim panelinden)": {
     "yerler": [
-      "istemci/src/agent.rs:1818"
+      "istemci/src/agent.rs:1819"
     ]
   },
   "🔔 Zil çalındı ({kim})": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:301"
+      "istemci/src/agent/bulut.rs:302"
     ]
   },
   "🔔 {n} zil melodisi indirildi": {
     "yerler": [
-      "istemci/src/agent.rs:1738"
+      "istemci/src/agent.rs:1739"
     ]
   },
   "🔗 Google ile bağlan": {
@@ -8949,7 +9008,7 @@
   },
   "🖼 Buluttan medya indirilemedi ({baslik}): {hata}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:352"
+      "istemci/src/agent/bulut.rs:376"
     ]
   },
   "🖼 Ekran önizlemesi": {
@@ -8959,7 +9018,7 @@
   },
   "🖼 Kilit ekranı medyası buluttan indirildi: {baslik}": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:349"
+      "istemci/src/agent/bulut.rs:373"
     ]
   },
   "🖼 Kilit ekranı medyası eklendi: {dosya} ({boyut})": {
@@ -8974,12 +9033,12 @@
   },
   "🖼 Kilit ekranı medyası: {indirilen} indirildi, {silinen} silindi": {
     "yerler": [
-      "istemci/src/agent.rs:1702"
+      "istemci/src/agent.rs:1703"
     ]
   },
   "🖼 Medya indirme hatası ({n} dosya): {hata}": {
     "yerler": [
-      "istemci/src/agent.rs:1706"
+      "istemci/src/agent.rs:1707"
     ]
   },
   "🗄 {klasor}: yalnızca sunucuda {n} dosya": {
@@ -9073,22 +9132,22 @@
   },
   "🧩 Eklenti kaldırıldı: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:175"
+      "istemci/src/eklentiler.rs:189"
     ]
   },
   "🧩 Eklenti panelden kapatıldı: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:173"
+      "istemci/src/eklentiler.rs:187"
     ]
   },
   "🧩 Eklenti yüklendi: {eklenti}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:156"
+      "istemci/src/eklentiler.rs:170"
     ]
   },
   "🧩 Eklenti yüklenemedi: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:190"
+      "istemci/src/eklentiler.rs:204"
     ]
   },
   "🧩 Eklentiler": {
@@ -9099,18 +9158,18 @@
   },
   "🧩 {eklenti} çalıştırılamadı: {hata}": {
     "yerler": [
-      "istemci/src/eklentiler.rs:104",
-      "istemci/src/eklentiler.rs:158"
+      "istemci/src/eklentiler.rs:105",
+      "istemci/src/eklentiler.rs:172"
     ]
   },
   "🧩 {eklenti}: {olay} başarısız (çıkış kodu {kod})": {
     "yerler": [
-      "istemci/src/eklentiler.rs:113"
+      "istemci/src/eklentiler.rs:114"
     ]
   },
   "🧩 {eklenti}: {olay} zamanında bitmedi, durduruldu": {
     "yerler": [
-      "istemci/src/eklentiler.rs:120"
+      "istemci/src/eklentiler.rs:121"
     ]
   },
   "🧩 {n} bilgisayara {eklenti} v{surum} kurulumu gönderildi": {
@@ -9146,7 +9205,7 @@
   },
   "🧹 {ogretmen} (telefon) uygulama kaldırıyor": {
     "yerler": [
-      "istemci/src/agent/bulut.rs:162"
+      "istemci/src/agent/bulut.rs:163"
     ]
   }
 }

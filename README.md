@@ -426,6 +426,16 @@ Güvenlik:
 - Kur / ayarla / kaldır komutları panel anahtarıyla, her bilgisayarın servis kimliğine ve zamana bağlı imzalanır (10 dakika geçerli); ağdaki başka biri eklenti kurduramaz.
 - Uzaktan eklenti işlemi için öğrenci bilgisayarında bu özelliği bilen KilitX sürümü ve çalışan KilitX servisi gerekir.
 
+### Uzaktan müzik (Öğretmen Takip)
+
+Öğretmen Takip'in yöneticiye özel **Müzik** sekmesi, seçilen bilgisayardaki bir klasörün ve alt klasörlerinin müziklerini gösterir; bilgisayarın hoparlöründen çalar, duraklatır, durdurur ve sesini ayarlar. Yönetim panelinin açık olması gerekmez, bilgisayarın internete bağlı ve KilitX'in çalışıyor olması yeterlidir (istemci 1.41+).
+
+- **Klasör:** uygulamadan seçilir ve bilgisayarda (o Windows / Linux hesabında) saklanır. Seçilmemişse hesabın **Müzik** klasörü kullanılır. Yalnızca bu klasörün içindeki ses dosyaları çalınabilir; en fazla 5000 dosya listelenir.
+- Müzik bilgisayar kilitliyken de çalar ve pencere açmaz. Zil çalarken duraklar, zil bitince kaldığı yerden sürer.
+- Eklentiler müziği zil gibi görür: AKAC eklentisi anfiyi müzikten önce açar, müzik bitince kapatır.
+- Komut yalnızca yönetici anahtarıyla kabul edilir; dosya adları bulutta şifrelidir.
+- ffmpeg gerekir (bkz. **ffmpeg** notu).
+
 ### Eklenti klasörü (istemci)
 
 İstemci, program klasöründeki `eklentiler` klasörünü (`C:\Program Files\KilitX\eklentiler`; Linux: `/usr/lib/kilitx/eklentiler`) birkaç saniyede bir tarar ve içindeki uygulamaları eklenti olarak kendiliğinden yükler; silineni durdurur. İstemciyi yeniden başlatmak gerekmez.
@@ -452,7 +462,7 @@ Güvenlik:
 }
 ```
 
-`baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`.
+`baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`, `muzik` (uzaktan çalınan müzik).
 
 Güvenlik: klasöre yalnızca yönetici yazabilir. Uzaktan kurma ve silme komutunu panel, hedef bilgisayarın servis kimliğine ve zamana bağlı olarak imzalar; servis imzayı, dosya listesinin ve her dosyanın SHA-256 özetini doğrulamadan kurmaz. Eklentiler KilitX servisinin değil, oturumdaki kullanıcının yetkisiyle çalışır. Eklenti programının kendi yayıncı imzası denetlenmez; yalnızca güvendiğiniz programları kurun.
 
