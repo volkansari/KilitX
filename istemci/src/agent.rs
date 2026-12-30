@@ -301,6 +301,7 @@ impl Agent {
             setup_name: self.setup.0.clone(),
             setup_id: self.setup.1.clone(),
             eklentiler: self.svc.as_ref().and_then(|s| s.eklentiler.clone()),
+            yerel_eklentiler: crate::eklentiler::kurulular(),
             otomatik_giris: self.svc_otomatik(),
             uygulamalar: self.svc_uygulamalar().cloned(),
             terminal: self.svc.as_ref().and_then(|s| s.terminal.clone()),
@@ -1333,8 +1334,13 @@ pub fn run(server: Option<String>, group: Option<String>) {
     crate::guc::oturumda();
     // Eklenti klasöründeki uygulamalar (zilden önce / sonra çalışanlar dahil)
     {
-        let me = me.clone();
-        crate::eklentiler::baslat(Box::new(move |metin| lock(&me).log(metin)));
+        let (log_me, ayar_me, bilgi_me) = (me.clone(), me.clone(), me.clone());
+        crate::eklentiler::baslat(
+            Box::new(move |metin| lock(&log_me).log(metin)),
+            // Panelden bu bilgisayarda kapatılan eklentiler (panel kapalıyken de son alınan ayar geçerlidir)
+            move || lock(&ayar_me).cfg.bundle.as_ref().map(|b| b.ozel.kapali_eklentiler.clone()).unwrap_or_default(),
+            move || lock(&bilgi_me).send_info(),
+        );
     }
 
     // Bildirim alanı (sağ alt) simgesi: programın çalıştığı ve bağlantı durumu görünür.

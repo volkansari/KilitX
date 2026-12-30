@@ -46,7 +46,14 @@ pub fn load(sh: &SharedRef) {
             hesap: if i == 1 { String::new() } else { "ogrenci".into() },
             ..Default::default()
         };
-        let info = ClientInfo { platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, oynatma: true, ffmpeg: true, otomatik_giris: Some(otomatik), ..Default::default() };
+        let akac = kilitx_common::models::YerelEklenti {
+            id: "akac".into(),
+            ad: "AKAC anfi".into(),
+            surum: "1.0.0".into(),
+            aciklama: String::new(),
+            zil: true,
+        };
+        let info = ClientInfo { yerel_eklentiler: Some(vec![akac]), platform: "linux-x86_64-pardus23".into(), service: true, mobile_keys: 4, oynatma: true, ffmpeg: true, otomatik_giris: Some(otomatik), ..Default::default() };
         let oynatma = (online && !locked).then(|| OynatmaDurumu {
             hal: OynatmaHali::Oynuyor,
             ad: "belgesel.mp4".into(),

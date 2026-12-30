@@ -1,6 +1,6 @@
 use chrono::{NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Okul bilgileri (kilit ekranında gösterilir).
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -365,6 +365,18 @@ impl Default for Settings {
     }
 }
 
+/// İstemcinin eklenti klasöründe kurulu bir eklenti (ör. AKAC anfi); istemci panele bildirir.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct YerelEklenti {
+    pub id: String,
+    pub ad: String,
+    pub surum: String,
+    pub aciklama: String,
+    /// Zil çalarken çalışır
+    pub zil: bool,
+}
+
 /// Tek bir bilgisayara özel ayarlar: `None` olanlarda genel ayar ([`Settings`]) geçerlidir. Panel, bilgisayara
 /// giden ayarları bunlarla birleştirip gönderir; bu yüzden eski istemcilerde de çalışır.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -383,6 +395,9 @@ pub struct BilgisayarAyari {
     /// `Some(false)`: bilgisayar kendiliğinden kapanmaz (saatli, son ders ve boşta kapanma). `Some(true)`
     /// genel ayarla aynıdır.
     pub auto_shutdown: Option<bool>,
+    /// Bu bilgisayarda çalışmayacak eklentilerin kimlikleri. Listede olmayan kurulu eklenti çalışır.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub kapali_eklentiler: BTreeSet<String>,
 }
 
 impl BilgisayarAyari {

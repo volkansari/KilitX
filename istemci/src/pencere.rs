@@ -29,6 +29,8 @@ type Islem = Arc<Mutex<Option<Result<(), String>>>>;
 struct EklentiListesi {
     iyi: Vec<Eklenti>,
     kotu: Vec<String>,
+    /// Panelden bu bilgisayarda kapatılanlar
+    kapali: std::collections::BTreeSet<String>,
     islem: Option<Islem>,
     /// Silinmesi sorulan eklenti
     silinecek: Option<String>,
@@ -38,7 +40,12 @@ struct EklentiListesi {
 impl EklentiListesi {
     fn oku() -> Self {
         let (iyi, kotu) = eklentiler::tara(&eklentiler::kok());
-        Self { iyi, kotu, islem: None, silinecek: None, hata: None }
+        // Yan etkisiz okuma: `ClientConfig::load` eksik kimlikte dosya yazar.
+        let kapali = kilitx_common::util::load_json::<crate::config::ClientConfig>(&crate::config::ClientConfig::path())
+            .and_then(|c| c.bundle)
+            .map(|b| b.ozel.kapali_eklentiler)
+            .unwrap_or_default();
+        Self { iyi, kotu, kapali, islem: None, silinecek: None, hata: None }
     }
 
     fn baslat(&mut self, ctx: &egui::Context, islem: &'static str, hedef: String) {
@@ -81,6 +88,9 @@ impl EklentiListesi {
                         }
                     });
                 });
+                if self.kapali.contains(id) {
+                    ui.colored_label(Color32::from_rgb(170, 110, 0), tr!("Yönetim panelinden kapatıldı; çalışmıyor."));
+                }
                 if !e.tanim.aciklama.is_empty() {
                     ui.weak(&e.tanim.aciklama);
                 }

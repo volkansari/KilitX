@@ -131,6 +131,8 @@ pub struct ClientInfo {
     /// Kurulu eklentiler. `None`: istemci ya da servisi eklentileri bilmiyor (eski sürüm); panel
     /// `ToClient::Eklenti` göndermez.
     pub eklentiler: Option<Vec<crate::eklenti::Kurulu>>,
+    /// Eklenti klasöründeki uygulamalar, panelden kapatılmış olanlar da. `None`: eski istemci ya da henüz taranmadı.
+    pub yerel_eklentiler: Option<Vec<crate::models::YerelEklenti>>,
     /// Oturum açabilen hesaplar ve otomatik giriş ayarı. `None`: istemci ya da servisi bunu bilmiyor
     /// (eski sürüm) ya da servis çalışmıyor; panel otomatik giriş ayarı göndermez.
     pub otomatik_giris: Option<crate::otomatik_giris::Durum>,

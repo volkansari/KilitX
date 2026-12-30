@@ -144,8 +144,9 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
             },
         );
         // Ağ kartları (bilgisayar kapalıyken uyandırmak için) ve kiosk bilgisi bağlantılar arasında korunur.
-        let (nics, kiosk) = s.data.known.get(&id).map(|k| (k.nics.clone(), k.kiosk)).unwrap_or_default();
-        s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics, kiosk });
+        let (nics, kiosk, yerel_eklentiler) =
+            s.data.known.get(&id).map(|k| (k.nics.clone(), k.kiosk, k.yerel_eklentiler.clone())).unwrap_or_default();
+        s.data.known.insert(id.clone(), KnownClient { hostname: hostname.clone(), ip: ip.clone(), os, group, nics, kiosk, yerel_eklentiler });
         s.save();
         s.log(tr!("{bilgisayar} ({ip}) bağlandı", bilgisayar = hostname, ip = ip));
         s.send_to(std::iter::once(&id), ToClient::Peers(Vec::new()));
@@ -263,13 +264,18 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 // Kiosk bilgisi saklanır: bilgisayar kapalıyken de ana ekranda kendi bölümünde görünür.
                 let kiosk = info.eklentiler.as_ref().map(|v| v.iter().any(|k| k.tam_ekran));
                 let kiosk_changed = kiosk.is_some_and(|k| s.data.known.get(&id).is_some_and(|kn| kn.kiosk != k));
-                if nics_changed || kiosk_changed {
+                let eklenti_degisti =
+                    info.yerel_eklentiler.as_ref().is_some_and(|e| s.data.known.get(&id).is_some_and(|k| k.yerel_eklentiler != *e));
+                if nics_changed || kiosk_changed || eklenti_degisti {
                     if let Some(k) = s.data.known.get_mut(&id) {
                         if nics_changed {
                             k.nics = info.nics.clone();
                         }
                         if let Some(v) = kiosk {
                             k.kiosk = v;
+                        }
+                        if let Some(v) = &info.yerel_eklentiler {
+                            k.yerel_eklentiler = v.clone();
                         }
                     }
                     s.save();

@@ -8,11 +8,14 @@
 //! - `olaylar` verilmişse program o olaylarda çalıştırılır: `acilis` (eklenti yüklendi), `zil-once` (zil, komut
 //!   bitene kadar bekler), `zil-sonra`.
 //!
+//! Panel, kurulu bir eklentiyi bu bilgisayarda kapatabilir (`BilgisayarAyari::kapali_eklentiler`): kapalı eklenti
+//! yüklenmez, olaylarda çalışmaz.
+//!
 //! Güvenlik: klasöre yalnızca yönetici yazabilir (Program Files / `/usr/lib`), kurma ve silme yönetici onayı ister;
 //! böylece öğrenci eklenti ekleyemez ve silemez. Eklentiler servisin değil, oturumdaki kullanıcının yetkisiyle
 //! çalışır. Panelden uzaktan kurulan imzalı eklentiler (KilitX Pano) ayrıdır, bkz. `servis_eklenti`.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -20,12 +23,15 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
+use kilitx_common::models::YerelEklenti;
 use kilitx_common::tr;
 use serde::Deserialize;
 use sysinfo::{ProcessesToUpdate, System};
 
 /// Eklentinin tanım dosyası
 pub const TANIM: &str = "eklenti.json";
+const ZIL_ONCE: &str = "zil-once";
+const ZIL_SONRA: &str = "zil-sonra";
 const TARAMA: Duration = Duration::from_secs(5);
 /// Olay komutu en fazla bu kadar sürer (zil sonsuza dek beklemesin).
 const EN_UZUN_OLAY: Duration = Duration::from_secs(10);
@@ -70,6 +76,18 @@ impl Eklenti {
     /// "AKAC 1.0"
     pub fn baslik(&self) -> String {
         format!("{} {}", self.tanim.ad, self.tanim.surum).trim().to_string()
+    }
+
+    /// Panele bildirilen özeti
+    fn ozet(&self) -> YerelEklenti {
+        let t = &self.tanim;
+        YerelEklenti {
+            id: t.id.clone(),
+            ad: t.ad.clone(),
+            surum: t.surum.clone(),
+            aciklama: t.aciklama.clone(),
+            zil: t.olaylar.contains_key(ZIL_ONCE) || t.olaylar.contains_key(ZIL_SONRA),
+        }
     }
 }
 
@@ -194,10 +212,19 @@ struct Yuklu {
 type Gunluk = Box<dyn Fn(String) + Send + Sync>;
 
 static YUKLU: Mutex<Vec<Yuklu>> = Mutex::new(Vec::new());
+/// Klasördeki bütün eklentiler, panelden kapatılmış olanlar da (`None`: henüz taranmadı)
+static KURULU: Mutex<Option<Vec<YerelEklenti>>> = Mutex::new(None);
+/// Çalmakta olan zilin öncesinde çalıştırılanlar
+static ZILDE: Mutex<Vec<Eklenti>> = Mutex::new(Vec::new());
 static GUNLUK: OnceLock<Gunluk> = OnceLock::new();
 
 fn kilit() -> MutexGuard<'static, Vec<Yuklu>> {
     YUKLU.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Panele bildirilen liste.
+pub fn kurulular() -> Option<Vec<YerelEklenti>> {
+    KURULU.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 fn yaz(metin: String) {
@@ -251,9 +278,9 @@ fn olay_calistir(e: &Eklenti, o: &Olay, ad: &str, zil: &str) -> bool {
     }
 }
 
-/// Olayı bekleyen bütün eklentileri aynı anda çalıştırır; hepsi bitince döner.
-pub fn olay(ad: &'static str, zil: &str) {
-    let isler: Vec<(Eklenti, Olay)> = kilit().iter().filter_map(|y| Some((y.e.clone(), y.e.tanim.olaylar.get(ad)?.clone()))).collect();
+/// Olayı bekleyen eklentileri aynı anda çalıştırır; hepsi bitince döner.
+fn olay(ad: &'static str, zil: &str, eklentiler: Vec<Eklenti>) {
+    let isler: Vec<(Eklenti, Olay)> = eklentiler.into_iter().filter_map(|e| e.tanim.olaylar.get(ad).cloned().map(|o| (e, o))).collect();
     let kollar: Vec<_> = isler
         .into_iter()
         .map(|(e, o)| {
@@ -265,9 +292,18 @@ pub fn olay(ad: &'static str, zil: &str) {
     thread::sleep(Duration::from_millis(bekle));
 }
 
-/// `kilitx_common::bell` her zilden önce ve sonra çağırır.
+/// `kilitx_common::bell` her zilden önce ve sonra çağırır. Zil sonrası, öncesinde yüklü olan eklentilerde çalışır:
+/// zil çalarken panelden kapatılan eklenti açtığını (ör. anfi) açık bırakmasın.
 fn zil_kancasi(basliyor: bool, tur: &str) {
-    olay(if basliyor { "zil-once" } else { "zil-sonra" }, tur);
+    let zilde = || ZILDE.lock().unwrap_or_else(|e| e.into_inner());
+    if basliyor {
+        let yuklu: Vec<Eklenti> = kilit().iter().map(|y| y.e.clone()).collect();
+        *zilde() = yuklu.clone();
+        olay(ZIL_ONCE, tur, yuklu);
+    } else {
+        let kalan = std::mem::take(&mut *zilde());
+        olay(ZIL_SONRA, tur, kalan.into_iter().filter(|e| e.program.is_file()).collect());
+    }
 }
 
 fn yukle(e: Eklenti) {
@@ -282,17 +318,27 @@ fn yukle(e: Eklenti) {
     }
 }
 
-fn bosalt(mut y: Yuklu) {
+fn bosalt(mut y: Yuklu, kapatildi: bool) {
     if let Some(s) = &mut y.surec {
         let _ = s.kill();
         let _ = s.wait();
     }
-    yaz(tr!("🧩 Eklenti kaldırıldı: {eklenti}", eklenti = y.e.baslik()));
+    if kapatildi {
+        yaz(tr!("🧩 Eklenti panelden kapatıldı: {eklenti}", eklenti = y.e.baslik()));
+    } else {
+        yaz(tr!("🧩 Eklenti kaldırıldı: {eklenti}", eklenti = y.e.baslik()));
+    }
 }
 
-/// Yüklü eklentileri klasörle eşitler.
-fn esitle(kok: &Path, bildirilen: &mut HashSet<String>) {
-    let (bulunan, hatalar) = tara(kok);
+/// Yüklü eklentileri klasörle ve panelin ayarıyla eşitler. Dönen: kurulu eklentiler değişti mi?
+fn esitle(kok: &Path, kapali: &BTreeSet<String>, bildirilen: &mut HashSet<String>) -> bool {
+    let (mut bulunan, hatalar) = tara(kok);
+    let ozet: Option<Vec<YerelEklenti>> = Some(bulunan.iter().map(Eklenti::ozet).collect());
+    let degisti = {
+        let mut k = KURULU.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::replace(&mut *k, ozet.clone()) != ozet
+    };
+    bulunan.retain(|e| !kapali.contains(&e.tanim.id));
     for h in &hatalar {
         if !bildirilen.contains(h) {
             yaz(tr!("🧩 Eklenti yüklenemedi: {hata}", hata = h));
@@ -305,7 +351,10 @@ fn esitle(kok: &Path, bildirilen: &mut HashSet<String>) {
         *y = kalan;
         giden
     };
-    giden.into_iter().for_each(bosalt);
+    for y in giden {
+        let kapatildi = kapali.contains(&y.e.tanim.id);
+        bosalt(y, kapatildi);
+    }
     for y in kilit().iter_mut() {
         // Kendisi kapanan program bırakılır (zombi kalmasın); bir sonraki açılışta yeniden başlar.
         if y.surec.as_mut().is_some_and(|s| !matches!(s.try_wait(), Ok(None))) {
@@ -317,19 +366,23 @@ fn esitle(kok: &Path, bildirilen: &mut HashSet<String>) {
             yukle(e);
         }
     }
+    degisti
 }
 
-/// Eklenti klasörünü izlemeye başlar.
-pub fn baslat(gunluk: Gunluk) {
+/// Eklenti klasörünü izlemeye başlar. `kapali`: panelden kapatılan eklentilerin kimlikleri; `degisti`: kurulu
+/// eklentilerin listesi değişince çağrılır.
+pub fn baslat(gunluk: Gunluk, kapali: impl Fn() -> BTreeSet<String> + Send + 'static, degisti: impl Fn() + Send + 'static) {
     let _ = GUNLUK.set(gunluk);
     kilitx_common::bell::set_hook(zil_kancasi);
-    thread::spawn(|| {
+    thread::spawn(move || {
         let kok = kok();
         // Önceki istemciden (güncelleme, çökme) kalan eklenti süreçleri iki kez çalışmasın.
         durdur(&kok);
         let mut bildirilen = HashSet::new();
         loop {
-            esitle(&kok, &mut bildirilen);
+            if esitle(&kok, &kapali(), &mut bildirilen) {
+                degisti();
+            }
             thread::sleep(TARAMA);
         }
     });
@@ -621,6 +674,28 @@ mod tests {
         assert_eq!(iyi.iter().find(|e| e.tanim.id == "zil-saati").unwrap().tanim.baslat, Some(vec![]));
         assert_eq!(tara(&kok.join("yok")).0.len(), 0);
         let _ = fs::remove_dir_all(&kok);
+    }
+
+    #[test]
+    fn panel_setting_turns_plugins_off() {
+        let kok = klasor("ayar");
+        eklenti_yaz(&kok, "a", &json("bir", "1.0", PROGRAM));
+        eklenti_yaz(&kok, "b", &json("iki", "1.0", PROGRAM));
+        let yuklu = || kilit().iter().map(|y| y.e.tanim.id.clone()).collect::<Vec<_>>();
+        let kapali: BTreeSet<String> = ["bir".to_string()].into();
+        let mut hatalar = HashSet::new();
+        assert!(esitle(&kok, &kapali, &mut hatalar));
+        assert_eq!(yuklu(), ["iki"]);
+        // Kapalı eklenti de panele bildirilir: yeniden açılabilsin.
+        let liste = kurulular().unwrap();
+        assert_eq!(liste.iter().map(|e| (e.id.as_str(), e.zil)).collect::<Vec<_>>(), [("bir", true), ("iki", true)]);
+        assert!(!esitle(&kok, &BTreeSet::new(), &mut hatalar));
+        assert_eq!(yuklu(), ["iki", "bir"]);
+        assert!(!esitle(&kok, &kapali, &mut hatalar));
+        assert_eq!(yuklu(), ["iki"]);
+        let _ = fs::remove_dir_all(&kok);
+        assert!(esitle(&kok, &kapali, &mut hatalar));
+        assert!(yuklu().is_empty());
     }
 
     #[test]

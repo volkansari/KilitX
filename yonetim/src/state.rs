@@ -79,6 +79,9 @@ pub struct KnownClient {
     /// gösterilir. Bilgisayar kapalıyken de bilinsin diye saklanır.
     #[serde(default)]
     pub kiosk: bool,
+    /// Bilgisayarın eklenti klasöründeki uygulamalar: bilgisayar kapalıyken de ayarlanabilsin.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub yerel_eklentiler: Vec<kilitx_common::models::YerelEklenti>,
 }
 
 /// Uyandırma sonucu.

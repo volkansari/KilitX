@@ -1,5 +1,5 @@
 //! Ayarlar penceresinin "🖥 Bilgisayarlar" sekmesi: bilgisayarların adı, grubu ve genel ayarlardan farkları
-//! (kilitli / kilitsiz açılma, ders sonu kilidi, zil, kapanma...). Otomatik oturum ayrı pencerede ayarlanır
+//! (kilitli / kilitsiz açılma, ders sonu kilidi, zil, kapanma...) ve kurulu eklentilerinin çalışıp çalışmayacağı. Otomatik oturum ayrı pencerede ayarlanır
 //! ([`crate::win_otomatik`]): hesabın şifresi ayar dosyasına yazılmaz, bilgisayarın servisine şifreli gider.
 //!
 //! Değişiklikler "Kaydet"e kadar taslaktır; yalnızca değiştirilen alanlar yazılır.
@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use eframe::egui::{self, Color32, RichText};
-use kilitx_common::models::{BilgisayarAyari, IdleAction, Settings};
+use kilitx_common::models::{BilgisayarAyari, IdleAction, Settings, YerelEklenti};
 use kilitx_common::tr;
 
 use crate::state::{lock, Shared, SharedRef};
@@ -18,6 +18,15 @@ struct Satir {
     ad: String,
     grup: String,
     ayar: BilgisayarAyari,
+}
+
+/// Bilgisayarın düzenlenmeyen, canlı bilgileri
+struct Canli {
+    online: bool,
+    /// Otomatik oturum hesabı
+    hesap: Option<String>,
+    /// Eklenti klasöründeki uygulamalar (bilgisayar kapalıysa son bilinen)
+    eklentiler: Vec<YerelEklenti>,
 }
 
 #[derive(Default)]
@@ -68,6 +77,14 @@ fn evet_hayir(v: bool) -> &'static str {
         tr!("Evet")
     } else {
         tr!("Hayır")
+    }
+}
+
+fn eklenti_ayarla(a: &mut BilgisayarAyari, kimlik: &str, calissin: bool) {
+    if calissin {
+        a.kapali_eklentiler.remove(kimlik);
+    } else {
+        a.kapali_eklentiler.insert(kimlik.to_string());
     }
 }
 
@@ -179,14 +196,18 @@ impl BilgisayarForm {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, sh: &SharedRef, genel: &Settings) {
-        // Kimlik -> (çevrimiçi, otomatik oturum hesabı)
         let (canli, gruplar) = {
             let s = lock(sh);
             self.sync(satirlar(&s));
-            let canli: BTreeMap<String, (bool, Option<String>)> = s
+            let canli: BTreeMap<String, Canli> = s
                 .clients
                 .values()
-                .map(|c| (c.id.clone(), (c.online, c.ext.info.otomatik_giris.as_ref().map(|d| d.hesap.clone()))))
+                .map(|c| {
+                    let eklentiler = c.ext.info.yerel_eklentiler.clone();
+                    let eklentiler = eklentiler.or_else(|| s.data.known.get(&c.id).map(|k| k.yerel_eklentiler.clone())).unwrap_or_default();
+                    let hesap = c.ext.info.otomatik_giris.as_ref().map(|d| d.hesap.clone());
+                    (c.id.clone(), Canli { online: c.online, hesap, eklentiler })
+                })
                 .collect();
             (canli, s.all_groups())
         };
@@ -227,7 +248,7 @@ impl BilgisayarForm {
                 ui.strong(tr!("Özel ayar"));
                 ui.end_row();
                 for id in &gorunen {
-                    let (Some(r), Some((online, hesap))) = (self.taslak.get_mut(id), canli.get(id)) else { continue };
+                    let (Some(r), Some(Canli { online, hesap, .. })) = (self.taslak.get_mut(id), canli.get(id)) else { continue };
                     let mut sec = self.secili.contains(id);
                     if ui.checkbox(&mut sec, "").changed() {
                         if sec {
@@ -250,7 +271,7 @@ impl BilgisayarForm {
                     if ui.add_enabled(*online, egui::Button::new(metin).small()).on_hover_text(tr!("Otomatik oturum açılacak hesabı ayarla")).clicked() {
                         self.auto_login_request = Some(vec![id.clone()]);
                     }
-                    let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count();
+                    let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count() + r.ayar.kapali_eklentiler.len();
                     if n == 0 {
                         ui.weak("-");
                     } else {
@@ -280,7 +301,7 @@ impl BilgisayarForm {
         ids: &[String],
         genel: &Settings,
         gruplar: &[String],
-        canli: &BTreeMap<String, (bool, Option<String>)>,
+        canli: &BTreeMap<String, Canli>,
     ) {
         // İki sütun hâlinde: etiket + seçim, etiket + seçim
         let mut hucre = 0;
@@ -327,7 +348,7 @@ impl BilgisayarForm {
             bitir(ui);
 
             ui.label(tr!("Otomatik oturum"));
-            let online: Vec<String> = ids.iter().filter(|id| canli.get(*id).is_some_and(|c| c.0)).cloned().collect();
+            let online: Vec<String> = ids.iter().filter(|id| canli.get(*id).is_some_and(|c| c.online)).cloned().collect();
             if ui
                 .add_enabled(!online.is_empty(), egui::Button::new(tr!("🔑 Hesabı ayarla…")))
                 .on_disabled_hover_text(tr!("Bilgisayar açık olmalı."))
@@ -347,7 +368,7 @@ impl BilgisayarForm {
         });
         let acik = ids.iter().any(|id| {
             self.taslak.get(id).is_some_and(|r| !r.ayar.lock_on_start.unwrap_or(genel.lock_on_start))
-                && canli.get(id).and_then(|c| c.1.as_ref()).is_some_and(|h| !h.is_empty())
+                && canli.get(id).and_then(|c| c.hesap.as_ref()).is_some_and(|h| !h.is_empty())
         });
         if acik {
             ui.colored_label(
@@ -356,8 +377,56 @@ impl BilgisayarForm {
             );
         }
         if ui.button(tr!("↺ Seçilenlerde genel ayarlara dön")).clicked() {
-            self.her_biri(ids, |r| r.ayar = BilgisayarAyari::default());
+            // Eklentilerin genel ayarı yoktur: kapatılmış eklenti kapalı kalır.
+            self.her_biri(ids, |r| {
+                r.ayar = BilgisayarAyari { kapali_eklentiler: std::mem::take(&mut r.ayar.kapali_eklentiler), ..Default::default() }
+            });
         }
+        ui.add_space(6.0);
+        self.eklentiler_ui(ui, ids, canli);
+    }
+
+    /// Seçili bilgisayarlarda kurulu eklentiler: çalışsın / çalışmasın.
+    fn eklentiler_ui(&mut self, ui: &mut egui::Ui, ids: &[String], canli: &BTreeMap<String, Canli>) {
+        ui.strong(tr!("🧩 Eklentiler"));
+        // Eklenti -> kurulu olduğu seçili bilgisayarlar
+        let mut kurulu: BTreeMap<&str, (&YerelEklenti, Vec<String>)> = BTreeMap::new();
+        for id in ids {
+            for e in canli.get(id).into_iter().flat_map(|c| &c.eklentiler) {
+                kurulu.entry(&e.id).or_insert_with(|| (e, Vec::new())).1.push(id.clone());
+            }
+        }
+        if kurulu.is_empty() {
+            ui.weak(tr!("Seçili bilgisayarlarda eklenti yok. Eklenti, bilgisayardaki KilitX penceresinden (🧩 Eklentiler) yüklenir."));
+            return;
+        }
+        let metin = |calissin: bool| if calissin { tr!("Çalışsın") } else { tr!("Çalışmasın") };
+        egui::Grid::new("bilgisayar-eklentileri").num_columns(3).spacing([14.0, 6.0]).show(ui, |ui| {
+            for (kimlik, (e, sahip)) in kurulu {
+                ui.label(format!("{} {}", e.ad, e.surum).trim()).on_hover_text(if e.aciklama.is_empty() { kimlik } else { &e.aciklama });
+                let deger = ortak(sahip.iter().filter_map(|id| self.taslak.get(id)).map(|r| !r.ayar.kapali_eklentiler.contains(kimlik)));
+                let mut yeni = None;
+                egui::ComboBox::from_id_salt(("eklenti", kimlik)).width(170.0).selected_text(deger.map_or(tr!("(farklı)"), metin)).show_ui(ui, |ui| {
+                    for v in [true, false] {
+                        if ui.selectable_label(deger == Some(v), metin(v)).clicked() {
+                            yeni = Some(v);
+                        }
+                    }
+                });
+                if let Some(v) = yeni {
+                    self.her_biri(&sahip, |r| eklenti_ayarla(&mut r.ayar, kimlik, v));
+                }
+                ui.horizontal(|ui| {
+                    if e.zil {
+                        ui.weak(tr!("🔔 Zil çalınca çalışır"));
+                    }
+                    if ids.len() > 1 {
+                        ui.weak(tr!("{n} bilgisayarda", n = sahip.len()));
+                    }
+                });
+                ui.end_row();
+            }
+        });
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -417,6 +486,13 @@ mod tests {
         f.her_biri(&["a".into()], |r| r.ayar = BilgisayarAyari::default());
         f.save(&mut s);
         assert_eq!(s.data.client_settings.keys().collect::<Vec<_>>(), ["b"]);
+        // Kapatılan eklenti bilgisayara giden ayarda bulunur; açılınca kayıt kalmaz.
+        f.her_biri(&["a".into()], |r| eklenti_ayarla(&mut r.ayar, "akac", false));
+        f.save(&mut s);
+        assert!(s.bundle_for("", "a").ozel.kapali_eklentiler.contains("akac"));
+        f.her_biri(&["a".into()], |r| eklenti_ayarla(&mut r.ayar, "akac", true));
+        f.save(&mut s);
+        assert!(!s.data.client_settings.contains_key("a"));
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }
