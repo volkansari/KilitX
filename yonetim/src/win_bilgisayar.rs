@@ -397,7 +397,7 @@ impl BilgisayarForm {
             }
         }
         if kurulu.is_empty() {
-            ui.weak(tr!("Seçili bilgisayarlarda eklenti yok. Eklenti, bilgisayardaki KilitX penceresinden (🧩 Eklentiler) yüklenir."));
+            ui.weak(tr!("Seçili bilgisayarlarda eklenti yok. Eklentiler ana ekrandaki 🧩 Eklentiler penceresinden kurulur."));
             return;
         }
         let metin = |calissin: bool| if calissin { tr!("Çalışsın") } else { tr!("Çalışmasın") };

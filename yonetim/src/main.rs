@@ -41,6 +41,8 @@ mod win_sinav;
 mod win_settings;
 mod win_setup;
 mod win_transfer;
+mod win_yerel_eklenti;
+mod yerel_eklenti;
 mod ziller;
 
 use eframe::egui;

@@ -431,6 +431,7 @@ Güvenlik:
 İstemci, program klasöründeki `eklentiler` klasörünü (`C:\Program Files\KilitX\eklentiler`; Linux: `/usr/lib/kilitx/eklentiler`) birkaç saniyede bir tarar ve içindeki uygulamaları eklenti olarak kendiliğinden yükler; silineni durdurur. İstemciyi yeniden başlatmak gerekmez.
 
 - **Yükleme ve silme:** öğrenci bilgisayarında **KilitX** penceresi → **🧩 Eklentiler** → **➕ Eklenti yükle…** / **🗑 Sil**. Yönetici onayı istenir. Komutla (yönetici): `kilitx-istemci eklenti-kur <klasör ya da program>`, `eklenti-sil <kimlik>`, `eklenti-liste`. Klasöre elle kopyalamak da yeterlidir.
+- **Panelden uzaktan kurma ve silme:** panelde **🧩 Eklentiler** penceresinin sol listesinde, eklenti klasörüne kurulan eklentiler de görünür. AKAC panelin Windows kurulumuyla gelir; başka bir eklenti **➕ Eklenti ekle…** ile (`eklenti.json` ya da tek program seçilerek) listeye alınır. Eklentiyi, ardından yalnızca istediğiniz bilgisayarları seçip **⬇ Kur / güncelle** ya da **🗑 Kaldır** deyin; yönetici onayı sorulmaz. Bilgisayar açık olmalı, KilitX servisi çalışmalıdır (panel ve istemci 1.41+).
 - **Panelden açıp kapatma:** kurulu eklentiler panelde **Ayarlar → 🖥 Bilgisayarlar** sekmesinde, bilgisayar seçilince **🧩 Eklentiler** başlığı altında görünür. **Çalışmasın** seçilip kaydedilen eklenti o bilgisayarda yüklenmez ve zilde çalışmaz; yeni kurulan eklenti kapatılmadıkça çalışır. Panele bir kez eklentisini bildirmiş bilgisayar kapalıyken de ayarlanabilir; ayar, bilgisayar bağlanınca uygulanır ve panel kapalıyken de geçerlidir.
 - **Tek program** (`.exe`): istemciyle birlikte başlar.
 - **Alt klasör:** programı ve `eklenti.json` tanımını içerir:
@@ -453,9 +454,9 @@ Güvenlik:
 
 `baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`.
 
-Güvenlik: klasöre yalnızca yönetici yazabilir. Eklentiler KilitX servisinin değil, oturumdaki kullanıcının yetkisiyle çalışır. Bu klasördeki programların imzası denetlenmez; yalnızca güvendiğiniz programları kurun.
+Güvenlik: klasöre yalnızca yönetici yazabilir. Uzaktan kurma ve silme komutunu panel, hedef bilgisayarın servis kimliğine ve zamana bağlı olarak imzalar; servis imzayı, dosya listesinin ve her dosyanın SHA-256 özetini doğrulamadan kurmaz. Eklentiler KilitX servisinin değil, oturumdaki kullanıcının yetkisiyle çalışır. Eklenti programının kendi yayıncı imzası denetlenmez; yalnızca güvendiğiniz programları kurun.
 
-**AKAC eklentisi** (`eklentiler/akac`): USB'ye takılı AKAC "Amfi Kapama Açma Cihazı" (2268:07D2) ile anfiyi zilden önce açar, zil bitince kapatır. Cihaz komutu onayladıktan sonra anfinin ısınması için 2 saniye beklenir, bu yüzden zil yaklaşık 2 saniye geç başlar. Anfinin bağlı olduğu bilgisayara sürümdeki `kilitx-eklenti-akac-x64.zip` ile ya da kurulum programında **AKAC eklentisi** seçilerek kurulur. Yalnızca Windows'ta çalışır. Aynı cihazı kullanan başka bir zil programı (ör. Zilenyum) kapatılmalıdır.
+**AKAC eklentisi** (`eklentiler/akac`): USB'ye takılı AKAC "Amfi Kapama Açma Cihazı" (2268:07D2) ile anfiyi zilden önce açar, zil bitince kapatır. Cihaz komutu onayladıktan sonra anfinin ısınması için 2 saniye beklenir, bu yüzden zil yaklaşık 2 saniye geç başlar. Anfinin bağlı olduğu bilgisayara panelin **🧩 Eklentiler** penceresinden uzaktan, sürümdeki `kilitx-eklenti-akac-x64.zip` ile elle ya da kurulum programında **AKAC eklentisi** seçilerek kurulur. Yalnızca Windows'ta çalışır. Aynı cihazı kullanan başka bir zil programı (ör. Zilenyum) kapatılmalıdır.
 
 ### Android ekranlar (TV kutusu, akıllı TV, tablet)
 

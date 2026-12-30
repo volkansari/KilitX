@@ -131,6 +131,8 @@ struct SvcInfo {
     uygulamalar: Option<Vec<kilitx_common::uygulama::Uygulama>>,
     /// Uzak terminal (`None`: servis bunu bilmiyor)
     terminal: Option<kilitx_common::terminal::Bilgi>,
+    /// Servis panelden eklenti kurmayı biliyor
+    yerel_kurulum: bool,
 }
 
 type AgentRef = Arc<Mutex<Agent>>;
@@ -302,6 +304,7 @@ impl Agent {
             setup_id: self.setup.1.clone(),
             eklentiler: self.svc.as_ref().and_then(|s| s.eklentiler.clone()),
             yerel_eklentiler: crate::eklentiler::kurulular(),
+            yerel_kurulum: self.svc.as_ref().is_some_and(|s| s.yerel_kurulum),
             otomatik_giris: self.svc_otomatik(),
             uygulamalar: self.svc_uygulamalar().cloned(),
             terminal: self.svc.as_ref().and_then(|s| s.terminal.clone()),
@@ -792,8 +795,8 @@ fn apply_setup_name(me: &AgentRef) {
 /// KilitX servisinin durumunu yeniler; değiştiyse kilit ekranını ve yönetimi bilgilendirir.
 fn refresh_service(me: &AgentRef) {
     let st = match servis::call(&SvcReq::Status) {
-        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik_giris, uygulamalar, terminal, .. }) => {
-            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik: otomatik_giris, uygulamalar, terminal })
+        Ok(SvcResp::Status { mobile_rev, mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik_giris, uygulamalar, terminal, yerel_kurulum, .. }) => {
+            Some(SvcInfo { rev: mobile_rev, keys: mobile_keys, usb, drive_rev, service_pub, wake, eklentiler, otomatik: otomatik_giris, uygulamalar, terminal, yerel_kurulum })
         }
         _ => None,
     };
@@ -929,9 +932,9 @@ fn start_update(me: &AgentRef, version: String) {
 }
 
 
-/// Panelin eklenti komutunu servise iletir; sonuç ve ara durumlar panele bildirilir.
-fn start_eklenti(me: &AgentRef, komut: kilitx_common::eklenti::Komut, sig: Vec<u8>) {
-    let eklenti = komut.eklenti.clone();
+/// Panelin eklenti komutunu servise iletir; sonuç ve ara durumlar panele `eklenti` adıyla bildirilir.
+/// `istek`: (sunucu, laboratuvar anahtarı) -> servis isteği
+fn start_eklenti(me: &AgentRef, eklenti: String, istek: impl FnOnce(String, String) -> SvcReq + Send + 'static) {
     let job = {
         let a = lock(me);
         match (a.server_ip, a.cfg.bundle.as_ref()) {
@@ -946,7 +949,7 @@ fn start_eklenti(me: &AgentRef, komut: kilitx_common::eklenti::Komut, sig: Vec<u
             lock(&me).send(ToServer::EklentiDurum { eklenti: eklenti.clone(), done, ok, message })
         };
         status(false, true, tr!("Başladı").into());
-        let (ok, message) = servis::eklenti(&server, &secret, komut, sig, |m| status(false, true, m.to_string()));
+        let (ok, message) = servis::eklenti(istek(server, secret), |m| status(false, true, m.to_string()));
         lock(&me).log(format!("🧩 {message}"));
         status(true, ok, message);
         // Kurulu eklentiler değişti: panele hemen bildirilsin.
@@ -1865,7 +1868,11 @@ fn handle(me: &AgentRef, msg: ToClient) {
         ToClient::Oynatici(k) => a.play_command(me, k),
         ToClient::Eklenti { komut, sig } => {
             drop(a);
-            start_eklenti(me, komut, sig);
+            start_eklenti(me, komut.eklenti.clone(), move |server, secret| SvcReq::Eklenti { server, secret, komut, sig });
+        }
+        ToClient::YerelEklenti { komut, sig } => {
+            drop(a);
+            start_eklenti(me, format!("yerel:{}", komut.id), move |server, secret| SvcReq::YerelEklenti { server, secret, komut, sig });
         }
         ToClient::OtomatikGirisIste => {
             drop(a);

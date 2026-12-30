@@ -51,6 +51,8 @@ pub struct EklentiWin {
     /// Eklenti listesindeki arama
     ara: String,
     android: AndroidUi,
+    /// Eklenti klasörüne kurulan eklentiler (ör. AKAC anfi)
+    yerel: crate::win_yerel_eklenti::YerelUi,
 }
 
 /// Android ekranlar bölümü (bkz. [`crate::android`]).
@@ -121,6 +123,7 @@ impl EklentiWin {
         self.kaldir_onay = false;
         self.yerel_kaldir_onay = false;
         self.secili = self.secili.min(katalog().len().saturating_sub(1));
+        self.yerel.yenile();
         self.ayar_yukle(sh);
         self.denetle(None);
     }
@@ -361,7 +364,7 @@ impl EklentiWin {
                 }
                 gorunen += 1;
                 let (kurulu, eski) = sayilar.get(e.id).copied().unwrap_or_default();
-                let secili = self.secili == i;
+                let secili = self.secili == i && self.yerel.secili.is_none();
                 let fill = if secili { ui.visuals().selection.bg_fill.gamma_multiply(0.35) } else { ui.visuals().faint_bg_color };
                 let kart = egui::Frame::group(ui.style()).fill(fill).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -404,10 +407,14 @@ impl EklentiWin {
                 });
                 ui.add_space(2.0);
             }
+            gorunen += self.yerel.liste(ui, sh, &ara);
             if gorunen == 0 {
                 ui.weak(tr!("Aramaya uyan eklenti yok."));
             }
         });
+        if secilen.is_some() || kart_eylem.is_some() {
+            self.yerel.secili = None;
+        }
         if let Some(i) = secilen.or(kart_eylem.map(|(i, _)| i)).filter(|&i| i != self.secili) {
             self.secili = i;
             self.kaldir_onay = false;
@@ -425,11 +432,14 @@ impl EklentiWin {
             };
             self.eylem_uygula(&ui.ctx().clone(), sh, ey, &rows, son_surum);
         }
-        ui.weak(tr!("{n} eklenti", n = katalog().len()));
     }
 
     /// Seçili eklentinin ayrıntısı: sürüm, bu bilgisayara kurulum, ayarlar ve öğrenci bilgisayarları.
     fn detay(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, sh: &SharedRef) {
+        if self.yerel.secili.is_some() {
+            self.yerel.detay(ui, ctx, sh);
+            return;
+        }
         {
             let e = self.eklenti();
             let (son, yerel, is) = {

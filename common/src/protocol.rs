@@ -133,6 +133,8 @@ pub struct ClientInfo {
     pub eklentiler: Option<Vec<crate::eklenti::Kurulu>>,
     /// Eklenti klasöründeki uygulamalar, panelden kapatılmış olanlar da. `None`: eski istemci ya da henüz taranmadı.
     pub yerel_eklentiler: Option<Vec<crate::models::YerelEklenti>>,
+    /// Servis `ToClient::YerelEklenti` komutunu (panelden eklenti kurma / silme) biliyor.
+    pub yerel_kurulum: bool,
     /// Oturum açabilen hesaplar ve otomatik giriş ayarı. `None`: istemci ya da servisi bunu bilmiyor
     /// (eski sürüm) ya da servis çalışmıyor; panel otomatik giriş ayarı göndermez.
     pub otomatik_giris: Option<crate::otomatik_giris::Durum>,
@@ -201,6 +203,14 @@ pub enum ToClient {
     /// Dosyalar panelden [`crate::eklenti::EKLENTI_FETCH_FOLDER`] klasöründen çekilir.
     Eklenti {
         komut: crate::eklenti::Komut,
+        #[serde(with = "crate::b64")]
+        sig: Vec<u8>,
+    },
+    // --- Yalnızca istemci `ClientInfo::yerel_kurulum` bildirdiyse gönderilir ---
+    /// Eklenti klasörüne kurma ya da oradan silme (bkz. [`crate::yerel_eklenti`]). Durum
+    /// `ToServer::EklentiDurum` ile `yerel:<kimlik>` adıyla bildirilir.
+    YerelEklenti {
+        komut: crate::yerel_eklenti::YerelKomut,
         #[serde(with = "crate::b64")]
         sig: Vec<u8>,
     },

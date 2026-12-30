@@ -105,6 +105,11 @@ Source: "{#BinDir}\ffmpeg-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion s
 Source: "{#BinDir}\akac.exe"; DestDir: "{app}\eklentiler\akac"; Components: istemci and akac; Flags: ignoreversion
 Source: "..\eklentiler\akac\eklenti.json"; DestDir: "{app}\eklentiler\akac"; Components: istemci and akac; Flags: ignoreversion
 #endif
+#if FileExists(AkacExe)
+; Panelin eklenti kitaplığı: AKAC öğrenci bilgisayarlarına buradan uzaktan kurulur.
+Source: "{#BinDir}\akac.exe"; DestDir: "{app}\hazir-eklentiler\akac"; Components: yonetim; Flags: ignoreversion
+Source: "..\eklentiler\akac\eklenti.json"; DestDir: "{app}\hazir-eklentiler\akac"; Components: yonetim; Flags: ignoreversion
+#endif
 Source: "..\README.md"; DestDir: "{app}"; DestName: "BENIOKU.md"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 

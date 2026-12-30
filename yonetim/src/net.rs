@@ -38,6 +38,8 @@ pub fn start(shared: SharedRef) {
             crate::update::dist_path(name)
         } else if folder == kilitx_common::eklenti::EKLENTI_FETCH_FOLDER {
             crate::eklenti::fetch_path(name)
+        } else if folder == kilitx_common::yerel_eklenti::YEREL_FETCH_FOLDER {
+            crate::yerel_eklenti::fetch_path(name)
         } else if folder == kilitx_common::oynat::PLAY_FETCH_FOLDER {
             crate::oynat::fetch_path(&sh, name)
         } else {

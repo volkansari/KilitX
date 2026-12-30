@@ -27,6 +27,7 @@ use kilitx_common::protocol::{DirectDrive, KeyPackage, MobileOffer, MobileSecret
 use kilitx_common::release::{self, UPDATE_FETCH_FOLDER};
 use kilitx_common::sign::{self, Identity, PendingOffer};
 use kilitx_common::tr;
+use kilitx_common::yerel_eklenti::{self, YerelKomut};
 use kilitx_common::{totp, transfer, SERVER_FILE_PORT, SERVICE_PORT, VERSION};
 use serde::{Deserialize, Serialize};
 
@@ -57,6 +58,8 @@ pub enum SvcReq {
     Machine { own: Machine, update: bool },
     /// Panelin imzaladığı eklenti komutu: dosyalar yönetimden (`server`, dosya portu) çekilir. Yanıtlar `Update` gibidir.
     Eklenti { server: String, secret: String, komut: eklenti::Komut, sig: Vec<u8> },
+    /// Panelin imzaladığı, eklenti klasörüne kurma / silme komutu. Yanıtlar `Eklenti` gibidir.
+    YerelEklenti { server: String, secret: String, komut: YerelKomut, sig: Vec<u8> },
     /// Otomatik giriş için teklif (panel ayarı şifreleyip imzalar).
     OtomatikGirisTeklif,
     /// Panelden gelen şifreli ve imzalı otomatik giriş ayarı (`otomatik_giris::Ayar`). Yanıt: `Done`.
@@ -123,6 +126,9 @@ pub enum SvcResp {
         /// Uzak terminal (`None`: eski servis)
         #[serde(default)]
         terminal: Option<kilitx_common::terminal::Bilgi>,
+        /// `SvcReq::YerelEklenti` destekleniyor
+        #[serde(default)]
+        yerel_kurulum: bool,
     },
     Offer(MobileOffer),
     Ok,
@@ -190,11 +196,10 @@ pub fn update(server: &str, secret: &str, version: &str, mut progress: impl FnMu
     run().unwrap_or_else(|e| (false, e, false))
 }
 
-/// Eklenti komutunu servise iletir; ara durumlar `progress` ile bildirilir. Dönen: (başarılı, mesaj)
-pub fn eklenti(server: &str, secret: &str, komut: eklenti::Komut, sig: Vec<u8>, mut progress: impl FnMut(&str)) -> (bool, String) {
-    let run = || -> Result<(bool, String), String> {
+/// Eklenti komutunu (`Eklenti` ya da `YerelEklenti`) servise iletir; ara durumlar `progress` ile bildirilir. Dönen: (başarılı, mesaj)
+pub fn eklenti(req: SvcReq, mut progress: impl FnMut(&str)) -> (bool, String) {
+    let mut run = || -> Result<(bool, String), String> {
         let mut s = connect_service(Duration::from_secs(900))?;
-        let req = SvcReq::Eklenti { server: server.into(), secret: secret.into(), komut, sig };
         write_frame(&mut s, &req).map_err(|e| e.to_string())?;
         loop {
             match read_frame::<_, SvcResp>(&mut s).map_err(|e| tr!("Servis bağlantısı koptu: {hata}", hata = e))? {
@@ -836,6 +841,7 @@ fn handle(state: StateRef, mut stream: TcpStream) {
                 otomatik_giris: Some(s.otomatik.clone()),
                 uygulamalar: s.uygulamalar.clone(),
                 terminal: Some(kilitx_common::terminal::bilgi()),
+                yerel_kurulum: true,
             }
         }
         SvcReq::Terminal { komut, sig } => {
@@ -1021,6 +1027,12 @@ fn handle(state: StateRef, mut stream: TcpStream) {
             let _ = write_frame(&mut stream, &SvcResp::Done { ok, message, restart_agent: false });
             return;
         }
+        SvcReq::YerelEklenti { server, secret, komut, sig } => {
+            let _ = stream.set_read_timeout(None);
+            let (ok, message) = run_yerel_eklenti(&state, &mut stream, &server, &secret, &komut, &sig);
+            let _ = write_frame(&mut stream, &SvcResp::Done { ok, message, restart_agent: false });
+            return;
+        }
         SvcReq::Update { server, secret, version } => {
             let _ = stream.set_read_timeout(None);
             let (ok, message, restart_agent) = run_update(&state, &mut stream, &server, &secret, &version);
@@ -1122,6 +1134,35 @@ fn run_eklenti(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &
         s.updating = false;
         s.eklentiler = kurulular;
     }
+    match sonuc {
+        Ok(m) => {
+            eprintln!("[kilitx-servis] {m}");
+            (true, m)
+        }
+        Err(m) => (false, m),
+    }
+}
+
+/// Panelin imzaladığı, eklenti klasörüne kurma / silme komutunu doğrular ve uygular. Dönen: (başarılı, mesaj)
+fn run_yerel_eklenti(state: &StateRef, stream: &mut TcpStream, server: &str, secret: &str, komut: &YerelKomut, sig: &[u8]) -> (bool, String) {
+    let dir = {
+        let mut s = lock(state);
+        if let Err(e) = yerel_eklenti::komut_dogrula(s.panel_pub.as_deref(), &s.id.public(), komut, totp::unix_now(), sig) {
+            eprintln!("[kilitx-servis] Eklenti komutu reddedildi: {e}");
+            return (false, e);
+        }
+        if s.updating {
+            return (false, tr!("Bir kurulum zaten sürüyor.").into());
+        }
+        s.updating = true;
+        s.dir.join("yerel-eklenti-indirilen")
+    };
+    let mut progress = |m: String| {
+        let _ = write_frame(stream, &SvcResp::Progress(m));
+    };
+    let kok = crate::eklentiler::kok();
+    let sonuc = crate::eklentiler::uzaktan(komut, (server, SERVER_FILE_PORT, secret), &dir, &kok, &mut progress);
+    lock(state).updating = false;
     match sonuc {
         Ok(m) => {
             eprintln!("[kilitx-servis] {m}");

@@ -12,84 +12,28 @@
 //! yüklenmez, olaylarda çalışmaz.
 //!
 //! Güvenlik: klasöre yalnızca yönetici yazabilir (Program Files / `/usr/lib`), kurma ve silme yönetici onayı ister;
-//! böylece öğrenci eklenti ekleyemez ve silemez. Eklentiler servisin değil, oturumdaki kullanıcının yetkisiyle
-//! çalışır. Panelden uzaktan kurulan imzalı eklentiler (KilitX Pano) ayrıdır, bkz. `servis_eklenti`.
+//! böylece öğrenci eklenti ekleyemez ve silemez. Panel, imzalı komutla uzaktan kurup silebilir ([`uzaktan`]).
+//! Eklentiler servisin değil, oturumdaki kullanıcının yetkisiyle çalışır. KilitX Pano gibi kendi deposu ve imzası
+//! olan eklentiler ayrıdır, bkz. `servis_eklenti`.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use kilitx_common::models::YerelEklenti;
-use kilitx_common::tr;
-use serde::Deserialize;
+use kilitx_common::yerel_eklenti::{self as ortak, Olay, Paket, YerelIslem, YerelKomut, YEREL_FETCH_FOLDER, ZIL_ONCE, ZIL_SONRA};
+pub use kilitx_common::yerel_eklenti::{tara, Eklenti, TANIM};
+use kilitx_common::{release, tr, transfer};
 use sysinfo::{ProcessesToUpdate, System};
 
-/// Eklentinin tanım dosyası
-pub const TANIM: &str = "eklenti.json";
-const ZIL_ONCE: &str = "zil-once";
-const ZIL_SONRA: &str = "zil-sonra";
 const TARAMA: Duration = Duration::from_secs(5);
 /// Olay komutu en fazla bu kadar sürer (zil sonsuza dek beklemesin).
 const EN_UZUN_OLAY: Duration = Duration::from_secs(10);
 const EN_UZUN_BEKLEME: u64 = 10_000;
-/// Kurulan klasörün sınırları: yanlışlıkla İndirilenler gibi bir klasör kopyalanmasın.
-const EN_COK_DOSYA: usize = 2000;
-const EN_BUYUK_KLASOR: u64 = 500 * 1024 * 1024;
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Tanim {
-    pub id: String,
-    pub ad: String,
-    pub surum: String,
-    pub aciklama: String,
-    /// Eklenti klasöründeki program
-    pub program: String,
-    /// Verildiyse program istemciyle birlikte bu argümanlarla başlar
-    pub baslat: Option<Vec<String>>,
-    pub olaylar: BTreeMap<String, Olay>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Olay {
-    pub arg: Vec<String>,
-    /// Komut başarıyla bittikten sonra beklenecek süre
-    pub bekle_ms: u64,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Eklenti {
-    pub tanim: Tanim,
-    /// Silinecek yol: eklentinin klasörü ya da tek program dosyası
-    pub yol: PathBuf,
-    pub program: PathBuf,
-    /// Dosya değişince eklenti yeniden yüklenir
-    degisme: Option<SystemTime>,
-}
-
-impl Eklenti {
-    /// "AKAC 1.0"
-    pub fn baslik(&self) -> String {
-        format!("{} {}", self.tanim.ad, self.tanim.surum).trim().to_string()
-    }
-
-    /// Panele bildirilen özeti
-    fn ozet(&self) -> YerelEklenti {
-        let t = &self.tanim;
-        YerelEklenti {
-            id: t.id.clone(),
-            ad: t.ad.clone(),
-            surum: t.surum.clone(),
-            aciklama: t.aciklama.clone(),
-            zil: t.olaylar.contains_key(ZIL_ONCE) || t.olaylar.contains_key(ZIL_SONRA),
-        }
-    }
-}
 
 /// Eklentilerin klasörü.
 pub fn kok() -> PathBuf {
@@ -102,104 +46,6 @@ pub fn kok() -> PathBuf {
     {
         "/usr/lib/kilitx/eklentiler".into()
     }
-}
-
-fn gecerli_id(id: &str) -> bool {
-    (1..=40).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') && !id.starts_with('-')
-}
-
-/// Program adından eklenti kimliği: "Zil Saati.exe" -> "zil-saati"
-fn addan_id(ad: &str) -> String {
-    let s: String = ad.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).take(40).collect();
-    s.trim_matches('-').to_string()
-}
-
-fn calistirilabilir(p: &Path) -> bool {
-    if !p.is_file() {
-        return false;
-    }
-    #[cfg(windows)]
-    {
-        p.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe"))
-    }
-    #[cfg(not(windows))]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::metadata(p).is_ok_and(|m| m.permissions().mode() & 0o111 != 0)
-    }
-}
-
-fn degisme(p: &Path) -> Option<SystemTime> {
-    fs::metadata(p).and_then(|m| m.modified()).ok()
-}
-
-/// Tanım dosyası olmayan tek program: istemciyle birlikte başlar.
-fn tek_program(program: &Path, yol: &Path) -> Result<Eklenti, String> {
-    let ad = program.file_stem().unwrap_or_default().to_string_lossy().to_string();
-    let id = addan_id(&ad);
-    if !gecerli_id(&id) {
-        return Err(tr!("{ad}: program adı eklenti kimliği olamıyor", ad = ad));
-    }
-    let program_adi = program.file_name().unwrap_or_default().to_string_lossy().to_string();
-    let tanim = Tanim { id, ad, program: program_adi, baslat: Some(Vec::new()), ..Default::default() };
-    Ok(Eklenti { tanim, yol: yol.into(), program: program.into(), degisme: degisme(program) })
-}
-
-/// Eklenti klasörünü okur ve denetler.
-fn klasoru_oku(klasor: &Path) -> Result<Eklenti, String> {
-    let ad = klasor.file_name().unwrap_or_default().to_string_lossy().to_string();
-    let dosya = klasor.join(TANIM);
-    if !dosya.is_file() {
-        let mut programlar: Vec<PathBuf> = fs::read_dir(klasor).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| calistirilabilir(p)).collect();
-        return match (programlar.pop(), programlar.is_empty()) {
-            (Some(p), true) => tek_program(&p, klasor),
-            _ => Err(tr!("{ad}: {dosya} yok", ad = ad, dosya = TANIM)),
-        };
-    }
-    let metin = fs::read_to_string(&dosya).map_err(|e| format!("{ad}: {e}"))?;
-    let mut tanim: Tanim =
-        serde_json::from_str(metin.trim_start_matches('\u{feff}')).map_err(|e| tr!("{ad}: {dosya} okunamadı: {hata}", ad = ad, dosya = TANIM, hata = e))?;
-    if !gecerli_id(&tanim.id) {
-        return Err(tr!("{ad}: geçersiz kimlik (küçük harf, rakam ve - olabilir)", ad = ad));
-    }
-    if tanim.ad.trim().is_empty() {
-        tanim.ad = tanim.id.clone();
-    }
-    // Program eklentinin kendi klasöründe olmalı.
-    let goreli = Path::new(&tanim.program);
-    let icerde = goreli.components().count() > 0 && goreli.components().all(|c| matches!(c, Component::Normal(_)));
-    let program = klasor.join(goreli);
-    if !icerde || !program.is_file() {
-        return Err(tr!("{ad}: program bulunamadı: {program}", ad = ad, program = tanim.program));
-    }
-    let degisme = degisme(&program);
-    Ok(Eklenti { tanim, yol: klasor.into(), program, degisme })
-}
-
-/// Klasördeki eklentiler ve yüklenemeyenlerin nedenleri.
-pub fn tara(kok: &Path) -> (Vec<Eklenti>, Vec<String>) {
-    let mut yollar: Vec<PathBuf> = fs::read_dir(kok).into_iter().flatten().flatten().map(|e| e.path()).collect();
-    yollar.sort();
-    let (mut iyi, mut kotu): (Vec<Eklenti>, _) = (Vec::new(), Vec::new());
-    for yol in yollar {
-        // Nokta ile başlayanlar: süren kurulumun geçici klasörü
-        if yol.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.')) {
-            continue;
-        }
-        let sonuc = if yol.is_dir() {
-            klasoru_oku(&yol)
-        } else if calistirilabilir(&yol) {
-            tek_program(&yol, &yol)
-        } else {
-            continue;
-        };
-        match sonuc {
-            Ok(e) if iyi.iter().any(|x| x.tanim.id == e.tanim.id) => kotu.push(tr!("{ad}: aynı kimlikte başka bir eklenti var", ad = e.tanim.id)),
-            Ok(e) => iyi.push(e),
-            Err(e) => kotu.push(e),
-        }
-    }
-    (iyi, kotu)
 }
 
 // ---------------------------------------------------------------- çalıştırma (ajan)
@@ -412,12 +258,12 @@ fn durdur(yol: &Path) {
         return;
     }
     // Windows'ta yolların harf büyüklüğü farklı yazılmış olabilir.
-    let ortak = |p: &Path| if cfg!(windows) { PathBuf::from(p.to_string_lossy().to_lowercase()) } else { p.to_path_buf() };
-    let yol = ortak(yol);
+    let duz = |p: &Path| if cfg!(windows) { PathBuf::from(p.to_string_lossy().to_lowercase()) } else { p.to_path_buf() };
+    let yol = duz(yol);
     let mut sys = System::new();
     sys.refresh_processes(ProcessesToUpdate::All, true);
     for p in sys.processes().values() {
-        if p.exe().is_some_and(|x| ortak(x).starts_with(&yol)) {
+        if p.exe().is_some_and(|x| duz(x).starts_with(&yol)) {
             p.kill();
         }
     }
@@ -448,84 +294,64 @@ fn kaldir_yol(yol: &Path) -> Result<(), String> {
     Err(son)
 }
 
-/// Klasörü kopyalar; sembolik bağlantılar atlanır.
-fn kopyala(kaynak: &Path, hedef: &Path, dosya: &mut usize, boyut: &mut u64) -> Result<(), String> {
-    fs::create_dir_all(hedef).map_err(|e| e.to_string())?;
-    for e in fs::read_dir(kaynak).map_err(|e| e.to_string())? {
-        let e = e.map_err(|e| e.to_string())?;
-        let tur = e.file_type().map_err(|e| e.to_string())?;
-        let yeni = hedef.join(e.file_name());
-        if tur.is_dir() {
-            kopyala(&e.path(), &yeni, dosya, boyut)?;
-        } else if tur.is_file() {
-            *dosya += 1;
-            *boyut += e.metadata().map(|m| m.len()).unwrap_or(0);
-            if *dosya > EN_COK_DOSYA || *boyut > EN_BUYUK_KLASOR {
-                return Err(tr!("Klasör çok büyük. Eklentinin dosyalarını ayrı bir klasöre koyun.").into());
-            }
-            fs::copy(e.path(), &yeni).map_err(|h| format!("{}: {h}", e.path().display()))?;
-        }
-    }
-    Ok(())
-}
-
-/// Seçilen klasörden, `eklenti.json` dosyasından ya da tek programdan eklenti kurar; aynı kimlikteki eskisinin
-/// yerine geçer. Dönen: kurulan eklentinin adı.
 pub fn kur(kaynak: &Path, kok: &Path) -> Result<String, String> {
-    let kaynak = kaynak.canonicalize().map_err(|e| format!("{}: {e}", kaynak.display()))?;
-    let klasor = if kaynak.is_dir() {
-        Some(kaynak.clone())
-    } else {
-        // Tanım dosyası ya da onun yanındaki program seçildiyse klasörün tamamı kurulur.
-        kaynak.parent().filter(|k| k.join(TANIM).is_file()).map(Path::to_path_buf)
-    };
-    let e = match &klasor {
-        Some(k) => klasoru_oku(k)?,
-        None if calistirilabilir(&kaynak) => tek_program(&kaynak, &kaynak)?,
-        None => return Err(tr!("Eklenti değil: bir program ya da {dosya} seçin", dosya = TANIM)),
-    };
-    fs::create_dir_all(kok).map_err(|e| e.to_string())?;
-    if kok.canonicalize().is_ok_and(|k| kaynak.starts_with(k)) {
-        return Err(tr!("Bu eklenti zaten kurulu").into());
-    }
-    let gecici = kok.join(format!(".yeni-{}", e.tanim.id));
-    kaldir_yol(&gecici)?;
-    let sonuc = (|| {
-        match &klasor {
-            Some(k) => kopyala(k, &gecici, &mut 0, &mut 0)?,
-            None => {
-                fs::create_dir_all(&gecici).map_err(|e| e.to_string())?;
-                fs::copy(&kaynak, gecici.join(&e.tanim.program)).map_err(|e| e.to_string())?;
-            }
-        }
-        // Eski sürüm başka bir adla (ör. elle konmuş klasör) duruyor olabilir.
-        for eski in tara(kok).0.iter().filter(|x| x.tanim.id == e.tanim.id) {
-            kaldir_yol(&eski.yol)?;
-        }
-        let hedef = kok.join(&e.tanim.id);
-        kaldir_yol(&hedef)?;
-        fs::rename(&gecici, &hedef).map_err(|e| e.to_string())?;
-        klasoru_oku(&hedef).map(|e| e.baslik())
-    })();
-    if sonuc.is_err() {
-        let _ = kaldir_yol(&gecici);
-    }
-    sonuc
+    ortak::kur(kaynak, kok, &kaldir_yol)
 }
 
-/// Eklentiyi siler. `id`: kimlik ya da (yüklenemeyen eklentide) klasördeki ad.
 pub fn sil(id: &str, kok: &Path) -> Result<String, String> {
-    if let Some(e) = tara(kok).0.into_iter().find(|e| e.tanim.id == id) {
-        kaldir_yol(&e.yol)?;
-        return Ok(e.baslik());
+    ortak::sil(id, kok, &kaldir_yol)
+}
+
+/// Dosyayı panelden çeker ve özetini denetler.
+fn indir(sunucu: &str, port: u16, gizli: &str, ad: &str, gorunen: &str, ozet: &str, hedef: &Path) -> Result<Vec<u8>, String> {
+    if let Some(k) = hedef.parent() {
+        fs::create_dir_all(k).map_err(|e| e.to_string())?;
     }
-    let mut parca = Path::new(id).components();
-    let yol = kok.join(id);
-    if !matches!((parca.next(), parca.next()), (Some(Component::Normal(_)), None)) || fs::symlink_metadata(&yol).is_err() {
-        return Err(tr!("Böyle bir eklenti yok: {ad}", ad = id));
+    transfer::fetch_file(sunucu, port, gizli, YEREL_FETCH_FOLDER, ad, hedef).map_err(|e| tr!("{dosya} indirilemedi: {hata}", dosya = gorunen, hata = e))?;
+    let b = fs::read(hedef).map_err(|e| e.to_string())?;
+    if kilitx_common::crypto::sha256_hex(&b) != ozet {
+        return Err(tr!("{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).", dosya = gorunen));
     }
-    kaldir_yol(&yol)?;
-    Ok(id.to_string())
+    Ok(b)
+}
+
+/// Servis: panelin imzası doğrulanmış komutunu uygular (kurma ya da silme). `dizin`: yalnızca servisin yazabildiği
+/// geçici klasör. Dönen: panelde gösterilecek sonuç.
+pub fn uzaktan(
+    k: &YerelKomut,
+    (sunucu, port, gizli): (&str, u16, &str),
+    dizin: &Path,
+    kok: &Path,
+    ilerleme: &mut dyn FnMut(String),
+) -> Result<String, String> {
+    let YerelIslem::Kur { liste } = &k.islem else {
+        return sil(&k.id, kok).map(|a| tr!("{eklenti} kaldırıldı.", eklenti = a));
+    };
+    let _ = fs::remove_dir_all(dizin);
+    let sonuc = (|| {
+        let ham = indir(sunucu, port, gizli, &format!("{}.paket", k.id), TANIM, liste, &dizin.join("liste.json"))?;
+        let paket: Paket = serde_json::from_slice(&ham).map_err(|e| e.to_string())?;
+        paket.denetle()?;
+        if ortak::windows_programi(&paket.program) != cfg!(windows) {
+            return Err(tr!("{eklenti} {platform} için yok.", eklenti = k.id, platform = release::platform_label(&release::platform())));
+        }
+        let klasor = dizin.join("paket");
+        for (i, d) in paket.dosyalar.iter().enumerate() {
+            ilerleme(tr!("İndiriliyor: {dosya}", dosya = d.yol));
+            indir(sunucu, port, gizli, &format!("{}.{i}", k.id), &d.yol, &d.sha256, &klasor.join(&d.yol))?;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(klasor.join(&paket.program), fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+        }
+        if ortak::klasoru_oku(&klasor)?.tanim.id != k.id || paket.id != k.id {
+            return Err(tr!("{ad}: geçersiz kimlik (küçük harf, rakam ve - olabilir)", ad = k.id));
+        }
+        kur(&klasor, kok).map(|a| tr!("{eklenti} kuruldu.", eklenti = a))
+    })();
+    let _ = fs::remove_dir_all(dizin);
+    sonuc
 }
 
 /// `eklenti-kur <yol>`, `eklenti-sil <kimlik>`, `eklenti-liste`. Başarısızsa çıkış kodu 1.
@@ -620,6 +446,7 @@ pub fn yonetici_calistir(islem: &str, hedef: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use kilitx_common::yerel_eklenti::{gecerli_id, paketle, Tanim};
 
     const PROGRAM: &str = if cfg!(windows) { "deneme.exe" } else { "deneme" };
 
@@ -766,6 +593,49 @@ mod tests {
         fs::remove_dir_all(&k).unwrap();
         esitle(&kok, &acik, &mut b);
         assert!(kilit().is_empty());
+        let _ = fs::remove_dir_all(&kok);
+    }
+
+    #[test]
+    fn installs_and_removes_from_panel() {
+        use std::sync::Arc;
+        let (kaynak, kok, dizin) = (klasor("uzak-kaynak"), klasor("uzak-kok"), klasor("uzak-gecici"));
+        let k = eklenti_yaz(&kaynak, "uzak", &json("uzak", "1.0", PROGRAM));
+        fs::create_dir_all(k.join("veri")).unwrap();
+        fs::write(k.join("veri/a.txt"), "a").unwrap();
+        let paket = paketle(&tara(&kaynak).0[0]).unwrap();
+        assert_eq!(paket.dosyalar.len(), 3);
+        let ham = serde_json::to_vec(&paket).unwrap();
+        let liste = kaynak.join("liste.json");
+        fs::write(&liste, &ham).unwrap();
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let (k2, p2) = (k.clone(), paket.clone());
+        let sun: transfer::FetchFn = Arc::new(move |klasor: &str, ad: &str| {
+            let sira = ad.strip_prefix("uzak.").filter(|_| klasor == YEREL_FETCH_FOLDER)?;
+            if sira == "paket" {
+                return Some(liste.clone());
+            }
+            Some(k2.join(&p2.dosyalar.get(sira.parse::<usize>().ok()?)?.yol))
+        });
+        let gizli: transfer::SecretFn = Arc::new(|| Some("gizli".into()));
+        transfer::serve_fetch(port, gizli, sun).unwrap();
+        let calistir = |islem: YerelIslem| {
+            uzaktan(&YerelKomut { id: "uzak".into(), islem, unix: 0 }, ("127.0.0.1", port, "gizli"), &dizin, &kok, &mut |_| ())
+        };
+        let ozet = kilitx_common::crypto::sha256_hex(&ham);
+        calistir(YerelIslem::Kur { liste: ozet.clone() }).unwrap();
+        assert_eq!(tara(&kok).0[0].baslik(), "Deneme 1.0");
+        assert_eq!(fs::read_to_string(kok.join("uzak/veri/a.txt")).unwrap(), "a");
+        // İmzalanandan farklı liste ya da sonradan değişen dosya kurulmaz; kurulu olan bozulmaz.
+        assert!(calistir(YerelIslem::Kur { liste: "0".repeat(64) }).is_err());
+        fs::write(k.join("veri/a.txt"), "b").unwrap();
+        assert!(calistir(YerelIslem::Kur { liste: ozet }).is_err());
+        assert_eq!(fs::read_to_string(kok.join("uzak/veri/a.txt")).unwrap(), "a");
+        calistir(YerelIslem::Sil).unwrap();
+        assert!(tara(&kok).0.is_empty());
+        assert!(calistir(YerelIslem::Sil).is_err());
+        assert!(!dizin.exists());
+        let _ = fs::remove_dir_all(&kaynak);
         let _ = fs::remove_dir_all(&kok);
     }
 

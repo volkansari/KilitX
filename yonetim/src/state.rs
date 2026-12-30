@@ -726,6 +726,41 @@ impl Shared {
         (gonderilen.len(), skipped)
     }
 
+    /// Eklenti klasörüne kurma ya da oradan silme komutunu seçilen bilgisayarlara gönderir (bkz.
+    /// `kilitx_common::yerel_eklenti`). Dönen: (gönderilen sayısı, gönderilemeyenler ve nedeni)
+    pub fn yerel_eklenti_komutu(&mut self, ids: &[String], eklenti: &str, islem: &kilitx_common::yerel_eklenti::YerelIslem) -> (usize, Vec<String>) {
+        use kilitx_common::yerel_eklenti::{komut_mesaji, YerelKomut};
+        let unix = kilitx_common::totp::unix_now();
+        let (mut gonderilen, mut atlanan) = (0, Vec::new());
+        for id in ids {
+            let Some(c) = self.clients.get(id) else { continue };
+            let kimlik_degisti =
+                self.data.service_keys.get(id).is_some_and(|k| *k != kilitx_common::b64::encode(&c.ext.info.service_pub));
+            let neden = match &c.tx {
+                Some(_) if !c.online => Some(tr!("çevrimdışı")),
+                None => Some(tr!("çevrimdışı")),
+                _ if !c.ext.info.yerel_kurulum || c.ext.info.service_pub.len() != 32 => {
+                    Some(tr!("KilitX eski sürüm ya da servis çalışmıyor; önce güncelleyin"))
+                }
+                _ if kimlik_degisti => Some(tr!("servis kimliği değişmiş (Anahtarlar penceresinden onaylayın)")),
+                _ => None,
+            };
+            if let Some(neden) = neden {
+                atlanan.push(format!("{}: {neden}", c.hostname));
+                continue;
+            }
+            let komut = YerelKomut { id: eklenti.to_string(), islem: islem.clone(), unix };
+            let sig = self.panel_id.sign(&komut_mesaji(&c.ext.info.service_pub, &komut));
+            if c.tx.as_ref().is_some_and(|tx| tx.send(ToClient::YerelEklenti { komut, sig }).is_ok()) {
+                gonderilen += 1;
+                if let Some(c) = self.clients.get_mut(id) {
+                    c.ext.eklenti.insert(format!("yerel:{eklenti}"), UpdateState { done: false, ok: true, message: tr!("Komut gönderildi").into() });
+                }
+            }
+        }
+        (gonderilen, atlanan)
+    }
+
     /// Seçilen bilgisayarları Wake on LAN / WLAN ile uyandırır: sihirli paket panelden genel yayına ve
     /// bilgisayarların ağlarının yayın adreslerine gider. Panel başka bir ağdaysa (yönlendiriciler yayını
     /// geçirmez) aynı ağdaki çevrimiçi 1.9+ bilgisayarlardan en fazla ikisi paketi kendi ağına yayar.

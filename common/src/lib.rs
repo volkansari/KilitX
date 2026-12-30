@@ -33,6 +33,7 @@ pub mod terminal;
 pub mod util;
 pub mod uygulama;
 pub mod wol;
+pub mod yerel_eklenti;
 pub mod zil;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
