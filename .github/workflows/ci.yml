@@ -35,6 +35,10 @@ jobs:
       - run: bash .github/hata-notu.sh "Rust test (Linux)" cargo test --workspace
         env:
           KILITX_REQUIRE_FFMPEG: "1"
+      - name: Remote music plays without a window
+        run: |
+          cargo build -p kilitx-istemci
+          bash .github/hata-notu.sh "Uzaktan müzik" bash .github/muzik-testi.sh
 
   rust-windows:
     name: Rust check (Windows)

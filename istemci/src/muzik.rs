@@ -164,6 +164,11 @@ impl Calar {
 
     /// Oynatıcının bildirdiği konum. Beklenen konumdaysa durum değişmiş sayılmaz (buluta yazılmasın).
     fn konum_yaz(&mut self, d: &OynatmaDurumu) {
+        // Çalarken gelen uyarı (ör. ses aygıtı açılamadı) uygulamada da görünsün.
+        if self.durum.hata != d.mesaj {
+            self.durum.hata = d.mesaj.clone();
+            DEGISTI.store(true, Ordering::SeqCst);
+        }
         // Zil için duraklatma kullanıcıya duraklatılmış gibi görünmez.
         if self.zil || self.durum.hal != MuzikHali::Caliyor {
             return;

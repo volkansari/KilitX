@@ -3163,7 +3163,7 @@
   },
   "Klasörde başka müzik yok": {
     "yerler": [
-      "istemci/src/muzik.rs:353"
+      "istemci/src/muzik.rs:358"
     ]
   },
   "Klasörler hazır, ancak bazı yetkiler verilemedi: {hatalar}": {
@@ -3904,7 +3904,7 @@
   "Oynatıcı beklenmedik biçimde kapandı": {
     "yerler": [
       "istemci/src/agent/oynat.rs:274",
-      "istemci/src/muzik.rs:226"
+      "istemci/src/muzik.rs:231"
     ]
   },
   "Oynatılacak müzik ya da videoları seçin": {
@@ -5762,7 +5762,7 @@
   "ffmpeg bulunamadı": {
     "yerler": [
       "istemci/src/agent/oynat.rs:183",
-      "istemci/src/muzik.rs:290",
+      "istemci/src/muzik.rs:295",
       "istemci/src/oynatici.rs:460"
     ]
   },
