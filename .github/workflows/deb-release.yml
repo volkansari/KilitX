@@ -92,6 +92,10 @@ jobs:
             $files += @("pkg/ffmpeg.exe", "pkg/ffmpeg-LICENSE.txt")
           }
           Compress-Archive -Path $files -DestinationPath "dist/kilitx-windows-$arch.zip"
+          # AKAC eklentisi: KilitX penceresi → 🧩 Eklentiler ile kurulur.
+          New-Item -ItemType Directory -Force eklenti/akac | Out-Null
+          Copy-Item "$bin/akac.exe", "eklentiler/akac/eklenti.json" eklenti/akac/
+          Compress-Archive -Path eklenti/akac -DestinationPath "dist/kilitx-eklenti-akac-$arch.zip"
           # x64 için ayrı .exe dosyaları da yayınlanır (önceki sürümlerle aynı adlar); x86 yalnızca zip ve kurulum.
           if ($arch -eq "x64") { Copy-Item pkg/kilitx-istemci.exe, pkg/kilitx-yonetim.exe dist/ }
           $sums = if ($arch -eq "x64") { "dist/WINDOWS-SHA256SUMS.txt" } else { "dist/WINDOWS-X86-SHA256SUMS.txt" }

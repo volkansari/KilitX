@@ -1,0 +1,12 @@
+{
+  "id": "akac",
+  "ad": "AKAC anfi",
+  "surum": "1.0.0",
+  "aciklama": "USB'ye takılı AKAC cihazıyla anfiyi zilden önce açar, zil bitince kapatır.",
+  "program": "akac.exe",
+  "olaylar": {
+    "acilis": { "arg": ["kapat"] },
+    "zil-once": { "arg": ["ac"] },
+    "zil-sonra": { "arg": ["kapat"] }
+  }
+}

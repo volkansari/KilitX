@@ -1,0 +1,21 @@
+[package]
+name = "kilitx-eklenti-akac"
+version = "1.0.0"
+edition.workspace = true
+license.workspace = true
+description = "KilitX eklentisi: AKAC USB cihazıyla anfiyi zilden önce açar, sonra kapatır"
+
+[[bin]]
+name = "akac"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Threading",
+] }

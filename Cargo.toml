@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["common", "yonetim", "istemci"]
+members = ["common", "yonetim", "istemci", "eklentiler/akac"]
 
 [workspace.package]
 version = "1.39.1"

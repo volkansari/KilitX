@@ -1334,6 +1334,19 @@ class _DerslerFormState extends State<DerslerForm> {
   }
 }
 
+/// Seçilebilen zil melodileri: ayardaki değer -> ad. Hazır melodiler common/src/bell.rs `MELODILER` ile aynıdır;
+/// panele yüklenen dosyalar ayarlarla gelir.
+Map<String, String> zilMelodileri(Map ayarlar) => {
+      'klasik': tr('Klasik okul zili'),
+      'ding-dong': tr('Ding dong'),
+      'gong': tr('Gong (üç vuruş)'),
+      'yukselen': tr('Yükselen çan'),
+      'elise': tr('Für Elise (Beethoven)'),
+      'nese': tr('Neşeye Övgü (Beethoven)'),
+      for (final m in (ayarlar['melodies'] as List?) ?? const [])
+        if (m is Map && m['dosya'] is String) 'dosya:${m['dosya']}': '🎵 ${m['ad'] ?? m['dosya']}',
+    };
+
 class GenelAyarlarForm extends StatefulWidget {
   const GenelAyarlarForm({super.key, required this.ctx});
   final AdminCtx ctx;
@@ -1354,14 +1367,56 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
         'lock_on_usb_removal': tr('USB anahtar çıkarılınca kilitlensin'),
         'disable_task_manager': tr('Kilitliyken Görev Yöneticisi engellensin'),
         'stop_sound_on_lock': tr('Kilitlenince ses veren programlar durdurulsun'),
-        'bell_at_lesson_end': tr('Ders bitiminde zil çalsın'),
-        'bell_at_lesson_start': tr('Ders başlangıcında zil çalsın'),
         'show_lesson_timer': tr('Ders sayacı gösterilsin (kilit açıkken)'),
         'show_clock': tr('Kilit ekranında saat'),
         'show_announcements': tr('Kilit ekranında duyurular'),
         'show_lesson_status': tr('Kilit ekranında ders durumu'),
         'show_media': tr('Kilit ekranında resim / video gösterisi'),
       };
+
+  /// Ziller: (aç / kapat anahtarı, melodi anahtarı, etiket).
+  static List<(String, String, String)> get bells => [
+        ('bell_at_student_entry', 'melody_student', tr('Öğrenci giriş zili')),
+        ('bell_at_lesson_start', 'melody_teacher', tr('Öğretmen giriş zili')),
+        ('bell_at_lesson_end', 'melody_end', tr('Ders bitiş zili')),
+      ];
+
+  /// Eski panel öğrenci giriş zilini ve melodileri bilmez: orada yalnızca aç / kapat gösterilir.
+  bool get _melodili => _s.containsKey('student_entry_minutes');
+
+  List<Widget> _bellTiles() {
+    final melodiler = zilMelodileri(_s);
+    final once = ((_s['student_entry_minutes'] as num?)?.toInt() ?? 2).clamp(1, 60);
+    return [
+      ListTile(title: Text(tr('Ders zilleri'))),
+      for (final (acik, melodi, etiket) in bells)
+        if (_melodili || acik != 'bell_at_student_entry') ...[
+          SwitchListTile(title: Text(etiket), value: _s[acik] == true, onChanged: (v) => setState(() => _s[acik] = v)),
+          if (_melodili && _s[acik] == true)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DropdownButton<String>(
+                key: ValueKey(melodi),
+                isExpanded: true,
+                value: melodiler.containsKey(_s[melodi]) ? _s[melodi] as String : 'klasik',
+                items: [for (final m in melodiler.entries) DropdownMenuItem(value: m.key, child: Text(m.value, overflow: TextOverflow.ellipsis))],
+                onChanged: (v) => setState(() => _s[melodi] = v),
+              ),
+            ),
+          if (_melodili && acik == 'bell_at_student_entry' && _s[acik] == true) ...[
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(tr('Dersten {n} dakika önce', {'n': once}))),
+            Slider(
+              value: once.toDouble(),
+              min: 1,
+              max: 60,
+              divisions: 59,
+              label: tr('{n} dk', {'n': once}),
+              onChanged: (v) => setState(() => _s['student_entry_minutes'] = v.round()),
+            ),
+          ],
+        ],
+    ];
+  }
 
   /// Eski panellerin kaydettiği ayarlarda bulunmayan, bilgisayarlarda varsayılanı açık olanlar.
   static const _varsayilanAcik = {'stop_sound_on_lock'};
@@ -1393,6 +1448,8 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
       body: ListView(padding: const EdgeInsets.all(8), children: [
         for (final e in switches.entries)
           SwitchListTile(title: Text(e.value), value: (_s[e.key] ?? _varsayilanAcik.contains(e.key)) == true, onChanged: (v) => setState(() => _s[e.key] = v)),
+        const Divider(),
+        ..._bellTiles(),
         const Divider(),
         SwitchListTile(
           title: Text(tr('Kilitliyken kullanılmazsa kapansın')),

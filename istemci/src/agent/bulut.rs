@@ -299,7 +299,7 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
         }
         Komut::Zil { .. } => {
             a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
-            kilitx_common::bell::play();
+            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis);
         }
         Komut::Guc { islem, .. } => {
             a.log(tr!("{komut} komutu alındı ({kim})", komut = islem.label(), kim = who));

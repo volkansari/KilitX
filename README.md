@@ -87,7 +87,8 @@ Tanıtım sitesi: <https://volkansari.github.io/KilitX/>
 - Tam ekran, her zaman üstte kalan **kilit ekranı:** okul adı, saat, Türkçe tarih, "3. Ders — dersin bitimine 12:34" ya da "Teneffüs — 4. derse 05:12" bilgisi, biçimli duyurular ve ekranın altında **🔒 Kilidi Aç** düğmesi. Kilidi Aç panelinin sağındaki **tahta QR kodu** telefonla okutulunca telefon kilit kodunu gösterir ve tahtanın sınıfı seçili olarak dosya gönderir (bkz. [Tahtayı okutma ve dosya gönderme](#tahtayı-okutma-ve-dosya-gönderme)).
 - **Kilit açma:** Kod alanı ekranda sürekli durmaz. **Kilidi Aç** düğmesine basılınca (ya da dokununca) ortada bir panel açılır: noktalarla gösterilen 5 haneli kod, büyük 0–9 rakam tuşları, ⌫ (sil), C (temizle), **Onayla** ve ✕ kapat. Akıllı tahtada parmakla, bilgisayarda fareyle ya da fiziksel klavyeyle (rakamlar, Backspace, Enter, Esc) kullanılır; panel kapalıyken bir rakama basmak da paneli açar. Hatalı kodda panelde uyarı görünür. Panel kapatılınca girilen kod silinir; 60 saniye işlem yapılmazsa kendiliğinden kapanır. Sistemin ekran klavyesine gerek kalmaz.
 - Kilit ekranı medyayı ve duyuruları **yayın döngüsünde** gösterir (bkz. [Kilit ekranı yayın döngüsü](#kilit-ekranı-yayın-döngüsü)). Gösterilecek bir şey yoksa saat ve "Bu bilgisayar kilitli" bilgi ekranı görünür.
-- **Ders zili:** Ders bitiminde (isteğe bağlı olarak başlangıcında da) öğrenci bilgisayarlarında zil çalar. Ses kodla üretilir; Windows'ta sistemin ses işlevi, Linux'ta `paplay`, `pw-play` veya `aplay` kullanılır. Ayarlar > Genel > "Ders Zili ve Sayaç" bölümünden açılıp kapatılır ve denenebilir; konsolda `zil` komutu zili hemen çaldırır.
+- **Ders zilleri:** Üç zil ayrı ayrı açılır: **öğrenci giriş** (dersten 1–60 dakika önce; varsayılan 2), **öğretmen giriş** (ders başlarken) ve **ders bitiş**. Her birinin melodisi seçilir: altı hazır melodi ya da panele yüklenen MP3 / WAV dosyası (en fazla 20 MB, en çok 3 dakikası çalar). İstemciler ayarı ve dosyaları panelden kendiliğinden alır, zilleri panel kapalıyken de çalar; dosya henüz inmediyse klasik zil çalar. Aynı dakikaya iki zil düşerse yalnızca biri çalar (önce ders bitiş, sonra öğretmen giriş). Ayarlar > Genel > "Ders Zilleri ve Sayaç" bölümünden ya da telefondaki yönetici ekranından ayarlanır; dosya yalnızca panelden yüklenir. Konsolda `zil` komutu ve paneldeki düğme ders bitiş zilinin melodisini hemen çalar. MP3 için Linux'ta `ffmpeg` gerekir.
+- **Uyku ve ekran koruyucu:** İstemci kurulurken (ve güncellenirken) bilgisayarın uyku ve hazırda bekletme süreleri kapatılır; ekran koruyucu ve ondan dönüşte şifre sorulması her kullanıcının oturumunda kapatılır. Böylece boşta kalan bilgisayar Windows'un oturum açma ekranına düşmez ve ziller çalar. Bilgisayar artık boşta kalınca Windows tarafından kilitlenmez; kilitleme KilitX'indir. İstemci kaldırılınca bu ayarlar geri alınmaz.
 - **Ders sayacı:** Kilit açıkken ekranın sağ üst köşesinde dersin bitimine (teneffüste sonraki derse) kalan süreyi gösteren küçük, her zaman üstte, sürüklenebilir bir pencere. Son 5 dakikada turuncuya döner.
 - **Müzik ve video oynatma:** Panelden ya da telefondan gönderilen dosyayı kilit açıkken oynatır. Ses için Linux'ta `pacat` (`pulseaudio-utils`) ya da `aplay` kullanılır. İndirilen dosyalar en fazla 2 GB'lık önbellekte tutulur.
 - **Çevrimdışı çalışma:** Ders saatleri, ayarlar, duyurular, bildirimler ve kilit ekranı medyası bilgisayarda saklanır. Ders bitiminde kilitleme, zil, zamanlanmış kapanma ve kilit ekranı, yönetim paneli kapalıyken de son alınan ayarlarla çalışır. Kilidi açacak bir yol yoksa (çevrimdışı mobil kod ya da USB anahtar) ders bitiminde kilitlenmez; panel ya da servis yanıt verince kilitlenir.
@@ -395,7 +396,9 @@ Panelin kendi güncellemesi ve eklentiyi bu bilgisayara kurmak yönetici yetkisi
 
 ## Eklentiler
 
-Eklentiler KilitX'e gömülü değildir; ayrı depolarda geliştirilen, isteğe bağlı programlardır. Panelin **🧩 Eklentiler** penceresi solda aranabilir eklenti listesini (her eklentinin son sürümü, kaç bilgisayarda kurulu olduğu ve güncelleme bekleyen bilgisayarlar), sağda seçilen eklentinin ayrıntısını gösterir; eklentilerin işleri birbirinden bağımsız yürür. Yeni bir eklenti kendi deposu ve imza anahtarıyla `common/src/eklenti.rs` kataloğuna eklenir. Eklentiler:
+İki tür eklenti vardır: panelden uzaktan kurulan imzalı eklentiler (aşağıda) ve istemcinin [eklenti klasöründeki](#eklenti-klasörü-istemci) uygulamalar.
+
+Panelden kurulan eklentiler KilitX'e gömülü değildir; ayrı depolarda geliştirilen, isteğe bağlı programlardır. Panelin **🧩 Eklentiler** penceresi solda aranabilir eklenti listesini (her eklentinin son sürümü, kaç bilgisayarda kurulu olduğu ve güncelleme bekleyen bilgisayarlar), sağda seçilen eklentinin ayrıntısını gösterir; eklentilerin işleri birbirinden bağımsız yürür. Yeni bir eklenti kendi deposu ve imza anahtarıyla `common/src/eklenti.rs` kataloğuna eklenir. Eklentiler:
 
 | Eklenti | Ne yapar |
 | --- | --- |
@@ -413,6 +416,36 @@ Güvenlik:
 - Her eklenti sürümü eklentinin **kendi** Ed25519 anahtarıyla imzalanır. KilitX bu anahtarın açık yarısını yalnızca o eklenti için tanır; KilitX'in kendi imza anahtarı başka depoya verilmez. Panel ve öğrenci bilgisayarındaki servis imzayı ayrı ayrı doğrular.
 - Kur / ayarla / kaldır komutları panel anahtarıyla, her bilgisayarın servis kimliğine ve zamana bağlı imzalanır (10 dakika geçerli); ağdaki başka biri eklenti kurduramaz.
 - Uzaktan eklenti işlemi için öğrenci bilgisayarında bu özelliği bilen KilitX sürümü ve çalışan KilitX servisi gerekir.
+
+### Eklenti klasörü (istemci)
+
+İstemci, program klasöründeki `eklentiler` klasörünü (`C:\Program Files\KilitX\eklentiler`; Linux: `/usr/lib/kilitx/eklentiler`) birkaç saniyede bir tarar ve içindeki uygulamaları eklenti olarak kendiliğinden yükler; silineni durdurur. İstemciyi yeniden başlatmak gerekmez.
+
+- **Yükleme ve silme:** öğrenci bilgisayarında **KilitX** penceresi → **🧩 Eklentiler** → **➕ Eklenti yükle…** / **🗑 Sil**. Yönetici onayı istenir. Komutla (yönetici): `kilitx-istemci eklenti-kur <klasör ya da program>`, `eklenti-sil <kimlik>`, `eklenti-liste`. Klasöre elle kopyalamak da yeterlidir.
+- **Tek program** (`.exe`): istemciyle birlikte başlar.
+- **Alt klasör:** programı ve `eklenti.json` tanımını içerir:
+
+```json
+{
+  "id": "akac",
+  "ad": "AKAC anfi",
+  "surum": "1.0.0",
+  "aciklama": "…",
+  "program": "akac.exe",
+  "baslat": ["--arka-planda"],
+  "olaylar": {
+    "acilis": { "arg": ["kapat"] },
+    "zil-once": { "arg": ["ac"], "bekle_ms": 500 },
+    "zil-sonra": { "arg": ["kapat"] }
+  }
+}
+```
+
+`baslat` verilirse program istemciyle birlikte o argümanlarla başlar. `olaylar` programı olay anında çalıştırır: `acilis` (eklenti yüklendi), `zil-once` (zil, komutun bitmesini ve `bekle_ms` süresini bekler), `zil-sonra`. Komut 10 saniyede bitmezse durdurulur ve zil yine çalar. Zilin türü `KILITX_ZIL` ortam değişkenindedir: `ogrenci`, `ogretmen`, `bitis`, `el` (panel / telefon), `sayac`.
+
+Güvenlik: klasöre yalnızca yönetici yazabilir. Eklentiler KilitX servisinin değil, oturumdaki kullanıcının yetkisiyle çalışır. Bu klasördeki programların imzası denetlenmez; yalnızca güvendiğiniz programları kurun.
+
+**AKAC eklentisi** (`eklentiler/akac`): USB'ye takılı AKAC "Amfi Kapama Açma Cihazı" (2268:07D2) ile anfiyi zilden önce açar, zil bitince kapatır. Cihaz komutu onayladıktan sonra anfinin ısınması için 2 saniye beklenir, bu yüzden zil yaklaşık 2 saniye geç başlar. Anfinin bağlı olduğu bilgisayara sürümdeki `kilitx-eklenti-akac-x64.zip` ile ya da kurulum programında **AKAC eklentisi** seçilerek kurulur. Yalnızca Windows'ta çalışır. Aynı cihazı kullanan başka bir zil programı (ör. Zilenyum) kapatılmalıdır.
 
 ### Android ekranlar (TV kutusu, akıllı TV, tablet)
 
@@ -484,7 +517,7 @@ Panelde açılırsa telefon, öğrenci bilgisayarlarına internet üzerinden kom
 - **Duyurular:** kilit ekranında gösterilen duyuruları listeleme, ekleme (başlık, kısa özet, ayrıntı, bitiş tarihi, hedef sınıflar ve bilgisayarlar) ve silme.
 - **Bildirimler:** kilit açıkken öğrenci ekranında pencere olarak açılan bildirimleri listeleme, ekleme (başlık, metin, pencere boyutu, "Okudum" onayı istensin mi, bitiş tarihi, hedef sınıflar ve bilgisayarlar) ve silme.
 - **Medya:** telefondaki resim ya da videoyu kilit ekranı gösterisine ekleme (en fazla 25 MB), silme; hedef sınıflar ve bilgisayarlar seçilir. Dosya parçalar hâlinde şifreli yüklenir, bilgisayarlar indirip özetini doğrular.
-- **Ayarlar:** okul bilgileri, ders saatleri, genel ayarlar (kilit ve zil seçenekleri, kilit ekranı mesajı, kullanılmayan kilitli bilgisayarın kapanma süresi, günlük kapanma saatleri, engellenen programlar) ve gruplar.
+- **Ayarlar:** okul bilgileri, ders saatleri, genel ayarlar (kilit seçenekleri, üç ders zili ve melodileri, kilit ekranı mesajı, kullanılmayan kilitli bilgisayarın kapanma süresi, günlük kapanma saatleri, engellenen programlar) ve gruplar.
 - **Anahtarlar:** kayıtlı anahtarları listeleme; yeni **öğretmen** anahtarı oluşturup QR kodunu gösterme ve öğretmen anahtarı silme. Yönetici anahtarları ve telefonun kendi anahtarı buradan silinemez.
 
 Telefon okul ekranındayken anahtarın hâlâ geçerli olduğunu her işlemden önce ve 30 saniyede bir denetler. Telefondan yapılan değişiklikler bilgisayarlara hemen gider; panel henüz almadıysa ekranda "yönetim paneli açılınca onun listesine de eklenecek" notu görünür.
@@ -667,6 +700,7 @@ common/    paylaşılan kod: modeller, protokol, çerçeveleme, Argon2/SHA-256,
            bulut.rs mobil bulut (şifreli kayıtlar, Firebase Realtime Database)
 yonetim/   yönetim paneli (egui): app.rs ana ekran, win_*.rs pencereler,
            net.rs ağ sunucusu, state.rs kalıcı veri, console.rs konsol modu
+eklentiler/ istemcinin eklenti klasörüne kurulan eklentiler (akac: USB anfi açma kapama cihazı)
 installer/ Inno Setup betiği (KilitX-Setup.exe)
 packaging/ Linux .desktop dosyaları (deb paketleri için)
 mobil/     KilitX Mobil: 5 haneli kod, internetten sınıf kilidi ve yönetim (Flutter: Android, iOS, web)
@@ -675,6 +709,7 @@ assets/ikon/ uygulama simgesi (KilitX logosu); kaynak kilitx-kaynak.png, tüm bo
            python assets/ikon/olustur.py   (pip install pillow)
 istemci/   agent.rs arka plan ajanı, lock_ui.rs kilit ekranı, lesson_timer.rs ders sayacı, popup.rs bildirim,
            geri_sayim.rs süre sayacı, oturum.rs çoklu kullanıcı oturumu,
+           eklentiler.rs eklenti klasörü, guc.rs uyku ve ekran koruyucu,
            pencere.rs KilitX penceresi, tray/ bildirim alanı, platform.rs Windows/Linux işlemleri
 ```
 

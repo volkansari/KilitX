@@ -75,6 +75,11 @@ Name: "ozel"; Description: "Özel kurulum"; Flags: iscustom
 [Components]
 Name: "yonetim"; Description: "Yönetim paneli (kilitx-yonetim)"; Types: ogretmen tam
 Name: "istemci"; Description: "Öğrenci istemcisi (kilitx-istemci, kilit ekranı)"; Types: ogrenci tam
+; AKAC eklentisi: yalnızca anfinin bağlı olduğu bilgisayarda elle seçilir.
+#define AkacExe AddBackslash(SourcePath) + BinDir + "\akac.exe"
+#if FileExists(AkacExe)
+Name: "akac"; Description: "AKAC eklentisi (USB anfi açma kapama cihazı bu bilgisayara takılıysa)"
+#endif
 
 [Tasks]
 Name: "guvenlikduvari"; Description: "Güvenlik duvarında gerekli portlara izin ver"; GroupDescription: "Ağ:"
@@ -95,6 +100,10 @@ Source: "{#BinDir}\kilitx-istemci.exe"; DestDir: "{app}\dagitim"; Components: yo
 Source: "{#BinDir}\ffmpeg.exe"; DestDir: "{app}"; Components: istemci; Flags: ignoreversion
 Source: "{#BinDir}\ffmpeg.exe"; DestDir: "{app}\dagitim"; Components: yonetim and not istemci; Flags: ignoreversion
 Source: "{#BinDir}\ffmpeg-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+#endif
+#if FileExists(AkacExe)
+Source: "{#BinDir}\akac.exe"; DestDir: "{app}\eklentiler\akac"; Components: istemci and akac; Flags: ignoreversion
+Source: "..\eklentiler\akac\eklenti.json"; DestDir: "{app}\eklentiler\akac"; Components: istemci and akac; Flags: ignoreversion
 #endif
 Source: "..\README.md"; DestDir: "{app}"; DestName: "BENIOKU.md"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
@@ -166,6 +175,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=
 [UninstallDelete]
 Type: files; Name: "{app}\kurulum.json"
 Type: dirifempty; Name: "{app}\dagitim"
+Type: filesandordirs; Name: "{app}\eklentiler"
 
 [Code]
 var

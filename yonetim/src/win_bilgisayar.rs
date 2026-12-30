@@ -47,8 +47,9 @@ fn alanlar(s: &Settings) -> Vec<(&'static str, Alan, bool)> {
         (tr!("Kilitliyken Görev Yöneticisi engellensin"), |a| &mut a.disable_task_manager, s.disable_task_manager),
         (tr!("Kilitlenince ses durdurulsun"), |a| &mut a.stop_sound_on_lock, s.stop_sound_on_lock),
         (tr!("Kendiliğinden kapansın"), |a| &mut a.auto_shutdown, kapanma),
-        (tr!("Ders bitiminde zil çalsın"), |a| &mut a.bell_at_lesson_end, s.bell_at_lesson_end),
-        (tr!("Ders başlangıcında zil çalsın"), |a| &mut a.bell_at_lesson_start, s.bell_at_lesson_start),
+        (tr!("Öğrenci giriş zili çalsın"), |a| &mut a.bell_at_student_entry, s.bell_at_student_entry),
+        (tr!("Öğretmen giriş zili çalsın"), |a| &mut a.bell_at_lesson_start, s.bell_at_lesson_start),
+        (tr!("Ders bitiş zili çalsın"), |a| &mut a.bell_at_lesson_end, s.bell_at_lesson_end),
         (tr!("Ders sayacı gösterilsin"), |a| &mut a.show_lesson_timer, s.show_lesson_timer),
         (tr!("Kilit ekranında resim / video gösterilsin"), |a| &mut a.show_media, s.show_media),
     ]

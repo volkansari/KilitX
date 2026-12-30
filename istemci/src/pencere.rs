@@ -4,6 +4,7 @@
 //! Öğrenci bilgisayarından dosya gönderilemez (bilerek): zararlı yazılım öğretmen bilgisayarına ya da
 //! diğer bilgisayarlara bu yolla taşınmasın.
 
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use eframe::egui::{self, vec2, Color32, RichText};
@@ -12,11 +13,102 @@ use kilitx_common::tr;
 use kilitx_common::util::{open_path, user_dir};
 use kilitx_common::{LOCAL_CTRL_PORT, VERSION};
 
+use crate::eklentiler::{self, Eklenti};
 use crate::ipc::{CtrlReq, CtrlResp};
 
 struct ClientApp {
     info: Result<CtrlResp, String>,
     lock_error: Option<String>,
+    eklentiler: Option<EklentiListesi>,
+}
+
+/// Yönetici onayı beklenen kurma / silme işleminin sonucu (`None`: sürüyor)
+type Islem = Arc<Mutex<Option<Result<(), String>>>>;
+
+/// "🧩 Eklentiler" bölümü. Kurma ve silme yönetici onayı ister: öğrenci eklenti ekleyemez, silemez.
+struct EklentiListesi {
+    iyi: Vec<Eklenti>,
+    kotu: Vec<String>,
+    islem: Option<Islem>,
+    /// Silinmesi sorulan eklenti
+    silinecek: Option<String>,
+    hata: Option<String>,
+}
+
+impl EklentiListesi {
+    fn oku() -> Self {
+        let (iyi, kotu) = eklentiler::tara(&eklentiler::kok());
+        Self { iyi, kotu, islem: None, silinecek: None, hata: None }
+    }
+
+    fn baslat(&mut self, ctx: &egui::Context, islem: &'static str, hedef: String) {
+        let sonuc: Islem = Default::default();
+        self.islem = Some(sonuc.clone());
+        self.hata = None;
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let r = eklentiler::yonetici_calistir(islem, &hedef);
+            *sonuc.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
+            ctx.request_repaint();
+        });
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui) {
+        let biten = self.islem.as_ref().and_then(|i| i.lock().unwrap_or_else(|e| e.into_inner()).take());
+        if let Some(r) = biten {
+            *self = Self { hata: r.err(), ..Self::oku() };
+        }
+        let bos = self.islem.is_none();
+        let mut istek: Option<(&'static str, String)> = None;
+        egui::ScrollArea::vertical().max_height(190.0).auto_shrink([false, true]).show(ui, |ui| {
+            if self.iyi.is_empty() && self.kotu.is_empty() {
+                ui.weak(tr!("Kurulu eklenti yok."));
+            }
+            for e in &self.iyi {
+                let id = &e.tanim.id;
+                ui.horizontal(|ui| {
+                    ui.strong(e.baslik());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if self.silinecek.as_ref() == Some(id) {
+                            if ui.button(tr!("Vazgeç")).clicked() {
+                                self.silinecek = None;
+                            }
+                            if ui.add_enabled(bos, egui::Button::new(tr!("Evet, sil"))).clicked() {
+                                istek = Some(("eklenti-sil", id.clone()));
+                            }
+                        } else if ui.add_enabled(bos, egui::Button::new(tr!("🗑 Sil"))).clicked() {
+                            self.silinecek = Some(id.clone());
+                        }
+                    });
+                });
+                if !e.tanim.aciklama.is_empty() {
+                    ui.weak(&e.tanim.aciklama);
+                }
+            }
+            for h in &self.kotu {
+                ui.colored_label(Color32::from_rgb(190, 40, 40), tr!("Yüklenemedi: {hata}", hata = h));
+            }
+        });
+        let yukle = ui.add_enabled(bos, egui::Button::new(tr!("➕ Eklenti yükle…")));
+        if yukle.on_hover_text(tr!("Eklentinin eklenti.json dosyasını ya da tek başına bir programı seçin. Yönetici onayı istenir.")).clicked() {
+            let sec = rfd::FileDialog::new().set_title(tr!("Eklenti seçin"));
+            #[cfg(windows)]
+            let sec = sec.add_filter(tr!("Eklenti"), &["json", "exe"]);
+            if let Some(p) = sec.pick_file() {
+                istek = Some(("eklenti-kur", p.to_string_lossy().into_owned()));
+            }
+        }
+        if !bos {
+            ui.weak(tr!("Yönetici onayı bekleniyor…"));
+        }
+        if let Some(h) = &self.hata {
+            ui.colored_label(Color32::from_rgb(190, 40, 40), h);
+        }
+        if let Some((islem, hedef)) = istek {
+            self.silinecek = None;
+            self.baslat(ui.ctx(), islem, hedef);
+        }
+    }
 }
 
 /// "Hakkında" metni (pencerenin altında ve bildirim alanındaki "KilitX durumu"nda).
@@ -54,14 +146,14 @@ fn lock_now() -> (Result<CtrlResp, String>, Option<String>) {
 
 /// `kilitx-istemci pencere`
 pub fn run() {
-    show(ClientApp { info: ask(CtrlReq::Info), lock_error: None });
+    show(ClientApp { info: ask(CtrlReq::Info), lock_error: None, eklentiler: None });
 }
 
 /// `kilitx-istemci kilitle`: sormadan kilitler. Pencere yalnızca kilitlenemezse, nedenini göstermek için açılır.
 pub fn run_lock() {
     let (info, lock_error) = lock_now();
     if lock_error.is_some() {
-        show(ClientApp { info, lock_error });
+        show(ClientApp { info, lock_error, eklentiler: None });
     }
 }
 
@@ -71,7 +163,7 @@ fn show(app: ClientApp) {
             .with_title("KilitX")
             .with_icon(crate::app_icon())
             .with_app_id("kilitx-gonder")
-            .with_inner_size([420.0, 270.0]),
+            .with_inner_size([420.0, 320.0]),
         centered: true,
         ..Default::default()
     };
@@ -104,6 +196,14 @@ impl ClientApp {
         let files = egui::Button::new(text(tr!("📂 Dosyalar"))).min_size(size);
         if ui.add(files).on_hover_text(tr!("Öğretmenin dosya transferiyle, Google Drive'dan ya da telefondan gönderdiği dosyalar")).clicked() {
             open_path(&user_dir());
+        }
+        if ui.add(egui::Button::new(text(tr!("🧩 Eklentiler"))).min_size(size)).clicked() {
+            self.eklentiler = if self.eklentiler.is_some() { None } else { Some(EklentiListesi::oku()) };
+            let yukseklik = if self.eklentiler.is_some() { 580.0 } else { 320.0 };
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(420.0, yukseklik)));
+        }
+        if let Some(e) = &mut self.eklentiler {
+            e.ui(ui);
         }
     }
 }

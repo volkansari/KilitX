@@ -150,6 +150,12 @@ impl Agent {
         }
     }
 
+    /// Zili ayarda seçilen melodiyle çalar.
+    fn ring(&self, kind: &'static str, z: kilitx_common::zil::Zil) {
+        let s = self.settings();
+        kilitx_common::bell::play(kind, &s, s.melody(z), &kilitx_common::util::zil_cache_dir());
+    }
+
     fn log(&self, text: impl Into<String>) {
         let text = text.into();
         eprintln!("[kilitx-istemci] {text}");
@@ -956,6 +962,7 @@ fn restart_self(me: &AgentRef) {
         a.take_large_message();
         a.stop_play("");
     }
+    crate::eklentiler::birak();
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -1322,6 +1329,14 @@ pub fn run(server: Option<String>, group: Option<String>) {
     // Telefonlardan doğrudan gelen komutlar (yönetim paneli kapalıyken de)
     bulut::start(&me);
 
+    // Uyuyan bilgisayarda zil çalmaz; ekran koruyucu Windows'un oturum açma ekranını getirir.
+    crate::guc::oturumda();
+    // Eklenti klasöründeki uygulamalar (zilden önce / sonra çalışanlar dahil)
+    {
+        let me = me.clone();
+        crate::eklentiler::baslat(Box::new(move |metin| lock(&me).log(metin)));
+    }
+
     // Bildirim alanı (sağ alt) simgesi: programın çalıştığı ve bağlantı durumu görünür.
     #[cfg(not(target_os = "macos"))]
     {
@@ -1393,6 +1408,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
         if counter % 600 == 599 {
             start_drive_sync(&me);
             start_media_sync(&me);
+            start_bell_sync(&me);
             bulut::start_media(&me);
         }
         counter += 1;
@@ -1696,6 +1712,28 @@ fn start_media_sync(me: &AgentRef) {
     });
 }
 
+/// Yüklenen zil melodilerini arka planda indirir. Hata olursa 10 dakikalık denetimde yeniden denenir.
+fn start_bell_sync(me: &AgentRef) {
+    static SYNC: Mutex<()> = Mutex::new(());
+    let (server, secret, list) = {
+        let a = lock(me);
+        let (Some(ip), Some(b)) = (a.server_ip, a.cfg.bundle.as_ref()) else { return };
+        (ip.to_string(), b.lab_secret.clone(), b.settings.melodies.clone())
+    };
+    let me = me.clone();
+    thread::spawn(move || {
+        let _one = SYNC.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = kilitx_common::util::zil_cache_dir();
+        let (n, errors) = crate::zil_sync::sync(&dir, &server, kilitx_common::SERVER_FILE_PORT, &secret, &list);
+        if n > 0 {
+            lock(&me).log(tr!("🔔 {n} zil melodisi indirildi", n = n));
+        }
+        if let Some(e) = errors.first() {
+            lock(&me).log(tr!("🔔 Zil melodisi indirilemedi: {hata}", hata = e));
+        }
+    });
+}
+
 fn handle(me: &AgentRef, msg: ToClient) {
     let mut a = lock(me);
     match msg {
@@ -1713,6 +1751,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
             maybe_offer_drive(me);
             start_drive_sync(me);
             start_media_sync(me);
+            start_bell_sync(me);
             bulut::start_media(me);
         }
         ToClient::Lock => a.set_locked(me, true, None),
@@ -1768,7 +1807,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
         }
         ToClient::Bell => {
             a.log(tr!("🔔 Zil çalındı (yönetim panelinden)"));
-            kilitx_common::bell::play();
+            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis);
         }
         ToClient::StopDesktop => {
             a.desktop_fps = 0;
@@ -2011,10 +2050,8 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                     a.log(tr!("Günün son dersi bitti, bilgisayar kapatılıyor"));
                     platform::scheduled_shutdown();
                 }
-                let ends = lessons.iter().any(|l| l.end_min == minute);
-                let starts = lessons.iter().any(|l| l.start_min == minute);
-                if (settings.bell_at_lesson_end && ends) || (settings.bell_at_lesson_start && starts) {
-                    kilitx_common::bell::play();
+                if let Some(z) = settings.bell_at(&lessons, minute) {
+                    a.ring(z.kimlik(), z);
                 }
                 // Zil ve kapanmadan farklı olarak kaçırılan bitiş de sayılır: bilgisayar o dakikada
                 // uykudaysa ya da saati ileri alındıysa ilk fırsatta kilitlenir.

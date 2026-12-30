@@ -188,6 +188,20 @@ pub fn play_cache_dir() -> PathBuf {
     dir
 }
 
+/// Yönetim bilgisayarında yüklenen zil melodilerinin saklandığı klasör.
+pub fn zil_source_dir() -> PathBuf {
+    let dir = data_dir().join("ziller");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
+/// Öğrenci bilgisayarında yönetimden çekilen zil melodileri.
+pub fn zil_cache_dir() -> PathBuf {
+    let dir = data_dir().join("zil-onbellek");
+    let _ = fs::create_dir_all(&dir);
+    dir
+}
+
 pub fn load_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
     let text = fs::read_to_string(path).ok()?;
     // Windows araçlarının (ör. Inno Setup, Not Defteri) eklediği UTF-8 BOM'u atla.

@@ -1363,6 +1363,9 @@ mod win {
 
     pub fn install_task() -> Result<(), String> {
         remove_old_task();
+        if !crate::guc::uykuyu_kapat() {
+            eprintln!("[kilitx-servis] Uyku modu kapatılamadı");
+        }
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         // schtasks /XML, UTF-16 (BOM'lu) dosya ister.
         let mut bytes = vec![0xff, 0xfe];
@@ -1381,6 +1384,7 @@ mod win {
         let _ = schtasks(&["/End", "/TN", TASK]);
         let _ = schtasks(&["/Delete", "/TN", TASK, "/F"]);
         remove_old_task();
+        crate::eklentiler::hepsini_durdur();
         let _ = fs::remove_dir_all(service_dir());
         // Taşınamamış eski klasör kaldıysa o da silinir.
         let _ = fs::remove_dir_all(service_dir());

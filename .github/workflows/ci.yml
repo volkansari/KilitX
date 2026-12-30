@@ -49,6 +49,12 @@ jobs:
       - name: 32 bit (x86)
         shell: bash
         run: bash .github/hata-notu.sh "Windows x86" cargo check --workspace --target i686-pc-windows-msvc
+      - name: Windows tests (plugins, AKAC, bells)
+        shell: bash
+        run: |
+          bash .github/hata-notu.sh "Windows eklenti testleri" cargo test -p kilitx-istemci eklentiler::
+          bash .github/hata-notu.sh "Windows AKAC testi" cargo test -p kilitx-eklenti-akac
+          bash .github/hata-notu.sh "Windows zil testleri" cargo test -p kilitx-common -- bell:: zil::
       # Kurulum betiği (Pascal kodu) yalnızca sürümde derleniyordu: hatalar önceden yakalansın.
       # Programlar yerine boş dosyalarla derlenir.
       - name: Inno Setup script compiles
@@ -98,7 +104,7 @@ jobs:
           Assert (Test-Path "$old\lab-kilit-servis.exe") "1.20.0 kuruldu"
           Assert (Test-Path $oldKey) "1.20.0 servisi çalıştı"
           $id = (Get-FileHash $oldKey).Hash
-          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim", '/AD="Tahta 10-A"')
+          Install-Setup ".\dist\KilitX-Setup-99.0.0-x64.exe" @("/COMPONENTS=istemci,yonetim,akac", '/AD="Tahta 10-A"')
           Start-Sleep 12
           Assert ((Get-Content "$new\kurulum.json" -Raw) -match "10\.0\.0\.9") "sunucu ayarı korundu"
           Assert ((Get-Content "$new\kurulum.json" -Raw -Encoding utf8) -match '"name": "Tahta 10-A"') "bilgisayarın adı kaydedildi"
@@ -114,10 +120,40 @@ jobs:
           Assert (-not (Get-ScheduledTask -TaskPath "\LabKilit\" -ErrorAction SilentlyContinue)) "eski görev yok"
           $run = Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
           Assert ($run.KilitX -like "*$new*" -and -not $run.LabKilit) "otomatik başlatma"
+          # Uyku kapalı mı (prizde ve pilde son iki değer: AC, DC)
+          $uyku = powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | Select-String "0x[0-9a-f]{8}\s*$" | Select-Object -Last 2
+          Assert (($uyku.Count -eq 2) -and -not ($uyku | Where-Object { $_ -notmatch "0x00000000\s*$" })) "uyku modu kapalı"
+          # Eklentiler: kurulumla gelen AKAC, komutla silme ve kurma
+          $ek = "$new\eklentiler"
+          function Run-Client { $p = Start-Process "$new\kilitx-istemci.exe" -ArgumentList $args -PassThru -Wait; $p.ExitCode }
+          Assert (Test-Path "$ek\akac\akac.exe") "AKAC eklentisi kuruldu"
+          & "$ek\akac\akac.exe" kapat; Assert ($LASTEXITCODE -eq 1) "AKAC: takılı değil"
+          & "$ek\akac\akac.exe" bilinmeyen; Assert ($LASTEXITCODE -eq 64) "AKAC: kullanım"
+          Assert ((Run-Client eklenti-sil akac) -eq 0 -and -not (Test-Path "$ek\akac")) "eklenti silindi"
+          New-Item -ItemType Directory -Force paket\akac | Out-Null
+          Copy-Item target\release\akac.exe, eklentiler\akac\eklenti.json paket\akac\
+          Assert ((Run-Client eklenti-kur "$PWD\paket\akac\eklenti.json") -eq 0 -and (Test-Path "$ek\akac\akac.exe")) "eklenti kuruldu"
+          Assert ((Run-Client eklenti-sil yok) -eq 1) "olmayan eklenti"
+          $global:LASTEXITCODE = 0
           $p = Start-Process "$new\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
           $p.WaitForExit(120000) | Out-Null
           Start-Sleep 8
           Assert (-not (Test-Path "$new\kilitx-istemci.exe")) "kaldırma"
+          Assert (-not (Test-Path $ek)) "eklentiler kaldırıldı"
+      # Denemek için: bu dalın kurulum programı (ffmpeg'siz) ve AKAC eklentisi
+      - name: Package test installer and AKAC plugin
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force cikti\akac | Out-Null
+          & $iscc /Q "/DAppVersion=$v" /O"$PWD\cikti" installer/kilitx.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item target\release\akac.exe, eklentiler\akac\eklenti.json cikti\akac\
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kilitx-windows-deneme
+          path: cikti
 
   rust-linux-i386:
     name: Rust check (Linux i386, 32 bit)

@@ -32,6 +32,8 @@ pub fn start(shared: SharedRef) {
     let fetch: transfer::FetchFn = Arc::new(move |folder: &str, name: &str| {
         if folder == kilitx_common::models::MEDIA_FETCH_FOLDER {
             crate::media::fetch_path(&sh, name)
+        } else if folder == kilitx_common::zil::ZIL_FETCH_FOLDER {
+            crate::ziller::fetch_path(&sh, name)
         } else if folder == kilitx_common::release::UPDATE_FETCH_FOLDER {
             crate::update::dist_path(name)
         } else if folder == kilitx_common::eklenti::EKLENTI_FETCH_FOLDER {

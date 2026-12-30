@@ -70,6 +70,7 @@ impl SettingsWin {
                     let mut s = lock(sh);
                     self.s.user_folder = kilitx_common::util::clean_folder_name(&self.s.user_folder);
                     s.data.settings = self.s.clone();
+                    crate::ziller::prune(&self.s);
                     kilitx_common::i18n::set_language(&self.s.dil);
                     s.data.groups = self.groups.clone();
                     self.pc.save(&mut s);
@@ -80,7 +81,8 @@ impl SettingsWin {
                     self.msg = Some((true, tr!("Kaydedildi ve tüm bilgisayarlara gönderildi.").into()));
                 }
                 if self.tab != PC_TAB && ui.button(tr!("Varsayılan")).clicked() {
-                    self.s = Settings::default();
+                    // Yüklenen melodi dosyaları listede kalır.
+                    self.s = Settings { melodies: std::mem::take(&mut self.s.melodies), ..Settings::default() };
                     self.msg = Some((true, tr!("Varsayılan değerler yüklendi (kaydetmeyi unutmayın).").into()));
                 }
             });
@@ -167,19 +169,17 @@ impl SettingsWin {
             ui.checkbox(&mut self.s.disable_task_manager, tr!("Kilitliyken Görev Yöneticisi engellensin (Windows)"));
             ui.checkbox(&mut self.s.stop_sound_on_lock, tr!("Kilitlenince ses veren programlar durdurulsun (durmazsa kapatılsın)"));
         });
-        section(ui, tr!("Ders Zili ve Sayaç"), |ui| {
-            ui.checkbox(&mut self.s.bell_at_lesson_end, tr!("Ders bitiminde öğrenci bilgisayarlarında zil çalsın"));
-            ui.checkbox(&mut self.s.bell_at_lesson_start, tr!("Ders başlangıcında da zil çalsın"));
+        section(ui, tr!("Ders Zilleri ve Sayaç"), |ui| {
+            crate::ziller::ui(ui, &mut self.s, sh, &mut self.msg);
+            ui.separator();
             ui.checkbox(
                 &mut self.s.show_lesson_timer,
                 tr!("Kilit açıkken ekranın köşesinde dersin bitimine kalan süre gösterilsin"),
             );
             ui.weak(tr!("Saatler, ana penceredeki ders programından alınır. Kilit ekranında da kalan süre gösterilir."));
             ui.horizontal(|ui| {
-                if ui.button(tr!("▶ Bu bilgisayarda dinle")).clicked() {
-                    kilitx_common::bell::play();
-                }
-                if ui.button(tr!("🔔 Tüm öğrenci bilgisayarlarında şimdi çal")).clicked() {
+                let cal = ui.button(tr!("🔔 Tüm öğrenci bilgisayarlarında şimdi çal"));
+                if cal.on_hover_text(tr!("Kaydedilmiş ders bitiş zilinin melodisi çalar")).clicked() {
                     let mut s = lock(sh);
                     let ids: Vec<String> = s.clients.keys().cloned().collect();
                     let n = s.send_to(&ids, kilitx_common::protocol::ToClient::Bell);

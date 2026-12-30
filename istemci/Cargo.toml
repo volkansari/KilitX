@@ -11,6 +11,8 @@ serde_json.workspace = true
 chrono.workspace = true
 eframe.workspace = true
 sysinfo.workspace = true
+# KilitX penceresinde kurulacak eklentinin seçilmesi
+rfd.workspace = true
 png.workspace = true
 image.workspace = true
 # YouTube: indirilen yt-dlp aracının özetini doğrulamak için

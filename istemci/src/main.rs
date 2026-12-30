@@ -13,7 +13,9 @@
 mod agent;
 mod config;
 mod drive_sync;
+mod eklentiler;
 mod geri_sayim;
+mod guc;
 mod input;
 mod ipc;
 mod kurulum_sor;
@@ -40,6 +42,7 @@ mod uyandirma;
 mod uygulama;
 mod yayin;
 mod youtube;
+mod zil_sync;
 
 const HELP: &str = kilitx_common::tr_noop!("KilitX İstemci
 
@@ -52,6 +55,9 @@ Kullanım:
   kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar
   kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)
   kilitx-istemci kaldir                  otomatik başlatmayı kaldır
+  kilitx-istemci eklenti-kur <yol>       eklenti klasörünü ya da programı kurar (yönetici)
+  kilitx-istemci eklenti-sil <kimlik>    eklentiyi siler (yönetici)
+  kilitx-istemci eklenti-liste           kurulu eklentiler ve eklenti klasörü
   kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)
   kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)
   kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)
@@ -91,6 +97,7 @@ fn main() {
                 std::process::exit(1);
             }
         }
+        Some(islem @ ("eklenti-kur" | "eklenti-sil" | "eklenti-liste")) => eklentiler::komut_satiri(islem, &args[1..]),
         Some("kurulum-sor") => kurulum_sor::run(&args[1..]),
         Some("otomatik-giris-kaldir") => otomatik_giris::uninstall(),
         Some("-h") | Some("--help") | Some("yardim") => println!("{}", kilitx_common::i18n::t(HELP)),

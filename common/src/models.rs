@@ -274,10 +274,19 @@ pub struct Settings {
     pub show_clock: bool,
     pub show_announcements: bool,
     pub show_lesson_status: bool,
-    /// Ders bitiminde öğrenci bilgisayarlarında zil çalsın.
+    /// Ders bitiş zili (bkz. [`crate::zil`]).
     pub bell_at_lesson_end: bool,
-    /// Ders başlangıcında da zil çalsın.
+    /// Öğretmen giriş zili: ders başlarken.
     pub bell_at_lesson_start: bool,
+    /// Öğrenci giriş zili: dersten `student_entry_minutes` dakika önce.
+    pub bell_at_student_entry: bool,
+    pub student_entry_minutes: u32,
+    /// Zillerin melodileri: hazır melodinin kimliği ya da `dosya:<ad>` (boş: klasik zil).
+    pub melody_student: String,
+    pub melody_teacher: String,
+    pub melody_end: String,
+    /// Panele yüklenmiş melodi dosyaları (istemciler yönetimden çeker).
+    pub melodies: Vec<crate::zil::Melodi>,
     /// Kilit açıkken ekranın köşesinde dersin bitimine kalan süre gösterilsin.
     pub show_lesson_timer: bool,
     /// Çalışması engellenen programlar (ör. "steam.exe").
@@ -341,6 +350,12 @@ impl Default for Settings {
             show_lesson_status: true,
             bell_at_lesson_end: true,
             bell_at_lesson_start: false,
+            bell_at_student_entry: false,
+            student_entry_minutes: 2,
+            melody_student: String::new(),
+            melody_teacher: String::new(),
+            melody_end: String::new(),
+            melodies: Vec::new(),
             show_lesson_timer: true,
             blocked_processes: Vec::new(),
             show_media: true,
@@ -362,6 +377,7 @@ pub struct BilgisayarAyari {
     pub stop_sound_on_lock: Option<bool>,
     pub bell_at_lesson_end: Option<bool>,
     pub bell_at_lesson_start: Option<bool>,
+    pub bell_at_student_entry: Option<bool>,
     pub show_lesson_timer: Option<bool>,
     pub show_media: Option<bool>,
     /// `Some(false)`: bilgisayar kendiliğinden kapanmaz (saatli, son ders ve boşta kapanma). `Some(true)`
@@ -385,6 +401,7 @@ impl BilgisayarAyari {
             (self.stop_sound_on_lock, &mut s.stop_sound_on_lock),
             (self.bell_at_lesson_end, &mut s.bell_at_lesson_end),
             (self.bell_at_lesson_start, &mut s.bell_at_lesson_start),
+            (self.bell_at_student_entry, &mut s.bell_at_student_entry),
             (self.show_lesson_timer, &mut s.show_lesson_timer),
             (self.show_media, &mut s.show_media),
         ] {
