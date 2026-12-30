@@ -676,8 +676,12 @@ mod tests {
         let _ = fs::remove_dir_all(&kok);
     }
 
+    /// Yüklü eklentilerin listesi ortaktır: onu kullanan testler sırayla çalışır.
+    static SIRA: Mutex<()> = Mutex::new(());
+
     #[test]
     fn panel_setting_turns_plugins_off() {
+        let _sira = SIRA.lock().unwrap_or_else(|e| e.into_inner());
         let kok = klasor("ayar");
         eklenti_yaz(&kok, "a", &json("bir", "1.0", PROGRAM));
         eklenti_yaz(&kok, "b", &json("iki", "1.0", PROGRAM));
@@ -735,17 +739,32 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn loads_runs_events_and_unloads() {
+        let _sira = SIRA.lock().unwrap_or_else(|e| e.into_inner());
         let kok = klasor("olay");
         let k = eklenti_yaz(&kok, "a", &json("olay-deneme", "1.0", PROGRAM));
         program_yaz(&k.join(PROGRAM), "#!/bin/sh\necho \"$1 $KILITX_OLAY $KILITX_ZIL\" >> kayit.txt\n");
-        let mut b = HashSet::new();
-        esitle(&kok, &mut b);
+        let (mut b, acik) = (HashSet::new(), BTreeSet::new());
+        esitle(&kok, &acik, &mut b);
         assert_eq!(kilit().len(), 1);
         zil_kancasi(true, "bitis");
         zil_kancasi(false, "bitis"); // bu eklenti zil-sonra istemiyor
         assert_eq!(fs::read_to_string(k.join("kayit.txt")).unwrap(), "ac zil-once bitis\n");
+        // Zil çalarken panelden kapatılan eklentinin zil sonrası komutu yine çalışır; sonraki zilde çalışmaz.
+        let tanim = json("olay-deneme", "2.0", PROGRAM).replace(r#""olaylar":{"#, r#""olaylar":{"zil-sonra":{"arg":["kapat"]},"#);
+        fs::write(k.join(TANIM), tanim).unwrap();
+        fs::remove_file(k.join("kayit.txt")).unwrap();
+        esitle(&kok, &acik, &mut b);
+        zil_kancasi(true, "el");
+        esitle(&kok, &["olay-deneme".to_string()].into(), &mut b);
+        assert!(kilit().is_empty());
+        zil_kancasi(false, "el");
+        zil_kancasi(true, "el");
+        zil_kancasi(false, "el");
+        assert_eq!(fs::read_to_string(k.join("kayit.txt")).unwrap(), "ac zil-once el\nkapat zil-sonra el\n");
+        esitle(&kok, &acik, &mut b);
+        assert_eq!(kilit().len(), 1);
         fs::remove_dir_all(&k).unwrap();
-        esitle(&kok, &mut b);
+        esitle(&kok, &acik, &mut b);
         assert!(kilit().is_empty());
         let _ = fs::remove_dir_all(&kok);
     }
