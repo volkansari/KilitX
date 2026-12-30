@@ -1019,7 +1019,7 @@
   },
   "Bu bilgisayarda yönetim paneli de kurulu; uzaktan kaldırılmadı. Programlar listesinden kaldırın.": {
     "yerler": [
-      "istemci/src/servis.rs:1420"
+      "istemci/src/servis.rs:1425"
     ]
   },
   "Bu bilgisayarda zaten {surum} sürümü var.": {
@@ -2561,13 +2561,13 @@
   "Kaldırma başlatılamadı: {hata}": {
     "yerler": [
       "istemci/src/servis.rs:1254",
-      "istemci/src/servis.rs:1449"
+      "istemci/src/servis.rs:1454"
     ]
   },
   "Kaldırma betiği yazılamadı: {hata}": {
     "yerler": [
       "istemci/src/servis.rs:1235",
-      "istemci/src/servis.rs:1440"
+      "istemci/src/servis.rs:1445"
     ]
   },
   "Kaldırma komutu bu bilgisayarın yönetim panelince imzalanmamış; reddedildi.": {
@@ -2981,7 +2981,7 @@
   },
   "KilitX İstemci\n\nKullanım:\n  kilitx-istemci                         arka plan ajanını başlatır\n  kilitx-istemci --sunucu <adres>        yönetim bilgisayarının adresi (boş: ağda otomatik bul)\n  kilitx-istemci --grup <ad>             bu bilgisayarın sınıfı/grubu\n  kilitx-istemci pencere                 KilitX penceresini açar\n  kilitx-istemci kilitle                 bilgisayarı hemen kilitler\n  kilitx-istemci dosyalar                KilitX klasörünü (Gelen, Drive) açar\n  kilitx-istemci kur                     oturum açılışında otomatik başlat (yönetici: tüm kullanıcılar için)\n  kilitx-istemci kaldir                  otomatik başlatmayı kaldır\n  kilitx-istemci eklenti-kur <yol>       eklenti klasörünü ya da programı kurar (yönetici)\n  kilitx-istemci eklenti-sil <kimlik>    eklentiyi siler (yönetici)\n  kilitx-istemci eklenti-liste           kurulu eklentiler ve eklenti klasörü\n  kilitx-istemci servis                  KilitX servisi (yönetici yetkisiyle; kurulum ayarlar)\n  kilitx-istemci anahtar-yukle <dosya>   kurulum paketindeki anahtarlar.lkp'u servise aktarır (yönetici)\n  kilitx-istemci panel-sifirla           sabitlenmiş yönetim paneli anahtarını siler (panel taşındıysa)\n  kilitx-istemci otomatik-giris-kur <kullanıcı>  Windows şifre sormadan bu hesapla açılsın (yönetici;\n                                         şifre KILITX_OTOMATIK_GIRIS_SIFRE ortam değişkeninden)\n  kilitx-istemci otomatik-giris-kaldir   otomatik girişi kapatır": {
     "yerler": [
-      "istemci/src/main.rs:47"
+      "istemci/src/main.rs:49"
     ]
   },
   "KilitX İstemci  v{surum}": {
@@ -3283,7 +3283,7 @@
   },
   "Kurulum programı başlatılamadı: {hata}": {
     "yerler": [
-      "istemci/src/servis.rs:1410"
+      "istemci/src/servis.rs:1415"
     ]
   },
   "Kurulum programıyla çok sayıda bilgisayara soru sormadan kurulum yapılabilir (ör. ağ paylaşımından veya bir dağıtım aracıyla). Yukarıdaki adres ve grup seçimine göre komutlar. Yukarıda paket oluşturduysanız, paketteki anahtarlar.lkp da komuta eklenir (panel anahtarı ve kilit açma anahtarları; dosyanın yolunu öğrenci bilgisayarından erişilecek yere göre düzeltin):": {
@@ -3998,7 +3998,7 @@
   },
   "Program klasörü bulunamadı": {
     "yerler": [
-      "istemci/src/servis.rs:1417"
+      "istemci/src/servis.rs:1422"
     ]
   },
   "Programı kaldır": {

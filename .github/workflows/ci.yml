@@ -53,6 +53,8 @@ jobs:
         shell: bash
         run: |
           bash .github/hata-notu.sh "Windows eklenti testleri" cargo test -p kilitx-istemci eklentiler::
+          bash .github/hata-notu.sh "Windows bekçi testleri" cargo test -p kilitx-istemci bekci::
+          bash .github/hata-notu.sh "Windows servis görevi testi" cargo test -p kilitx-istemci servis::win::
           bash .github/hata-notu.sh "Windows AKAC testi" cargo test -p kilitx-eklenti-akac
           bash .github/hata-notu.sh "Windows zil testleri" cargo test -p kilitx-common -- bell:: zil::
       # Kurulum betiği (Pascal kodu) yalnızca sürümde derleniyordu: hatalar önceden yakalansın.
@@ -120,6 +122,22 @@ jobs:
           Assert (-not (Get-ScheduledTask -TaskPath "\LabKilit\" -ErrorAction SilentlyContinue)) "eski görev yok"
           $run = Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Run"
           Assert ($run.KilitX -like "*$new*" -and -not $run.LabKilit) "otomatik başlatma"
+          # Bekçi: kapatılan servisi görev, kapatılan istemciyi servis yeniden başlatır
+          function Wait-For($sn, $ne) { for ($i = 0; $i -lt $sn; $i++) { if (& $ne) { return $true }; Start-Sleep 1 }; $false }
+          Assert ((Get-ScheduledTask -TaskPath "\KilitX\" -TaskName Servis).State -eq "Running") "görev çalışıyor"
+          $eski = (Get-Process kilitx-servis).Id
+          Stop-Process -Id $eski -Force
+          Assert (Wait-For 100 { $p = Get-Process kilitx-servis -ErrorAction SilentlyContinue; $p -and $p.Id -ne $eski }) "kapatılan servis yeniden başladı"
+          $oturum = (Get-Process -Id $PID).SessionId
+          Write-Host "oturum: $oturum"; query session
+          if ($oturum -ne 0 -and (query session | Select-String "\s$oturum\s+Active")) {
+            Start-Process "$new\kilitx-istemci.exe"; Start-Sleep 10
+            $ajan = { Get-CimInstance Win32_Process -Filter "Name='kilitx-istemci.exe'" | Where-Object { $_.CommandLine -notmatch 'exe"?\s+[a-z]' } }
+            $a = (& $ajan | Select-Object -First 1).ProcessId
+            Assert ([bool]$a) "istemci çalışıyor"
+            Stop-Process -Id $a -Force
+            Assert (Wait-For 30 { & $ajan | Where-Object { $_.ProcessId -ne $a } }) "kapatılan istemci yeniden başladı"
+          } else { Write-Host "::warning::Etkin masaüstü oturumu yok: istemcinin yeniden başlatılması denenmedi" }
           # Uyku kapalı mı (prizde ve pilde son iki değer: AC, DC)
           $uyku = powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | Select-String "0x[0-9a-f]{8}\s*$" | Select-Object -Last 2
           Assert (($uyku.Count -eq 2) -and -not ($uyku | Where-Object { $_ -notmatch "0x00000000\s*$" })) "uyku modu kapalı"

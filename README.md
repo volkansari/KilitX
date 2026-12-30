@@ -352,6 +352,15 @@ Durum sütununda ilerleme ve hata iletileri görünür. Bilgisayar yeni sürüml
 - Windows: `kilitx-servis.exe`, "KilitX\Servis" zamanlanmış görevi olarak SYSTEM hesabıyla çalışır.
 - Linux: `kilitx-servis.service` systemd birimi olarak root ile çalışır.
 
+**Kapatmaya karşı koruma (Windows):**
+
+- Öğrenci (standart kullanıcı) servisi durduramaz; görevini ve dosyalarını değiştiremez.
+- İstemci ve kilit ekranı, standart kullanıcının Görev Yöneticisi'nden sonlandırmasına kapalıdır. Bir yolla kapatılırsa ya da çökerse servis birkaç saniye içinde yeniden başlatır.
+- Servisin kendisi kapanırsa zamanlanmış görev onu en geç bir dakika içinde yeniden başlatır.
+- Bilgisayarda **yönetici** olan biri korumayı aşabilir ve programı kaldırabilir: öğrenci hesapları standart kullanıcı olmalıdır.
+
+Linux'ta servisi systemd yeniden başlatır; oturumdaki istemciyi yeniden başlatan bir bekçi yoktur.
+
 Servis yalnızca `127.0.0.1:7882` üzerinden istemci ajanına hizmet verir ve iki iş yapar:
 
 - **Uzaktan güncelleme.** Servis yalnızca GitHub Actions'ın gizli anahtarla imzaladığı resmi sürümleri (`*SHA256SUMS.txt.sig`) kurar. Bu yüzden ne öğrenci ne de ağdaki sahte bir "yönetim bilgisayarı" bu yolla başka bir program kurdurabilir. Eski bir sürüme geri dönülemez.

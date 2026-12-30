@@ -111,6 +111,8 @@ pub fn windows_install_script() -> String {
         "if exist \"%ESKI%\\unins000.exe\" set \"HEDEF=%ESKI%\"".to_string(),
         "echo KilitX istemcisi kuruluyor: %HEDEF%".to_string(),
         // Önce servis: arka plandaki oturumlarda istemciyi o başlatır.
+        // Görev, kapanan servisi dakikada bir yeniden başlatır: kopyalama bitene kadar durur ("servis-kur" yeniden açar).
+        "schtasks /Change /TN \"KilitX\\Servis\" /DISABLE >nul 2>&1".to_string(),
         "taskkill /f /im kilitx-servis.exe >nul 2>&1".to_string(),
         "taskkill /f /im kilitx-istemci.exe >nul 2>&1".to_string(),
         "taskkill /f /im lab-istemci.exe >nul 2>&1".to_string(),
@@ -118,6 +120,7 @@ pub fn windows_install_script() -> String {
         "copy /y \"%~dp0kilitx-istemci.exe\" \"%HEDEF%\\kilitx-istemci.exe\" >nul".to_string(),
         "if errorlevel 1 (".to_string(),
         "  echo HATA: kilitx-istemci.exe kopyalanamadi.".to_string(),
+        "  schtasks /Change /TN \"KilitX\\Servis\" /ENABLE >nul 2>&1".to_string(),
         "  pause".to_string(),
         "  exit /b 1".to_string(),
         ")".to_string(),

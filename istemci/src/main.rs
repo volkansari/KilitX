@@ -11,6 +11,8 @@
 //!   kilitx-istemci kur | kaldir          oturum açılışında otomatik başlatmayı ekler/kaldırır
 
 mod agent;
+#[cfg(windows)]
+mod bekci;
 mod config;
 mod drive_sync;
 mod eklentiler;
@@ -74,7 +76,11 @@ fn main() {
         .unwrap_or_default();
     kilitx_common::i18n::set_language(&dil);
     match args.first().map(String::as_str) {
-        Some("lock-ui") => lock_ui::run(),
+        Some("lock-ui") => {
+            #[cfg(windows)]
+            bekci::kendini_koru();
+            lock_ui::run()
+        }
         Some("popup") => popup::run(),
         Some("sayac") => lesson_timer::run(),
         Some("geri-sayim") => geri_sayim::run(&args[1..]),
@@ -111,6 +117,10 @@ fn main() {
                     "--grup" | "--group" => group = it.next().cloned(),
                     _ => {}
                 }
+            }
+            #[cfg(windows)]
+            if !bekci::kendini_koru() {
+                eprintln!("[kilitx-istemci] İstemci sonlandırmaya karşı korunamadı");
             }
             agent::run(server, group);
         }

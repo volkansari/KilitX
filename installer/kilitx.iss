@@ -182,6 +182,7 @@ var
   ServerPage: TInputQueryWizardPage;
   AutoLoginPage: TInputQueryWizardPage;
   AutoLoginCheck: TNewCheckBox;
+  GorevDurdu: Boolean;
   AutoLoginUser: TNewComboBox;
   AutoLoginWasInstalled: Boolean;
   { 1.20 ve öncesinin program klasörü ("...\LabKilit"); yoksa boş }
@@ -522,10 +523,27 @@ begin
   StringChangeEx(Result, '"', '\"', True);
 end;
 
+procedure ServisGorevi(const Islem: String);
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\schtasks.exe'), '/Change /TN "KilitX\Servis" ' + Islem, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+{ Kurulum yarıda kaldıysa kapatılan görev yeniden açılır; servis bir dakika içinde kendiliğinden başlar. }
+procedure DeinitializeSetup;
+begin
+  if GorevDurdu then
+    ServisGorevi('/ENABLE');
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
 begin
+  { Görev, kapanan servisi dakikada bir yeniden başlatır: dosyalar değişirken durur ("servis-kur" yeniden açar). }
+  GorevDurdu := True;
+  ServisGorevi('/DISABLE');
   { Güncelleme sırasında çalışan programlar dosyaları kilitlemesin. }
   { Servis istemciden önce kapanır: arka plandaki oturumlarda istemciyi o başlatır. Servis, uzaktan güncellemede bu kurulumu başlatan süreçtir; kurulum ondan bağımsız sürer. }
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im kilitx-servis.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);

@@ -760,7 +760,7 @@ pub fn run() {
     {
         win::after_update(&dir);
         win::cover_background_sessions();
-        win::start_at_boot();
+        win::guard();
         thread::spawn(|| loop {
             crate::otomatik_giris::keep();
             thread::sleep(Duration::from_secs(20));
@@ -1315,12 +1315,17 @@ mod win {
         s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
     }
 
+    /// Dakikalık tetik servisin bekçisidir: servis kapandıysa yeniden başlar, çalışıyorsa (IgnoreNew) bir şey
+    /// yapmaz. Bu yüzden kurulum, dosyaları değiştirmeden önce görevi devre dışı bırakır; "servis-kur" yeniden açar.
     pub fn task_xml(exe: &Path) -> String {
         format!(
             r#"<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>KilitX servisi: uzaktan güncelleme ve çevrimdışı mobil kod</Description></RegistrationInfo>
-  <Triggers><BootTrigger><Enabled>true</Enabled></BootTrigger></Triggers>
+  <Triggers>
+    <BootTrigger><Enabled>true</Enabled></BootTrigger>
+    <TimeTrigger><Repetition><Interval>PT1M</Interval></Repetition><StartBoundary>2020-01-01T00:00:00</StartBoundary><Enabled>true</Enabled></TimeTrigger>
+  </Triggers>
   <Principals><Principal id="Author"><UserId>S-1-5-18</UserId><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
@@ -1479,33 +1484,71 @@ mod win {
         });
     }
 
-    /// Bilgisayar açılırken oturum açılınca istemciyi hemen başlatır. Windows otomatik başlatma kayıtlarını
-    /// masaüstünden sonra geciktirerek işler; otomatik girişte masaüstü o sürede kilitsiz kalırdı. Kayıttan
-    /// başlayan ikinci istemci kendiliğinden kapanır.
-    pub fn start_at_boot() {
-        if sysinfo::System::uptime() > 5 * 60 {
-            return;
-        }
+    /// Bekçi: ekrandaki oturumda istemci çalışmıyorsa başlatır.
+    ///
+    /// - Yeni açılan oturumda beklemeden başlatır: Windows otomatik başlatma kayıtlarını masaüstünden sonra
+    ///   geciktirerek işler, otomatik girişte masaüstü o sürede kilitsiz kalırdı. Kayıttan başlayan ikinci
+    ///   istemci kendiliğinden kapanır.
+    /// - Kapatılan (Görev Yöneticisi, taskkill) ya da çöken istemciyi yeniden başlatır.
+    ///
+    /// Servis başlarken zaten açık olan oturuma, orada bir istemci görülene kadar karışılmaz: kurulumu yapan
+    /// kişinin ekranı kurulum biter bitmez kilitlenmesin.
+    pub fn guard() {
+        use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+        const ARA: Duration = Duration::from_secs(10);
+        // Masaüstü de yoksa oturum kapanıyor olabilir: kapanan oturumda program başlatılmaz.
+        const MASAUSTU_YOK: Duration = Duration::from_secs(30);
+
         let Some(exe) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("kilitx-istemci.exe"))) else { return };
+        let mut muaf: HashSet<u32> = if System::uptime() > 5 * 60 {
+            sessions(WTSActive).into_iter().chain(sessions(WTSDisconnected)).collect()
+        } else {
+            HashSet::new()
+        };
         thread::spawn(move || {
-            let mut sys = sysinfo::System::new();
-            let mut done = HashSet::new();
-            let until = Instant::now() + Duration::from_secs(5 * 60);
-            while Instant::now() < until {
-                let waiting: Vec<u32> = sessions(WTSActive).into_iter().filter(|id| !done.contains(id)).collect();
-                if !waiting.is_empty() {
-                    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
-                }
-                for id in waiting {
-                    // Masaüstü (explorer) açıldıysa kullanıcının profili hazırdır.
-                    let ready = sys.processes().values().any(|p| {
-                        p.name().eq_ignore_ascii_case("explorer.exe") && p.session_id().is_some_and(|s| s.as_u32() == id)
-                    });
-                    if ready && launch_in_session(&exe, id).is_ok() {
-                        done.insert(id);
+            let kind = ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet).with_cmd(UpdateKind::OnlyIfNotSet);
+            let mut sys = System::new();
+            // Masaüstü ya da istemci bir kez görüldüyse kullanıcının profili hazırdır.
+            let mut hazir: HashSet<u32> = HashSet::new();
+            let mut son: std::collections::HashMap<u32, Instant> = Default::default();
+            let mut masaustu_son: std::collections::HashMap<u32, Instant> = Default::default();
+            loop {
+                let ekranda = sessions(WTSActive);
+                let acik: HashSet<u32> = ekranda.iter().copied().chain(sessions(WTSDisconnected)).collect();
+                hazir.retain(|id| acik.contains(id));
+                muaf.retain(|id| acik.contains(id));
+                son.retain(|id, _| acik.contains(id));
+                masaustu_son.retain(|id, _| acik.contains(id));
+                sys.refresh_processes_specifics(ProcessesToUpdate::All, true, kind);
+                for id in &ekranda {
+                    let mut ajan = false;
+                    let mut masaustu = false;
+                    for p in sys.processes().values().filter(|p| p.session_id().is_some_and(|s| s.as_u32() == *id)) {
+                        masaustu |= p.name().eq_ignore_ascii_case("explorer.exe");
+                        ajan |= p.exe().is_some_and(|e| e.as_os_str().eq_ignore_ascii_case(exe.as_os_str())) && crate::bekci::ajan_mi(p.cmd());
+                    }
+                    if ajan {
+                        muaf.remove(id);
+                    }
+                    if ajan || masaustu {
+                        hazir.insert(*id);
+                        masaustu_son.insert(*id, Instant::now());
+                    }
+                    if ajan || muaf.contains(id) || !hazir.contains(id) || son.get(id).is_some_and(|t| t.elapsed() < ARA) {
+                        continue;
+                    }
+                    if !masaustu && masaustu_son.get(id).is_some_and(|t| t.elapsed() < MASAUSTU_YOK) {
+                        continue;
+                    }
+                    son.insert(*id, Instant::now());
+                    match launch_in_session(&exe, *id) {
+                        Ok(()) => eprintln!("[kilitx-servis] İstemci çalışmıyordu, başlatıldı (oturum {id})"),
+                        Err(e) => eprintln!("[kilitx-servis] İstemci başlatılamadı (oturum {id}): {e}"),
                     }
                 }
-                thread::sleep(Duration::from_secs(1));
+                // Yeni oturumun masaüstü beklenirken daha sık bakılır.
+                let bekleyen = ekranda.iter().any(|id| !hazir.contains(id));
+                thread::sleep(Duration::from_secs(if bekleyen { 1 } else { 3 }));
             }
         });
     }
@@ -1600,6 +1643,7 @@ mod win {
             let x = super::task_xml(std::path::Path::new(r"C:\A&B\kilitx-servis.exe"));
             assert!(x.contains(r#"<Command>"C:\A&amp;B\kilitx-servis.exe"</Command>"#));
             assert!(x.contains("<UserId>S-1-5-18</UserId>"));
+            assert!(x.contains("<Interval>PT1M</Interval></Repetition>") && x.contains("IgnoreNew"));
         }
     }
 }
