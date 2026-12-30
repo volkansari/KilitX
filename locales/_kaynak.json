@@ -2972,7 +2972,7 @@
   },
   "KilitX servisinin kimliği değişmiş; otomatik giriş ayarı gönderilmedi. Bilgisayar yeniden kurulduysa Anahtarlar penceresinden onaylayın.": {
     "yerler": [
-      "yonetim/src/net.rs:504"
+      "yonetim/src/net.rs:505"
     ]
   },
   "KilitX {n} bilgisayardan kaldırılacak. Bu bilgisayarlar artık kilitlenemez ve yönetilemez; yeniden kurmak için kurulum paketi gerekir. Emin misiniz?": {
@@ -4898,7 +4898,7 @@
   },
   "Uygulanıyor…": {
     "yerler": [
-      "yonetim/src/net.rs:522"
+      "yonetim/src/net.rs:523"
     ]
   },
   "Uzak Masaüstü": {
@@ -5421,7 +5421,7 @@
   },
   "[çıkış kodu {kod}]": {
     "yerler": [
-      "yonetim/src/net.rs:325"
+      "yonetim/src/net.rs:326"
     ]
   },
   "adres çözümlenemedi: {adres}": {
@@ -5932,7 +5932,7 @@
   },
   "otomatik giriş teklifi reddedildi: {hata}": {
     "yerler": [
-      "yonetim/src/net.rs:525"
+      "yonetim/src/net.rs:526"
     ]
   },
   "parça {i} doğrulanamadı": {
@@ -6149,12 +6149,12 @@
   },
   "{bilgisayar} ({ip}) bağlandı": {
     "yerler": [
-      "yonetim/src/net.rs:150"
+      "yonetim/src/net.rs:151"
     ]
   },
   "{bilgisayar} bağlantısı koptu": {
     "yerler": [
-      "yonetim/src/net.rs:392"
+      "yonetim/src/net.rs:393"
     ]
   },
   "{dosya} bozuk ya da değiştirilmiş (SHA-256 uyuşmuyor).": {
@@ -7704,12 +7704,12 @@
   },
   "☁ {bilgisayar}: sınıf Drive hesabı ({klasor}) servise gönderildi": {
     "yerler": [
-      "yonetim/src/net.rs:482"
+      "yonetim/src/net.rs:483"
     ]
   },
   "☁ {bilgisayar}: sınıf Drive hesabı servisten kaldırılıyor": {
     "yerler": [
-      "yonetim/src/net.rs:480"
+      "yonetim/src/net.rs:481"
     ]
   },
   "☁ {grup}: sınıf Drive hesabı kaldırıldı": {
@@ -7805,12 +7805,12 @@
   },
   "⚠ {bilgisayar}: Drive teklifi reddedildi: {hata}": {
     "yerler": [
-      "yonetim/src/net.rs:485"
+      "yonetim/src/net.rs:486"
     ]
   },
   "⚠ {bilgisayar}: mobil anahtar teklifi reddedildi: {hata}": {
     "yerler": [
-      "yonetim/src/net.rs:440"
+      "yonetim/src/net.rs:441"
     ]
   },
   "⚠ Çevrimdışı mobil kod: kimliği değişen bilgisayarlar": {
@@ -7922,7 +7922,7 @@
   },
   "✔ {bilgisayar} bildirimi onayladı (#{no})": {
     "yerler": [
-      "yonetim/src/net.rs:239"
+      "yonetim/src/net.rs:240"
     ]
   },
   "✖ Hata": {
@@ -8459,17 +8459,17 @@
   },
   "📱 {bilgisayar}: hatalı mobil kod": {
     "yerler": [
-      "yonetim/src/net.rs:206"
+      "yonetim/src/net.rs:207"
     ]
   },
   "📱 {bilgisayar}: mobil kod kabul edildi — {ogretmen}": {
     "yerler": [
-      "yonetim/src/net.rs:196"
+      "yonetim/src/net.rs:197"
     ]
   },
   "📱 {bilgisayar}: çevrimdışı mobil kod anahtarları gönderildi": {
     "yerler": [
-      "yonetim/src/net.rs:438"
+      "yonetim/src/net.rs:439"
     ]
   },
   "📱 {cihaz}: {eklenti} {islem}: {sonuc}": {
@@ -8693,7 +8693,7 @@
   },
   "🔒 {bilgisayar} kilitlendi": {
     "yerler": [
-      "yonetim/src/net.rs:225"
+      "yonetim/src/net.rs:226"
     ]
   },
   "🔒 {kim} kilitledi": {
@@ -8730,12 +8730,12 @@
   },
   "🔓 {bilgisayar} kilidi açıldı": {
     "yerler": [
-      "yonetim/src/net.rs:228"
+      "yonetim/src/net.rs:229"
     ]
   },
   "🔓 {bilgisayar} kilidi açıldı — {ogretmen}": {
     "yerler": [
-      "yonetim/src/net.rs:227"
+      "yonetim/src/net.rs:228"
     ]
   },
   "🔓 {n} bilgisayarın kilidi açılıyor": {
@@ -8838,7 +8838,7 @@
   },
   "🖥 {bilgisayar}: ekran yakalama hatası": {
     "yerler": [
-      "yonetim/src/net.rs:256"
+      "yonetim/src/net.rs:257"
     ]
   },
   "🖱 Fare ve klavye ile kontrol et": {
