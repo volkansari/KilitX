@@ -276,8 +276,8 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 s.repaint();
             }
             ToServer::Info(info) => {
-                let nics_changed = !info.nics.is_empty()
-                    && s.data.known.get(&id).is_some_and(|k| k.nics != info.nics);
+                let nics = s.data.known.get(&id).map(|k| kilitx_common::wol::keep_addresses(&info.nics, &k.nics)).unwrap_or_default();
+                let nics_changed = !nics.is_empty() && s.data.known.get(&id).is_some_and(|k| k.nics != nics);
                 // Kiosk bilgisi saklanır: bilgisayar kapalıyken de ana ekranda kendi bölümünde görünür.
                 let kiosk = info.eklentiler.as_ref().map(|v| v.iter().any(|k| k.tam_ekran));
                 let kiosk_changed = kiosk.is_some_and(|k| s.data.known.get(&id).is_some_and(|kn| kn.kiosk != k));
@@ -286,7 +286,7 @@ fn handle_client(shared: SharedRef, stream: TcpStream) {
                 if nics_changed || kiosk_changed || eklenti_degisti {
                     if let Some(k) = s.data.known.get_mut(&id) {
                         if nics_changed {
-                            k.nics = info.nics.clone();
+                            k.nics = nics;
                         }
                         if let Some(v) = kiosk {
                             k.kiosk = v;

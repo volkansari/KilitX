@@ -761,6 +761,19 @@ impl Shared {
         (gonderilen, atlanan)
     }
 
+    /// Bilgisayarın bulunduğu ağlar (yayın adresi, önek). Panele bağlandığı kartın adresi bilinmiyorsa o ağ,
+    /// bağlandığı IP adresinden bulunur.
+    fn networks(&self, k: &KnownClient) -> Vec<(std::net::Ipv4Addr, u8)> {
+        use kilitx_common::wol;
+        let mut nets: Vec<_> = k.nics.iter().filter_map(|n| Some((n.broadcast()?, n.prefix))).collect();
+        if let Ok(ip) = k.ip.parse() {
+            if !nets.iter().any(|(b, prefix)| wol::same_subnet(ip, *b, *prefix)) {
+                nets.extend(wol::network_of(ip, self.data.known.values().flat_map(|k| &k.nics)));
+            }
+        }
+        nets
+    }
+
     /// Seçilen bilgisayarları Wake on LAN / WLAN ile uyandırır: sihirli paket panelden genel yayına ve
     /// bilgisayarların ağlarının yayın adreslerine gider. Panel başka bir ağdaysa (yönlendiriciler yayını
     /// geçirmez) aynı ağdaki çevrimiçi 1.9+ bilgisayarlardan en fazla ikisi paketi kendi ağına yayar.
@@ -773,17 +786,17 @@ impl Shared {
         let mut nets: Vec<(Ipv4Addr, u8)> = Vec::new();
         for id in ids {
             let Some(k) = self.data.known.get(id) else { continue };
+            for net in self.networks(k) {
+                if !nets.contains(&net) {
+                    nets.push(net);
+                }
+            }
             let mut any = false;
             for n in &k.nics {
                 if let Some(m) = wol::parse_mac(&n.mac) {
                     any = true;
                     if !macs.contains(&m) {
                         macs.push(m);
-                    }
-                }
-                if let Some(b) = n.broadcast() {
-                    if !nets.iter().any(|x| x.0 == b) {
-                        nets.push((b, n.prefix));
                     }
                 }
             }
@@ -811,9 +824,11 @@ impl Shared {
         }
         let mac_text: Vec<String> = macs.iter().map(wol::format_mac).collect();
         rep.relays = self.send_to(&relays, ToClient::Wake { macs: mac_text });
-        let bcasts: Vec<Ipv4Addr> = nets.iter().map(|x| x.0).collect();
+        // Yayını geçirmeyen yönlendirici, bilgisayarın son adresine giden paketi geçirebilir.
+        let mut targets: Vec<Ipv4Addr> = nets.iter().map(|x| x.0).collect();
+        targets.extend(ids.iter().filter_map(|id| self.data.known.get(id)?.ip.parse::<Ipv4Addr>().ok()));
         std::thread::spawn(move || {
-            wol::send(&macs, &bcasts);
+            wol::send(&macs, &targets);
         });
         self.log(rep.text());
         rep
@@ -1087,6 +1102,24 @@ mod tests {
         assert_eq!(kayit.client_settings["pc"].lock_on_start, Some(true));
         s.set_client_settings("pc", BilgisayarAyari::default());
         assert!(s.data.client_settings.is_empty());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn wake_network_found_from_connection_address() {
+        let dir = std::env::temp_dir().join(format!("kilitx-uyandirma-agi-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        let nic = |ipv4: &str, prefix| NetIface { ipv4: ipv4.into(), prefix, ..Default::default() };
+        let pc = |ip: &str, nics: Vec<NetIface>| KnownClient { ip: ip.into(), nics, ..Default::default() };
+        // Kablolu kartın adresi bildirilmemiş; yalnızca Wi-Fi ağı biliniyor.
+        let tahta = pc("10.16.41.246", vec![nic("", 0), nic("192.168.63.181", 19)]);
+        s.data.known.insert("tahta".into(), tahta.clone());
+        s.data.known.insert("komsu".into(), pc("10.16.41.248", vec![nic("10.16.41.248", 25)]));
+        assert_eq!(s.networks(&tahta), [("192.168.63.255".parse().unwrap(), 19), ("10.16.41.255".parse().unwrap(), 25)]);
+        assert_eq!(s.networks(&s.data.known["komsu"]), [("10.16.41.255".parse().unwrap(), 25)]);
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }

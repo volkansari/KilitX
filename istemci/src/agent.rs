@@ -1222,6 +1222,8 @@ pub fn run(server: Option<String>, group: Option<String>) {
     // Ağ kartları (MAC adresleri): panel bilgisayar kapalıyken uyandırabilsin.
     {
         let me = me.clone();
+        // Açılışta kartlar adresini geç alabilir: ilk dakikalarda sık bakılır.
+        let sik = Instant::now() + Duration::from_secs(5 * 60);
         thread::spawn(move || loop {
             let nics = crate::uyandirma::interfaces();
             {
@@ -1233,7 +1235,7 @@ pub fn run(server: Option<String>, group: Option<String>) {
                     a.push_lock_state();
                 }
             }
-            thread::sleep(Duration::from_secs(600));
+            thread::sleep(Duration::from_secs(if Instant::now() < sik { 30 } else { 600 }));
         });
     }
     if lock_on_start {
@@ -1975,9 +1977,12 @@ fn show_message(me: &AgentRef, mut a: MutexGuard<'_, Agent>, title: String, body
 /// Uyandıran (panel / telefon) başka ağdayken bu bilgisayar kendi ağına sihirli paket yayar.
 fn wake(a: &Agent, macs: &[String]) {
     let macs: Vec<[u8; 6]> = macs.iter().filter_map(|m| kilitx_common::wol::parse_mac(m)).take(256).collect();
-    let bcasts: Vec<std::net::Ipv4Addr> = a.nics.iter().filter_map(|n| n.broadcast()).collect();
+    let bilinen = a.nics.clone();
     if !macs.is_empty() {
         thread::spawn(move || {
+            // Kayıtlı liste, kart henüz adres almamışken okunmuş olabilir: adreslere yeniden bakılır.
+            let nics = kilitx_common::wol::keep_addresses(&crate::uyandirma::interfaces(), &bilinen);
+            let bcasts: Vec<std::net::Ipv4Addr> = nics.iter().filter_map(|n| n.broadcast()).collect();
             kilitx_common::wol::send(&macs, &bcasts);
         });
     }

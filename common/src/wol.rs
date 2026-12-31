@@ -80,6 +80,26 @@ pub fn same_subnet(ip: Ipv4Addr, bcast: Ipv4Addr, prefix: u8) -> bool {
     u32::from(ip) & mask == u32::from(bcast) & mask
 }
 
+/// Yeni bildirilen kartlarda IP adresi boşsa (bilgisayar yeni açılmış, kart henüz adres almamış) aynı kartın
+/// bilinen son adresi korunur: uyandırma paketinin hangi ağa gideceği bu adresten bulunur.
+pub fn keep_addresses(new: &[NetIface], old: &[NetIface]) -> Vec<NetIface> {
+    new.iter()
+        .map(|n| match old.iter().find(|o| n.ipv4.is_empty() && o.mac == n.mac && !o.ipv4.is_empty()) {
+            Some(o) => NetIface { ipv4: o.ipv4.clone(), prefix: o.prefix, ..n.clone() },
+            None => n.clone(),
+        })
+        .collect()
+}
+
+/// `ip` adresinin ağı (yayın adresi, önek): aynı ağdaki bilinen bir karttan, yoksa /24 varsayılarak.
+pub fn network_of<'a>(ip: Ipv4Addr, known: impl IntoIterator<Item = &'a NetIface>) -> Option<(Ipv4Addr, u8)> {
+    known
+        .into_iter()
+        .filter_map(|n| Some((n.broadcast()?, n.prefix)))
+        .find(|(b, prefix)| same_subnet(ip, *b, *prefix))
+        .or_else(|| Some((directed_broadcast(ip, 24)?, 24)))
+}
+
 /// Sihirli paketleri genel yayına (255.255.255.255) ve verilen yayın adreslerine, 9 ve 7 numaralı
 /// portlara üçer kez gönderir. Gönderilebilen paket sayısını döndürür.
 pub fn send(macs: &[[u8; 6]], broadcasts: &[Ipv4Addr]) -> usize {
@@ -138,6 +158,18 @@ mod tests {
         for i in 0..16 {
             assert_eq!(&p[6 + i * 6..12 + i * 6], &m);
         }
+    }
+
+    #[test]
+    fn network_known_without_card_address() {
+        let nic = |mac: &str, ipv4: &str, prefix| NetIface { mac: mac.into(), ipv4: ipv4.into(), prefix, ..Default::default() };
+        let old = [nic("A", "10.16.41.246", 25), nic("B", "192.168.63.181", 19)];
+        let kept = keep_addresses(&[nic("A", "", 0), nic("B", "192.168.63.7", 19), nic("C", "", 0)], &old);
+        assert_eq!(kept, [nic("A", "10.16.41.246", 25), nic("B", "192.168.63.7", 19), nic("C", "", 0)]);
+        let ip = "10.16.41.246".parse().unwrap();
+        assert_eq!(network_of(ip, &old), Some(("10.16.41.255".parse().unwrap(), 25)));
+        assert_eq!(network_of(ip, &old[1..]), Some(("10.16.41.255".parse().unwrap(), 24)));
+        assert_eq!(network_of("127.0.0.1".parse().unwrap(), &old), None);
     }
 
     #[test]
