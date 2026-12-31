@@ -300,7 +300,7 @@ fn run_command(me: &AgentRef, teacher: &str, admin: bool, komut: Komut) {
         }
         Komut::Zil { .. } => {
             a.log(tr!("🔔 Zil çalındı ({kim})", kim = who));
-            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis);
+            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis, None);
         }
         Komut::Anons { metin, .. } => {
             a.log(tr!("📢 Sesli anons yapıldı ({kim})", kim = who));

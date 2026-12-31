@@ -1347,6 +1347,25 @@ Map<String, String> zilMelodileri(Map ayarlar) => {
         if (m is Map && m['dosya'] is String) 'dosya:${m['dosya']}': '🎵 ${m['ad'] ?? m['dosya']}',
     };
 
+/// Derslere özel melodiler listesinde (sıra: ders, 0'dan) `zil`in (ogrenci, ogretmen, bitis) melodisi; boş: seçilmemiş.
+String dersMelodisi(Object? liste, int ders, String zil) {
+  final d = liste is List && ders < liste.length ? liste[ders] : null;
+  return d is Map ? '${d[zil] ?? ''}' : '';
+}
+
+/// Melodisi değişmiş yeni liste (common/src/zil.rs `ders_melodisi_yaz` gibi: sondaki boş dersler saklanmaz).
+List<Map<String, dynamic>> dersMelodisiYaz(Object? liste, int ders, String zil, String deger) {
+  final yeni = [for (final d in liste is List ? liste : const []) Map<String, dynamic>.from(d is Map ? d : const {})];
+  while (yeni.length <= ders) {
+    yeni.add({});
+  }
+  yeni[ders][zil] = deger;
+  while (yeni.isNotEmpty && yeni.last.values.every((v) => v == '')) {
+    yeni.removeLast();
+  }
+  return yeni;
+}
+
 class GenelAyarlarForm extends StatefulWidget {
   const GenelAyarlarForm({super.key, required this.ctx});
   final AdminCtx ctx;
@@ -1384,6 +1403,49 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
   /// Eski panel öğrenci giriş zilini ve melodileri bilmez: orada yalnızca aç / kapat gösterilir.
   bool get _melodili => _s.containsKey('student_entry_minutes');
 
+  /// Her ders için ayrı melodi (eski panel `lesson_melodies` yazmaz: orada gösterilmez).
+  Widget _dersMelodileri(Map<String, String> melodiler) {
+    final gunler = widget.ctx.state?['gun_dersleri'];
+    final sayi = [
+      widget.ctx.list('dersler').length,
+      if (gunler is Map)
+        for (final g in gunler.values)
+          if (g is List) g.length,
+    ].reduce((a, b) => a > b ? a : b);
+    return ExpansionTile(
+      title: Text(tr('Her ders için ayrı melodi')),
+      subtitle: Text(tr('Seçilmeyen derste yukarıdaki melodi çalar')),
+      childrenPadding: const EdgeInsets.symmetric(horizontal: 16),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < sayi; i++) ...[
+          Padding(padding: const EdgeInsets.only(top: 12), child: Text(tr('{n}. ders', {'n': i + 1}), style: Theme.of(context).textTheme.titleSmall)),
+          for (final (zil, etiket) in [
+            ('ogrenci', tr('Öğrenci giriş zili')),
+            ('ogretmen', tr('Öğretmen giriş zili')),
+            ('bitis', tr('Ders bitiş zili')),
+          ])
+            Row(children: [
+              Expanded(child: Text(etiket)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: DropdownButton<String>(
+                  key: ValueKey('ders-$i-$zil'),
+                  isExpanded: true,
+                  value: melodiler.containsKey(dersMelodisi(_s['lesson_melodies'], i, zil)) ? dersMelodisi(_s['lesson_melodies'], i, zil) : '',
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(tr('Seçilmedi'))),
+                    for (final m in melodiler.entries) DropdownMenuItem(value: m.key, child: Text(m.value, overflow: TextOverflow.ellipsis)),
+                  ],
+                  onChanged: (v) => setState(() => _s['lesson_melodies'] = dersMelodisiYaz(_s['lesson_melodies'], i, zil, v ?? '')),
+                ),
+              ),
+            ]),
+        ],
+      ],
+    );
+  }
+
   List<Widget> _bellTiles() {
     final melodiler = zilMelodileri(_s);
     final once = ((_s['student_entry_minutes'] as num?)?.toInt() ?? 2).clamp(1, 60);
@@ -1415,6 +1477,7 @@ class _GenelAyarlarFormState extends State<GenelAyarlarForm> {
             ),
           ],
         ],
+      if (_s.containsKey('lesson_melodies')) _dersMelodileri(melodiler),
     ];
   }
 

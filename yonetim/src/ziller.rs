@@ -1,4 +1,5 @@
-//! Zil ayarları (Ayarlar → Genel → "Ders Zilleri") ve yüklenen melodi dosyaları.
+//! Zil ayarları (Ayarlar → Genel → "Ders Zilleri") ve yüklenen melodi dosyaları. Tek bir bilgisayarın zilleri
+//! [`crate::win_bilgisayar`] içinde, buradaki seçim kutularıyla ayarlanır.
 //!
 //! Dosyalar yönetim bilgisayarında `zil_source_dir()` altında `<no>.mp3` / `<no>.wav` adıyla saklanır; liste
 //! ayarlarla (`Settings::melodies`) istemcilere gider, istemciler dosyaları yönetimin dosya portundan çeker.
@@ -10,10 +11,10 @@ use eframe::egui::{self, RichText};
 use kilitx_common::bell::{self, MELODILER};
 use kilitx_common::models::Settings;
 use kilitx_common::util::{human_size, zil_source_dir};
-use kilitx_common::zil::{Melodi, Zil, EN_BUYUK_DOSYA};
+use kilitx_common::zil::{ders_melodisi_yaz, DersMelodisi, Melodi, Zil, EN_BUYUK_DOSYA};
 use kilitx_common::{i18n, tr};
 
-use crate::state::{lock, SharedRef};
+use crate::state::{lock, Shared, SharedRef};
 
 /// İstemcinin istediği melodinin yolu. Yalnızca kayıtlı melodiler verilir.
 pub fn fetch_path(sh: &SharedRef, name: &str) -> Option<PathBuf> {
@@ -49,7 +50,7 @@ pub fn prune(s: &Settings) {
 }
 
 /// Melodi seçim kutusunda görünen ad.
-fn melody_name(s: &Settings, value: &str) -> String {
+pub fn melody_name(s: &Settings, value: &str) -> String {
     if let Some(m) = s.melody_file(value) {
         return format!("🎵 {}", m.ad);
     }
@@ -57,33 +58,112 @@ fn melody_name(s: &Settings, value: &str) -> String {
     i18n::t(ad).to_string()
 }
 
+/// Melodi seçim kutusu. `deger` `None`: seçilenlerde farklı; `Some(None)`: seçilmemiş. `bos`: seçilmemiş
+/// durumun metni (yoksa bu seçenek gösterilmez). Dönen: yeni seçim.
+pub fn melodi_kutusu(
+    ui: &mut egui::Ui,
+    salt: impl std::hash::Hash,
+    s: &Settings,
+    deger: Option<Option<&str>>,
+    bos: Option<&str>,
+    genislik: f32,
+) -> Option<Option<String>> {
+    let metin = match (deger, bos) {
+        (None, _) => tr!("(farklı)").to_string(),
+        (Some(Some(v)), None) => melody_name(s, v),
+        (Some(Some(v)), _) if s.melodi_var(v) => melody_name(s, v),
+        (_, bos) => bos.unwrap_or_default().to_string(),
+    };
+    let mut yeni = None;
+    egui::ComboBox::from_id_salt(salt).width(genislik).truncate().selected_text(metin).show_ui(ui, |ui| {
+        if let Some(b) = bos {
+            if ui.selectable_label(deger == Some(None), b).clicked() {
+                yeni = Some(None);
+            }
+        }
+        let hazir = MELODILER.iter().map(|(id, _)| id.to_string());
+        for id in hazir.chain(s.melodies.iter().map(Melodi::deger)) {
+            if ui.selectable_label(deger == Some(Some(id.as_str())), melody_name(s, &id)).clicked() {
+                yeni = Some(Some(id));
+            }
+        }
+    });
+    yeni
+}
+
+/// Melodiyi yalnızca bu bilgisayarda çalan düğme.
+pub fn dinle_dugmesi(ui: &mut egui::Ui, s: &Settings, melodi: &str, metin: &str) {
+    if ui.button(metin).on_hover_text(tr!("Yalnızca bu bilgisayarda çalar")).clicked() {
+        bell::preview(s, melodi, &zil_source_dir());
+    }
+}
+
+/// Ders programındaki en çok ders sayısı (günlere özel programlar dahil).
+pub fn ders_sayisi(s: &Shared) -> usize {
+    s.data.day_lessons.values().map(Vec::len).chain([s.data.lessons.len()]).max().unwrap_or(0)
+}
+
+/// Her ders için ayrı melodi tablosu (kapalı başlar). `secim`: hücrenin değeri (`None`: seçilenlerde farklı, boş:
+/// seçilmemiş). `taban`: seçilmemiş hücrede geçerli ayarlar (`None`: seçilenlerde farklı). Dönen: değişen hücre.
+pub fn ders_tablosu(
+    ui: &mut egui::Ui,
+    salt: &str,
+    s: &Settings,
+    dersler: usize,
+    taban: Option<&Settings>,
+    secim: impl Fn(usize, Zil) -> Option<String>,
+) -> Option<(usize, Zil, String)> {
+    let mut degisen = None;
+    egui::CollapsingHeader::new(tr!("🎼 Her ders için ayrı melodi")).id_salt(salt).show(ui, |ui| {
+        if dersler == 0 {
+            ui.weak(tr!("Ders programında ders yok."));
+            return;
+        }
+        ui.weak(tr!("Melodisi seçilmeyen derste yukarıdaki melodi çalar."));
+        egui::Grid::new((salt, "tablo")).num_columns(4).striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
+            ui.label("");
+            for z in Zil::HEPSI {
+                ui.strong(z.ad());
+            }
+            ui.end_row();
+            for i in 0..dersler {
+                ui.label(tr!("{n}. ders", n = i + 1));
+                for z in Zil::HEPSI {
+                    let deger = secim(i, z);
+                    let genel = taban.map(|t| t.lesson_melody(z, Some(i)));
+                    let bos = match genel {
+                        Some(m) => tr!("Seçilmedi ({melodi})", melodi = melody_name(s, m)),
+                        None => tr!("Seçilmedi").to_string(),
+                    };
+                    ui.horizontal(|ui| {
+                        let v = deger.as_deref().map(|v| Some(v).filter(|v| !v.is_empty()));
+                        if let Some(y) = melodi_kutusu(ui, (salt, i, z.kimlik()), s, v, Some(&bos), 175.0) {
+                            degisen = Some((i, z, y.unwrap_or_default()));
+                        }
+                        dinle_dugmesi(ui, s, v.flatten().or(genel).unwrap_or_default(), "▶");
+                    });
+                }
+                ui.end_row();
+            }
+        });
+    });
+    degisen
+}
+
+/// Hücrenin değeri: `ders`e özel melodi (boş: seçilmemiş).
+pub fn ders_melodisi(v: &[DersMelodisi], ders: usize, z: Zil) -> &str {
+    v.get(ders).map_or("", |d| d.get(z))
+}
+
 /// Zil satırları: açık / kapalı, melodi ve dinleme.
 pub fn ui(ui: &mut egui::Ui, s: &mut Settings, sh: &SharedRef, msg: &mut Option<(bool, String)>) {
     egui::Grid::new("ziller").num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
         for z in Zil::HEPSI {
-            let acik = match z {
-                Zil::OgrenciGiris => &mut s.bell_at_student_entry,
-                Zil::OgretmenGiris => &mut s.bell_at_lesson_start,
-                Zil::DersBitis => &mut s.bell_at_lesson_end,
-            };
-            ui.checkbox(acik, z.ad());
-            let mut secili = s.melody(z).to_string();
-            egui::ComboBox::from_id_salt(("melodi", z.kimlik())).width(230.0).selected_text(melody_name(s, &secili)).show_ui(ui, |ui| {
-                for (id, ad) in MELODILER {
-                    ui.selectable_value(&mut secili, id.to_string(), i18n::t(ad));
-                }
-                for m in &s.melodies {
-                    ui.selectable_value(&mut secili, m.deger(), format!("🎵 {}", m.ad));
-                }
-            });
-            if ui.button(tr!("▶ Dinle")).on_hover_text(tr!("Yalnızca bu bilgisayarda çalar")).clicked() {
-                bell::preview(s, &secili, &zil_source_dir());
+            ui.checkbox(s.bell_enabled_mut(z), z.ad());
+            if let Some(Some(m)) = melodi_kutusu(ui, ("melodi", z.kimlik()), s, Some(Some(s.melody(z))), None, 230.0) {
+                *s.melody_mut(z) = m;
             }
-            match z {
-                Zil::OgrenciGiris => s.melody_student = secili,
-                Zil::OgretmenGiris => s.melody_teacher = secili,
-                Zil::DersBitis => s.melody_end = secili,
-            }
+            dinle_dugmesi(ui, s, s.melody(z), tr!("▶ Dinle"));
             ui.end_row();
         }
     });
@@ -92,6 +172,13 @@ pub fn ui(ui: &mut egui::Ui, s: &mut Settings, sh: &SharedRef, msg: &mut Option<
         ui.add(egui::DragValue::new(&mut s.student_entry_minutes).range(1..=60));
     });
     ui.weak(tr!("Öğretmen giriş zili ders başlarken, ders bitiş zili ders biterken çalar."));
+    let dersler = ders_sayisi(&lock(sh));
+    let taban = Settings { lesson_melodies: Vec::new(), ..s.clone() };
+    let secim = |i, z| Some(ders_melodisi(&s.lesson_melodies, i, z).to_string());
+    if let Some((i, z, m)) = ders_tablosu(ui, "genel-ders-zilleri", s, dersler, Some(&taban), secim) {
+        ders_melodisi_yaz(&mut s.lesson_melodies, i, z, &m);
+    }
+    ui.weak(tr!("Tek tek bilgisayarlar için \"🖥 Bilgisayarlar\" sekmesinden farklı ayarlanabilir."));
     ui.add_space(4.0);
     if ui.button(tr!("➕ Melodi yükle (MP3, WAV)…")).clicked() {
         if let Some(paths) = rfd::FileDialog::new().set_title(tr!("Zil melodisi seçin")).add_filter("MP3, WAV", &["mp3", "wav"]).pick_files() {
@@ -123,12 +210,8 @@ pub fn ui(ui: &mut egui::Ui, s: &mut Settings, sh: &SharedRef, msg: &mut Option<
         });
     }
     if let Some(i) = silinen {
-        let deger = s.melodies.remove(i).deger();
-        for v in [&mut s.melody_student, &mut s.melody_teacher, &mut s.melody_end] {
-            if *v == deger {
-                v.clear();
-            }
-        }
+        s.melodies.remove(i);
+        s.eski_melodileri_sil();
     }
 }
 

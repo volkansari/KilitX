@@ -152,10 +152,10 @@ impl Agent {
         }
     }
 
-    /// Zili ayarda seçilen melodiyle çalar.
-    fn ring(&self, kind: &'static str, z: kilitx_common::zil::Zil) {
+    /// Zili ayarda seçilen melodiyle çalar. `ders`: zilin ait olduğu dersin sırası (derse özel melodi için).
+    fn ring(&self, kind: &'static str, z: kilitx_common::zil::Zil, ders: Option<usize>) {
         let s = self.settings();
-        kilitx_common::bell::play(kind, &s, s.melody(z), &kilitx_common::util::zil_cache_dir());
+        kilitx_common::bell::play(kind, &s, s.lesson_melody(z, ders), &kilitx_common::util::zil_cache_dir());
     }
 
     fn log(&self, text: impl Into<String>) {
@@ -425,6 +425,14 @@ impl Agent {
                 kilitx_common::sinav::effective_lessons(lessons, &b.exams, Local::now().date_naive())
             })
             .unwrap_or_default()
+    }
+
+    /// Dersin bugünkü ders programındaki sırası. Sınav saatleri programda yoktur (`None`): sınav günü kalan
+    /// derslerin numarası kaymaz.
+    fn lesson_index(&self, ders: &kilitx_common::models::Lesson) -> Option<usize> {
+        let b = self.cfg.bundle.as_ref()?;
+        let gun = kilitx_common::models::today_number();
+        kilitx_common::models::lessons_on(&b.lessons, &b.day_lessons, gun).iter().position(|l| l == ders)
     }
 
     /// Şu an bu bilgisayarda süren (ya da durdurulmuş) sınav; yoksa az önce biten sınav ("Sınavınız bitti").
@@ -1817,7 +1825,7 @@ fn handle(me: &AgentRef, msg: ToClient) {
         }
         ToClient::Bell => {
             a.log(tr!("🔔 Zil çalındı (yönetim panelinden)"));
-            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis);
+            a.ring(kilitx_common::zil::EL, kilitx_common::zil::Zil::DersBitis, None);
         }
         ToClient::StopDesktop => {
             a.desktop_fps = 0;
@@ -2064,8 +2072,8 @@ fn tick(me: &AgentRef, sys: &mut System, counter: u64) {
                     a.log(tr!("Günün son dersi bitti, bilgisayar kapatılıyor"));
                     platform::scheduled_shutdown();
                 }
-                if let Some(z) = settings.bell_at(&lessons, minute) {
-                    a.ring(z.kimlik(), z);
+                if let Some((z, ders)) = settings.bell_at(&lessons, minute) {
+                    a.ring(z.kimlik(), z, a.lesson_index(ders));
                 }
                 // Zil ve kapanmadan farklı olarak kaçırılan bitiş de sayılır: bilgisayar o dakikada
                 // uykudaysa ya da saati ileri alındıysa ilk fırsatta kilitlenir.

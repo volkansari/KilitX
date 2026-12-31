@@ -341,5 +341,9 @@
   "İnternet bağlantısı kurulamadı ({hata})": "Could not connect to the internet ({hata})",
   "Şifreli metin": "Encrypted text",
   "Şifreli metinle ekle": "Add with encrypted text",
-  "Şimdi başlat": "Start now"
+  "Şimdi başlat": "Start now",
+  "Her ders için ayrı melodi": "A separate melody for each lesson",
+  "Seçilmeyen derste yukarıdaki melodi çalar": "Lessons without a choice use the melody above",
+  "{n}. ders": "Lesson {n}",
+  "Seçilmedi": "Not set"
 }

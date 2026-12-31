@@ -9,9 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use eframe::egui::{self, Color32, RichText};
 use kilitx_common::models::{BilgisayarAyari, IdleAction, Settings, YerelEklenti};
 use kilitx_common::tr;
+use kilitx_common::zil::{ders_melodisi_yaz, Zil};
 
 use crate::state::{lock, Shared, SharedRef};
 use crate::widgets::section;
+use crate::ziller;
 
 #[derive(Clone, Default, PartialEq)]
 struct Satir {
@@ -47,7 +49,7 @@ type Alan = fn(&mut BilgisayarAyari) -> &mut Option<bool>;
 /// [`alanlar`] içinde "Kendiliğinden kapansın" satırının sırası
 const KAPANMA: usize = 4;
 
-/// Açılışta kilitleme dışındaki, bilgisayara özel verilebilen ayarlar: etiket, alan ve genel ayardaki değeri.
+/// Açılışta kilitleme ve ziller ([`BilgisayarForm::ziller_ui`]) dışındaki, bilgisayara özel verilebilen ayarlar: etiket, alan ve genel ayardaki değeri.
 fn alanlar(s: &Settings) -> Vec<(&'static str, Alan, bool)> {
     let kapanma = s.shutdown_after_last_lesson || s.idle_action == IdleAction::Shutdown || s.shutdown_times.iter().any(|t| t.enabled);
     vec![
@@ -56,12 +58,26 @@ fn alanlar(s: &Settings) -> Vec<(&'static str, Alan, bool)> {
         (tr!("Kilitliyken Görev Yöneticisi engellensin"), |a| &mut a.disable_task_manager, s.disable_task_manager),
         (tr!("Kilitlenince ses durdurulsun"), |a| &mut a.stop_sound_on_lock, s.stop_sound_on_lock),
         (tr!("Kendiliğinden kapansın"), |a| &mut a.auto_shutdown, kapanma),
-        (tr!("Öğrenci giriş zili çalsın"), |a| &mut a.bell_at_student_entry, s.bell_at_student_entry),
-        (tr!("Öğretmen giriş zili çalsın"), |a| &mut a.bell_at_lesson_start, s.bell_at_lesson_start),
-        (tr!("Ders bitiş zili çalsın"), |a| &mut a.bell_at_lesson_end, s.bell_at_lesson_end),
         (tr!("Ders sayacı gösterilsin"), |a| &mut a.show_lesson_timer, s.show_lesson_timer),
         (tr!("Kilit ekranında resim / video gösterilsin"), |a| &mut a.show_media, s.show_media),
     ]
+}
+
+/// Zilin çalıp çalmayacağı ayarın yeri
+fn zil_alani(z: Zil) -> Alan {
+    match z {
+        Zil::OgrenciGiris => |a| &mut a.bell_at_student_entry,
+        Zil::OgretmenGiris => |a| &mut a.bell_at_lesson_start,
+        Zil::DersBitis => |a| &mut a.bell_at_lesson_end,
+    }
+}
+
+fn zil_metni(v: bool) -> &'static str {
+    if v {
+        tr!("Çalsın")
+    } else {
+        tr!("Çalmasın")
+    }
 }
 
 fn acilis_metni(kilitli: bool) -> &'static str {
@@ -180,6 +196,10 @@ impl BilgisayarForm {
     /// Değişen satırları panelin verisine yazar. Ayarları bilgisayarlara çağıran gönderir (`push_bundles`).
     pub fn save(&mut self, s: &mut Shared) {
         self.sync(satirlar(s));
+        // Genel ayarlardan silinen melodi dosyaları bilgisayarlarda da seçili kalmaz.
+        for t in self.taslak.values_mut() {
+            t.ayar.eski_melodileri_sil(&s.data.settings);
+        }
         for (id, t) in &self.taslak {
             let Some(i) = self.ilk.get(id).filter(|i| *i != t) else { continue };
             if t.ayar != i.ayar {
@@ -196,7 +216,7 @@ impl BilgisayarForm {
     }
 
     pub fn ui(&mut self, ui: &mut egui::Ui, sh: &SharedRef, genel: &Settings) {
-        let (canli, gruplar) = {
+        let (canli, gruplar, dersler) = {
             let s = lock(sh);
             self.sync(satirlar(&s));
             let canli: BTreeMap<String, Canli> = s
@@ -209,7 +229,7 @@ impl BilgisayarForm {
                     (c.id.clone(), Canli { online: c.online, hesap, eklentiler })
                 })
                 .collect();
-            (canli, s.all_groups())
+            (canli, s.all_groups(), ziller::ders_sayisi(&s))
         };
         if self.taslak.is_empty() {
             ui.weak(tr!("Henüz bilgisayar yok. Öğrenci bilgisayarları bağlanınca burada listelenir."));
@@ -271,7 +291,9 @@ impl BilgisayarForm {
                     if ui.add_enabled(*online, egui::Button::new(metin).small()).on_hover_text(tr!("Otomatik oturum açılacak hesabı ayarla")).clicked() {
                         self.auto_login_request = Some(vec![id.clone()]);
                     }
-                    let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count() + r.ayar.kapali_eklentiler.len();
+                    let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count()
+                        + r.ayar.ozel_zil_sayisi()
+                        + r.ayar.kapali_eklentiler.len();
                     if n == 0 {
                         ui.weak("-");
                     } else {
@@ -287,7 +309,7 @@ impl BilgisayarForm {
         if ids.is_empty() {
             ui.weak(tr!("Ad, grup ve diğer ayarlar için listeden bir ya da birkaç bilgisayar seçin."));
         } else {
-            section(ui, &tr!("Seçili {n} bilgisayarın ayarları", n = ids.len()), |ui| self.secili_ui(ui, &ids, genel, &gruplar, &canli));
+            section(ui, &tr!("Seçili {n} bilgisayarın ayarları", n = ids.len()), |ui| self.secili_ui(ui, &ids, genel, &gruplar, &canli, dersler));
         }
         ui.weak(tr!(
             "\"Genel ayar\" seçiliyken ⚙ Genel sekmesindeki değer geçerlidir. Kapalı bilgisayara ayar, açılıp panele \
@@ -302,6 +324,7 @@ impl BilgisayarForm {
         genel: &Settings,
         gruplar: &[String],
         canli: &BTreeMap<String, Canli>,
+        dersler: usize,
     ) {
         // İki sütun hâlinde: etiket + seçim, etiket + seçim
         let mut hucre = 0;
@@ -376,6 +399,9 @@ impl BilgisayarForm {
                 tr!("⚠ Hem otomatik oturum açan hem kilitsiz açılan bilgisayarı, açan herkes şifresiz kullanabilir."),
             );
         }
+        ui.add_space(6.0);
+        self.ziller_ui(ui, ids, genel, dersler);
+        ui.add_space(6.0);
         if ui.button(tr!("↺ Seçilenlerde genel ayarlara dön")).clicked() {
             // Eklentilerin genel ayarı yoktur: kapatılmış eklenti kapalı kalır.
             self.her_biri(ids, |r| {
@@ -384,6 +410,53 @@ impl BilgisayarForm {
         }
         ui.add_space(6.0);
         self.eklentiler_ui(ui, ids, canli);
+    }
+
+    /// Seçilenlerin ayarının ortak değeri; farklıysa `None`.
+    fn ortak_ayar<T: PartialEq>(&self, ids: &[String], f: impl Fn(&BilgisayarAyari) -> T) -> Option<T> {
+        ortak(ids.iter().filter_map(|id| self.taslak.get(id)).map(|r| f(&r.ayar)))
+    }
+
+    /// Seçili bilgisayarların zilleri: çalıp çalmayacağı, melodisi, dakikası ve her derse ayrı melodi. Seçilmeyen
+    /// her değerde genel zil geçerlidir.
+    fn ziller_ui(&mut self, ui: &mut egui::Ui, ids: &[String], genel: &Settings, dersler: usize) {
+        ui.strong(tr!("🔔 Ders zilleri"));
+        egui::Grid::new("bilgisayar-zilleri").num_columns(4).spacing([14.0, 6.0]).show(ui, |ui| {
+            for z in Zil::HEPSI {
+                ui.label(z.ad());
+                self.ayar_secimi(ui, ids, ("zil", z.kimlik()), zil_alani(z), genel.bell_enabled(z), zil_metni, true);
+                let deger = self.ortak_ayar(ids, |a| a.melody(z).map(str::to_string));
+                let bos = tr!("Genel ayar ({deger})", deger = ziller::melody_name(genel, genel.melody(z)));
+                let secili = deger.as_ref().map(|v| v.as_deref());
+                if let Some(v) = ziller::melodi_kutusu(ui, ("bilgisayar-melodi", z.kimlik()), genel, secili, Some(&bos), 230.0) {
+                    self.her_biri(ids, |r| *r.ayar.melody_mut(z) = v.clone());
+                }
+                ziller::dinle_dugmesi(ui, genel, secili.flatten().unwrap_or(genel.melody(z)), tr!("▶ Dinle"));
+                ui.end_row();
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label(tr!("Öğrenci giriş zili dersten kaç dakika önce çalsın:"));
+            let deger = self.ortak_ayar(ids, |a| a.student_entry_minutes);
+            let mut genelde = deger == Some(None);
+            let mut n = deger.flatten().unwrap_or(genel.student_entry_minutes);
+            if ui.checkbox(&mut genelde, tr!("Genel ayar ({deger})", deger = genel.student_entry_minutes)).changed() {
+                self.her_biri(ids, |r| r.ayar.student_entry_minutes = (!genelde).then_some(n));
+            }
+            if !genelde && ui.add(egui::DragValue::new(&mut n).range(1..=60)).changed() {
+                self.her_biri(ids, |r| r.ayar.student_entry_minutes = Some(n));
+            }
+            if deger.is_none() {
+                ui.weak(tr!("(farklı)"));
+            }
+        });
+        // Derse özel melodi seçilmeyince bu bilgisayarlarda çalacak olan
+        let taban = self.ortak_ayar(ids, |a| BilgisayarAyari { lesson_melodies: Vec::new(), ..a.clone() }.apply(genel));
+        let secim = |i, z| self.ortak_ayar(ids, |a| ziller::ders_melodisi(&a.lesson_melodies, i, z).to_string());
+        if let Some((i, z, m)) = ziller::ders_tablosu(ui, "bilgisayar-ders-zilleri", genel, dersler, taban.as_ref(), secim) {
+            self.her_biri(ids, |r| ders_melodisi_yaz(&mut r.ayar.lesson_melodies, i, z, &m));
+        }
+        ui.weak(tr!("Özel zil seçilmeyen her yerde genel zil çalar."));
     }
 
     /// Seçili bilgisayarlarda kurulu eklentiler: çalışsın / çalışmasın.
@@ -486,6 +559,15 @@ mod tests {
         f.her_biri(&["a".into()], |r| r.ayar = BilgisayarAyari::default());
         f.save(&mut s);
         assert_eq!(s.data.client_settings.keys().collect::<Vec<_>>(), ["b"]);
+        // Bilgisayara özel zil yalnızca o bilgisayarda çalar; seçim kaldırılınca kayıt kalmaz.
+        f.her_biri(&["a".into()], |r| ders_melodisi_yaz(&mut r.ayar.lesson_melodies, 2, Zil::DersBitis, "elise"));
+        f.save(&mut s);
+        assert_eq!(s.bundle_for("", "a").settings.lesson_melody(Zil::DersBitis, Some(2)), "elise");
+        assert_eq!(s.bundle_for("", "a").settings.lesson_melody(Zil::DersBitis, Some(1)), "");
+        assert_eq!(s.bundle_for("", "b").settings.lesson_melody(Zil::DersBitis, Some(2)), "");
+        f.her_biri(&["a".into()], |r| ders_melodisi_yaz(&mut r.ayar.lesson_melodies, 2, Zil::DersBitis, ""));
+        f.save(&mut s);
+        assert!(!s.data.client_settings.contains_key("a"));
         // Kapatılan eklenti bilgisayara giden ayarda bulunur; açılınca kayıt kalmaz.
         f.her_biri(&["a".into()], |r| eklenti_ayarla(&mut r.ayar, "akac", false));
         f.save(&mut s);

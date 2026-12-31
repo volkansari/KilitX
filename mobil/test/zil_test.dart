@@ -15,4 +15,18 @@ void main() {
     expect(m.length, 7);
     expect(m['dosya:12.mp3'], '🎵 Okul Marşı');
   });
+
+  test('derse özel melodi yazılır ve kaldırılır', () {
+    var l = dersMelodisiYaz(null, 2, 'bitis', 'elise');
+    expect(l.length, 3);
+    expect(dersMelodisi(l, 2, 'bitis'), 'elise');
+    expect(dersMelodisi(l, 2, 'ogrenci'), '');
+    expect(dersMelodisi(l, 9, 'bitis'), '');
+    l = dersMelodisiYaz(l, 0, 'ogrenci', 'gong');
+    l = dersMelodisiYaz(l, 2, 'bitis', '');
+    expect(l, [
+      {'ogrenci': 'gong'},
+    ]);
+    expect(dersMelodisiYaz(l, 0, 'ogrenci', ''), isEmpty);
+  });
 }

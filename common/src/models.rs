@@ -285,6 +285,8 @@ pub struct Settings {
     pub melody_student: String,
     pub melody_teacher: String,
     pub melody_end: String,
+    /// Derslere özel melodiler (sırası ders numarasıdır); boş olanlarda yukarıdaki melodi çalar.
+    pub lesson_melodies: Vec<crate::zil::DersMelodisi>,
     /// Panele yüklenmiş melodi dosyaları (istemciler yönetimden çeker).
     pub melodies: Vec<crate::zil::Melodi>,
     /// Kilit açıkken ekranın köşesinde dersin bitimine kalan süre gösterilsin.
@@ -355,6 +357,7 @@ impl Default for Settings {
             melody_student: String::new(),
             melody_teacher: String::new(),
             melody_end: String::new(),
+            lesson_melodies: Vec::new(),
             melodies: Vec::new(),
             show_lesson_timer: true,
             blocked_processes: Vec::new(),
@@ -390,6 +393,13 @@ pub struct BilgisayarAyari {
     pub bell_at_lesson_end: Option<bool>,
     pub bell_at_lesson_start: Option<bool>,
     pub bell_at_student_entry: Option<bool>,
+    pub student_entry_minutes: Option<u32>,
+    pub melody_student: Option<String>,
+    pub melody_teacher: Option<String>,
+    pub melody_end: Option<String>,
+    /// Bu bilgisayarda derslere özel melodiler (bkz. [`Settings::lesson_melodies`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lesson_melodies: Vec<crate::zil::DersMelodisi>,
     pub show_lesson_timer: Option<bool>,
     pub show_media: Option<bool>,
     /// `Some(false)`: bilgisayar kendiliğinden kapanmaz (saatli, son ders ve boşta kapanma). `Some(true)`
@@ -429,6 +439,7 @@ impl BilgisayarAyari {
             s.shutdown_after_last_lesson = false;
             s.idle_action = IdleAction::KeepRunning;
         }
+        self.apply_bells(&mut s);
         s
     }
 }
