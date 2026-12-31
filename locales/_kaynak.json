@@ -4059,7 +4059,7 @@
   },
   "PlaySound başarısız (ses aygıtı yok olabilir)": {
     "yerler": [
-      "common/src/bell.rs:290"
+      "common/src/bell.rs:291"
     ]
   },
   "Port {port} açılamadı: {hata}": {
@@ -4287,7 +4287,7 @@
   },
   "Ses çalıcı bulunamadı (paplay, pw-play veya aplay gerekir)": {
     "yerler": [
-      "common/src/bell.rs:373"
+      "common/src/bell.rs:374"
     ]
   },
   "Ses:": {
@@ -4687,7 +4687,7 @@
   "Tamam": {
     "yerler": [
       "istemci/src/lock_ui.rs:907",
-      "istemci/src/popup.rs:212"
+      "istemci/src/popup.rs:280"
     ]
   },
   "Tamamlananları temizle": {
@@ -6615,7 +6615,7 @@
   },
   "{komut} hata kodu: {kod}": {
     "yerler": [
-      "common/src/bell.rs:377"
+      "common/src/bell.rs:378"
     ]
   },
   "{komut} komutu alındı": {
@@ -8082,7 +8082,7 @@
   },
   "✔ Okudum, onaylıyorum": {
     "yerler": [
-      "istemci/src/popup.rs:202"
+      "istemci/src/popup.rs:270"
     ]
   },
   "✔ Tamamlandı": {
@@ -8109,8 +8109,8 @@
   "✖ Kapat": {
     "yerler": [
       "istemci/src/oynatici.rs:633",
-      "istemci/src/popup.rs:142",
-      "istemci/src/popup.rs:143"
+      "istemci/src/popup.rs:210",
+      "istemci/src/popup.rs:211"
     ]
   },
   "✖ Listeden çıkar": {
@@ -8425,7 +8425,7 @@
   },
   "📁 Klasörü Aç": {
     "yerler": [
-      "istemci/src/popup.rs:216"
+      "istemci/src/popup.rs:284"
     ]
   },
   "📂 Anahtar dosyasını seç…": {
