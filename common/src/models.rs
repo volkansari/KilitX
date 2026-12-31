@@ -405,6 +405,10 @@ pub struct BilgisayarAyari {
     /// `Some(false)`: bilgisayar kendiliğinden kapanmaz (saatli, son ders ve boşta kapanma). `Some(true)`
     /// genel ayarla aynıdır.
     pub auto_shutdown: Option<bool>,
+    /// Panel açılınca bu bilgisayar kapalıysa Wake on LAN / WLAN ile uyandırılır. Genel ayarı yoktur; yalnızca
+    /// panel kullanır.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub auto_wake: bool,
     /// Bu bilgisayarda çalışmayacak eklentilerin kimlikleri. Listede olmayan kurulu eklenti çalışır.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub kapali_eklentiler: BTreeSet<String>,

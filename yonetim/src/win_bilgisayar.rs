@@ -97,6 +97,13 @@ fn evet_hayir(v: bool) -> &'static str {
     }
 }
 
+fn uyandirma_ipucu() -> &'static str {
+    tr!(
+        "Yönetim paneli açıldığında bu bilgisayar kapalıysa Wake on LAN / WLAN ile açılır. Bilgisayarın BIOS \
+         ayarlarında da uyandırma açık olmalıdır."
+    )
+}
+
 fn eklenti_ayarla(a: &mut BilgisayarAyari, kimlik: &str, calissin: bool) {
     if calissin {
         a.kapali_eklentiler.remove(kimlik);
@@ -164,6 +171,7 @@ impl BilgisayarForm {
         if let Some(r) = self.taslak.get_mut("ornek-0") {
             r.ayar.lock_on_start = Some(false);
             r.ayar.auto_shutdown = Some(false);
+            r.ayar.auto_wake = true;
         }
     }
 
@@ -260,12 +268,13 @@ impl BilgisayarForm {
         ui.add_space(4.0);
         let ozel_alanlar = alanlar(genel);
         egui::ScrollArea::vertical().id_salt("bilgisayar-listesi").max_height(190.0).auto_shrink([false, true]).show(ui, |ui| {
-            egui::Grid::new("bilgisayar-tablosu").striped(true).num_columns(6).spacing([14.0, 6.0]).show(ui, |ui| {
+            egui::Grid::new("bilgisayar-tablosu").striped(true).num_columns(7).spacing([14.0, 6.0]).show(ui, |ui| {
                 ui.label("");
                 ui.strong(tr!("Bilgisayar"));
                 ui.strong(tr!("Grup"));
                 ui.strong(tr!("Açılışta"));
                 ui.strong(tr!("Otomatik oturum"));
+                ui.strong(tr!("Otomatik uyandır")).on_hover_text(uyandirma_ipucu());
                 ui.strong(tr!("Özel ayar"));
                 ui.end_row();
                 for id in &gorunen {
@@ -292,6 +301,7 @@ impl BilgisayarForm {
                     if ui.add_enabled(*online, egui::Button::new(metin).small()).on_hover_text(tr!("Otomatik oturum açılacak hesabı ayarla")).clicked() {
                         self.auto_login_request = Some(vec![id.clone()]);
                     }
+                    ui.checkbox(&mut r.ayar.auto_wake, "").on_hover_text(uyandirma_ipucu());
                     let n = ozel_alanlar.iter().filter(|(_, alan, _)| alan(&mut r.ayar).is_some()).count()
                         + r.ayar.ozel_zil_sayisi()
                         + r.ayar.kapali_eklentiler.len();
@@ -382,6 +392,24 @@ impl BilgisayarForm {
             }
             bitir(ui);
 
+            ui.label(tr!("Kapalıyken otomatik uyandırılsın mı?")).on_hover_text(uyandirma_ipucu());
+            let deger = self.ortak_ayar(ids, |a| a.auto_wake);
+            let mut yeni = None;
+            egui::ComboBox::from_id_salt("otomatik-uyandir").width(170.0).selected_text(deger.map_or(tr!("(farklı)"), evet_hayir)).show_ui(
+                ui,
+                |ui| {
+                    for v in [true, false] {
+                        if ui.selectable_label(deger == Some(v), evet_hayir(v)).clicked() {
+                            yeni = Some(v);
+                        }
+                    }
+                },
+            );
+            if let Some(v) = yeni {
+                self.her_biri(ids, |r| r.ayar.auto_wake = v);
+            }
+            bitir(ui);
+
             for (i, (etiket, alan, genel_deger)) in alanlar(genel).into_iter().enumerate() {
                 ui.label(etiket);
                 // Kapanma saatleri genel ayardadır: tek bilgisayarda yalnızca kapatılabilir.
@@ -404,9 +432,13 @@ impl BilgisayarForm {
         self.ziller_ui(ui, ids, genel, dersler);
         ui.add_space(6.0);
         if ui.button(tr!("↺ Seçilenlerde genel ayarlara dön")).clicked() {
-            // Eklentilerin genel ayarı yoktur: kapatılmış eklenti kapalı kalır.
+            // Eklentilerin ve otomatik uyandırmanın genel ayarı yoktur: oldukları gibi kalır.
             self.her_biri(ids, |r| {
-                r.ayar = BilgisayarAyari { kapali_eklentiler: std::mem::take(&mut r.ayar.kapali_eklentiler), ..Default::default() }
+                r.ayar = BilgisayarAyari {
+                    kapali_eklentiler: std::mem::take(&mut r.ayar.kapali_eklentiler),
+                    auto_wake: r.ayar.auto_wake,
+                    ..Default::default()
+                }
             });
         }
         ui.add_space(6.0);

@@ -819,6 +819,33 @@ impl Shared {
         rep
     }
 
+    /// "Kapalıyken otomatik uyandırılsın" ayarı açık olan ve şu an bağlı olmayan bilgisayarlar.
+    fn auto_wake_targets(&self) -> Vec<String> {
+        let mut ids: Vec<String> = self
+            .data
+            .client_settings
+            .iter()
+            .filter(|(id, a)| a.auto_wake && self.data.known.contains_key(*id) && !self.clients.get(*id).is_some_and(|c| c.online))
+            .map(|(id, _)| id.clone())
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    /// Panel açılınca bir kez çağrılır: otomatik uyandırılacak kapalı bilgisayarları uyandırır.
+    pub fn auto_wake(&mut self) {
+        let ids = self.auto_wake_targets();
+        if ids.is_empty() {
+            return;
+        }
+        self.log(tr!("Panel açıldı: kapalı {n} bilgisayar otomatik uyandırılıyor", n = ids.len()));
+        let rep = self.wake(&ids);
+        // Hiçbirinin MAC adresi bilinmiyorsa `wake` günlüğe yazmaz.
+        if rep.computers == 0 {
+            self.log(rep.text());
+        }
+    }
+
     pub fn all_groups(&self) -> Vec<String> {
         let mut set: BTreeSet<String> = self.data.groups.iter().cloned().collect();
         for c in self.clients.values() {
@@ -1060,6 +1087,34 @@ mod tests {
         assert_eq!(kayit.client_settings["pc"].lock_on_start, Some(true));
         s.set_client_settings("pc", BilgisayarAyari::default());
         assert!(s.data.client_settings.is_empty());
+        drop(s);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn auto_wake_only_offline_and_enabled() {
+        use kilitx_common::models::BilgisayarAyari;
+        let dir = std::env::temp_dir().join(format!("kilitx-oto-uyandir-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sh = Shared::for_test(dir.join("yonetim.json"));
+        let mut s = lock(&sh);
+        for id in ["acik", "ayarsiz", "kapali"] {
+            s.data.known.insert(id.into(), KnownClient { hostname: id.into(), ..Default::default() });
+        }
+        for id in ["acik", "kapali", "silinmis"] {
+            s.set_client_settings(id, BilgisayarAyari { auto_wake: true, ..Default::default() });
+        }
+        s.set_client_settings("ayarsiz", BilgisayarAyari { lock_on_start: Some(false), ..Default::default() });
+        s.save();
+        // Panel yeniden açılınca ayar kayıttan gelir, bilgisayarlar çevrimdışı başlar.
+        let sh2 = Shared::for_test(s.data_path().clone());
+        drop(s);
+        let mut s = lock(&sh2);
+        assert_eq!(s.auto_wake_targets(), ["acik", "kapali"]);
+        s.clients.get_mut("acik").unwrap().online = true;
+        assert_eq!(s.auto_wake_targets(), ["kapali"]);
+        s.set_client_settings("kapali", BilgisayarAyari::default());
+        assert!(s.auto_wake_targets().is_empty());
         drop(s);
         let _ = std::fs::remove_dir_all(&dir);
     }

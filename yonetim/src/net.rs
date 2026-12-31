@@ -18,6 +18,12 @@ use crate::state::{lock, ClientConn, ClientExt, KnownClient, ScreenImage, Shared
 const MOBILE_FAIL_WINDOW: Duration = Duration::from_secs(60);
 const MOBILE_MAX_FAILS: usize = 5;
 
+/// Panel açılınca kapalı bilgisayarları uyandırmadan önce açık olanların bağlanması için beklenen süre
+/// (istemciler paneli birkaç saniyede bir arar).
+const AUTO_WAKE_DELAY: Duration = Duration::from_secs(20);
+/// Panel bilgisayarla birlikte açıldıysa ağın gelmesi en fazla bu kadar beklenir.
+const NETWORK_WAIT: Duration = Duration::from_secs(60);
+
 /// Ağ servislerini başlatır: istemci dinleyicisi, keşif, dosya alma, ping.
 pub fn start(shared: SharedRef) {
     if let Err(e) = discovery::run_responder() {
@@ -59,6 +65,15 @@ pub fn start(shared: SharedRef) {
                     let sh = sh.clone();
                     thread::spawn(move || handle_client(sh, stream));
                 }
+            });
+            let sh = shared.clone();
+            thread::spawn(move || {
+                let until = Instant::now() + NETWORK_WAIT;
+                while kilitx_common::net::local_ip().is_none() && Instant::now() < until {
+                    thread::sleep(Duration::from_secs(2));
+                }
+                thread::sleep(AUTO_WAKE_DELAY);
+                lock(&sh).auto_wake();
             });
         }
         Err(e) => {
