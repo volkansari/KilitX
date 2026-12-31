@@ -105,7 +105,22 @@ fn list_grid(n: usize) -> (usize, usize) {
     (columns, n.div_ceil(columns))
 }
 
-/// İlk satırı başlık, kalanları alt alta aynı büyüklükte adlar olarak `area` içine çizer.
+/// Uzun adın kısası: "Ayşe Nur Işık  ·  130" -> "A. N. Işık  ·  130". Soyadı ve numara kalır.
+fn short_name(line: &str) -> String {
+    let (name, number) = line.split_once("  ·  ").map_or((line, None), |(a, b)| (a, Some(b)));
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let Some((surname, given)) = words.split_last() else { return line.to_string() };
+    let mut out: String = given.iter().filter_map(|w| w.chars().next()).map(|c| format!("{c}. ")).collect();
+    out.push_str(surname);
+    if let Some(n) = number {
+        out.push_str("  ·  ");
+        out.push_str(n);
+    }
+    out
+}
+
+/// İlk satırı başlık, kalanları alt alta, sola dayalı ve aynı büyüklükte adlar olarak `area` içine çizer.
+/// Sütuna sığmayan ad kısaltılır ([`short_name`]).
 fn draw_list(p: &egui::Painter, area: Rect, lines: &[&str]) {
     let bold = html_view::bold_family();
     let (w, h) = (area.width(), area.height());
@@ -113,16 +128,19 @@ fn draw_list(p: &egui::Painter, area: Rect, lines: &[&str]) {
     let top = centered(p, area.center().x, area.top() + h * 0.03, heading, h * 0.13, w * 0.9, bold.clone(), Color32::from_rgb(255, 200, 50)) + h * 0.03;
     let (columns, rows) = list_grid(names.len());
     let row_h = ((area.bottom() - top) / rows as f32).min(h * 0.22);
-    let col_w = w * 0.94 / columns as f32;
-    // Bütün adlar aynı büyüklükte: en uzun ad sütuna sığana kadar küçülür.
+    // Sol kenar, alttaki kutununkiyle aynıdır.
+    let col_w = w * 0.84 / columns as f32;
     let font = |size: f32| FontId::new(size, bold.clone());
-    let widest = names.iter().map(|n| p.layout_no_wrap(n.to_string(), font(100.0), Color32::WHITE).size().x).fold(1.0, f32::max);
-    let size = (row_h * 0.78).min(100.0 * col_w * 0.94 / widest);
+    let width = |n: &str| p.layout_no_wrap(n.to_string(), font(100.0), Color32::WHITE).size().x / 100.0;
+    let (size, max_w) = (row_h * 0.78, col_w * 0.95);
+    let names: Vec<String> = names.iter().map(|n| if width(n) * size > max_w { short_name(n) } else { n.to_string() }).collect();
+    // Kısası da sığmayan varsa bütün adlar birlikte küçülür.
+    let size = size.min(max_w / names.iter().map(|n| width(n)).fold(0.01, f32::max));
     let y0 = top + (area.bottom() - top - row_h * rows as f32) / 2.0;
     for (i, name) in names.iter().enumerate() {
         let (col, row) = (i / rows, i % rows);
-        let x = area.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * col_w;
-        p.text(pos2(x, y0 + (row as f32 + 0.5) * row_h), Align2::CENTER_CENTER, name, font(size), Color32::WHITE);
+        let x = area.left() + w * 0.08 + col as f32 * col_w;
+        p.text(pos2(x, y0 + (row as f32 + 0.5) * row_h), Align2::LEFT_CENTER, name, font(size), Color32::WHITE);
     }
 }
 
@@ -309,6 +327,13 @@ mod tests {
         assert_eq!((list_grid(8), list_grid(9), list_grid(40)), ((1, 8), (2, 5), (3, 14)));
     }
 
+    #[test]
+    fn long_names_are_shortened() {
+        assert_eq!(short_name("Mehmet Karaosmanoğlu"), "M. Karaosmanoğlu");
+        assert_eq!(short_name("Işıl Çağla Öztürk  ·  130"), "I. Ç. Öztürk  ·  130");
+        assert_eq!(short_name("İpek"), "İpek");
+    }
+
     /// Kırk ad da ekrana sığar, birbirinin üstüne binmez.
     #[test]
     fn large_list_draws() {
@@ -332,6 +357,8 @@ mod tests {
             })
             .collect();
         assert_eq!(texts.len(), 40);
+        // Sola dayalı: aynı sütundaki adlar aynı yerden başlar.
+        assert!((texts[0].left() - texts[13].left()).abs() < 2.0, "{:?} {:?}", texts[0], texts[13]);
         for (i, a) in texts.iter().enumerate() {
             assert!(screen.contains_rect(*a), "{a:?}");
             assert!(a.height() > 12.0, "{a:?}");

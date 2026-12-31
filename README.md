@@ -438,7 +438,7 @@ Güvenlik:
 
 ### Toplu öğrenci çağrısı (Öğretmen Takip)
 
-Aynı sınıftan birden çok öğrenci birlikte çağrılınca sınıfın tahtasında tek tam ekran mesaj açılır: üstte sınıf, altında öğrencilerin adları alt alta ve aynı büyüklükte, en altta gideceği yer (istemci 1.43+). 8 addan sonra ikinci, 20 addan sonra üçüncü sütun açılır. Daha eski istemci de adları alt alta, daha küçük yazıyla gösterir.
+Aynı sınıftan birden çok öğrenci birlikte çağrılınca sınıfın tahtasında tek tam ekran mesaj açılır: üstte sınıf, altında öğrencilerin adları alt alta, sola dayalı ve aynı büyüklükte, en altta gideceği yer (istemci 1.43+). 8 addan sonra ikinci, 20 addan sonra üçüncü sütun açılır. Sütuna sığmayan ad kısaltılır: "Ayşe Nur Işık" yerine "A. N. Işık". Daha eski istemci de adları alt alta, daha küçük yazıyla gösterir.
 
 ### Sesli anons (Öğretmen Takip)
 
