@@ -414,7 +414,7 @@ class _SiniflarViewState extends State<SiniflarView> with AutomaticKeepAliveClie
   }
 
   Future<void> _wake(List<Bilgisayar> pcs) async {
-    final macs = {for (final p in pcs.where((p) => !p.online)) ...p.macs}.toList();
+    final macs = {for (final p in [...pcs.where((p) => !p.online), ...pcs]) ...p.macs}.toList(); // yeni kapanan bir süre açık görünür: önce kapalılar, sonra hepsi
     if (macs.isEmpty) {
       toast(context, tr('Kapalı bilgisayar yok ya da ağ kartı bilgisi bilinmiyor.'));
       return;
