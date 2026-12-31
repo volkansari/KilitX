@@ -436,6 +436,10 @@ Güvenlik:
 - Komut yalnızca yönetici anahtarıyla kabul edilir; dosya adları bulutta şifrelidir.
 - ffmpeg gerekir (bkz. **ffmpeg** notu).
 
+### Toplu öğrenci çağrısı (Öğretmen Takip)
+
+Aynı sınıftan birden çok öğrenci birlikte çağrılınca sınıfın tahtasında tek tam ekran mesaj açılır: üstte sınıf, altında öğrencilerin adları alt alta ve aynı büyüklükte, en altta gideceği yer (istemci 1.43+). 8 addan sonra ikinci, 20 addan sonra üçüncü sütun açılır. Daha eski istemci de adları alt alta, daha küçük yazıyla gösterir.
+
 ### Sesli anons (Öğretmen Takip)
 
 Öğretmen Takip'ten öğrenci çağrılınca, yönetici açtıysa çağrı sınıfın tahtasından ve seçilen bilgisayardan (ör. anfiye bağlı olan) **Türkçe olarak okunur**: önce kısa bir dikkat sesi çalar, ardından metin iki kez okunur (istemci 1.42+). Kilitliyken de okunur; çalan müzik duraklar, AKAC eklentisi anfiyi açıp kapatır. İnternetten ses indirilmez, metin bilgisayarda seslendirilir. Komut yalnızca yönetici anahtarıyla kabul edilir.

@@ -79,8 +79,56 @@ fn centered(p: &egui::Painter, x: f32, y: f32, text: &str, size: f32, max_w: f32
     r.bottom()
 }
 
+/// Mesajın gövdesi: satırlar ve varsa kutuda gösterilecek son satır ("Etiket: değer").
+fn split_body(body: &str) -> (Vec<&str>, Option<(&str, &str)>) {
+    let mut lines: Vec<&str> = body.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let boxed = if lines.len() > 1 { lines.last().and_then(|l| l.split_once(": ")) } else { None };
+    if boxed.is_some() {
+        lines.pop();
+    }
+    (lines, boxed)
+}
+
+/// Liste mi (ör. toplu öğrenci çağrısı: sınıf, altında en az iki öğrenci, kutuda gideceği yer)?
+fn is_list(lines: &[&str], boxed: bool) -> bool {
+    boxed && lines.len() >= 3
+}
+
+/// `n` ad kaç sütunda, sütun başına kaç satırda gösterilir? Adlar alt alta kalır; sınıfın arkasından okunamayacak
+/// kadar küçülmesin diye 8 addan sonra ikinci, 20 addan sonra üçüncü sütun açılır.
+fn list_grid(n: usize) -> (usize, usize) {
+    let columns = match n {
+        0..=8 => 1,
+        9..=20 => 2,
+        _ => 3,
+    };
+    (columns, n.div_ceil(columns))
+}
+
+/// İlk satırı başlık, kalanları alt alta aynı büyüklükte adlar olarak `area` içine çizer.
+fn draw_list(p: &egui::Painter, area: Rect, lines: &[&str]) {
+    let bold = html_view::bold_family();
+    let (w, h) = (area.width(), area.height());
+    let (heading, names) = (lines[0], &lines[1..]);
+    let top = centered(p, area.center().x, area.top() + h * 0.03, heading, h * 0.13, w * 0.9, bold.clone(), Color32::from_rgb(255, 200, 50)) + h * 0.03;
+    let (columns, rows) = list_grid(names.len());
+    let row_h = ((area.bottom() - top) / rows as f32).min(h * 0.22);
+    let col_w = w * 0.94 / columns as f32;
+    // Bütün adlar aynı büyüklükte: en uzun ad sütuna sığana kadar küçülür.
+    let font = |size: f32| FontId::new(size, bold.clone());
+    let widest = names.iter().map(|n| p.layout_no_wrap(n.to_string(), font(100.0), Color32::WHITE).size().x).fold(1.0, f32::max);
+    let size = (row_h * 0.78).min(100.0 * col_w * 0.94 / widest);
+    let y0 = top + (area.bottom() - top - row_h * rows as f32) / 2.0;
+    for (i, name) in names.iter().enumerate() {
+        let (col, row) = (i / rows, i % rows);
+        let x = area.center().x + (col as f32 - (columns as f32 - 1.0) / 2.0) * col_w;
+        p.text(pos2(x, y0 + (row as f32 + 0.5) * row_h), Align2::CENTER_CENTER, name, font(size), Color32::WHITE);
+    }
+}
+
 /// Tam ekran mesaj: üstte başlık bandı, ortada ilk satır en büyük, sonraki satırlar daha küçük; son
-/// satır "Etiket: değer" ise vurgulu kutuda. Dikkat çekmesi için çerçeve ilk 30 saniye yanıp söner.
+/// satır "Etiket: değer" ise vurgulu kutuda. Kutudan önce üç ya da daha çok satır varsa ilki başlık, kalanı alt
+/// alta eşit büyüklükte listedir. Dikkat çekmesi için çerçeve ilk 30 saniye yanıp söner.
 /// `shown`: ekranda geçen, `secs`: ekranda kalacağı süre (saniye). Süre dolduysa ya da öğretmen "Kapat"
 /// düğmesine / Esc tuşuna bastıysa `true`. Yazı tipleri `html_view::install_fonts` ile kurulmuş olmalı.
 pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs: Option<u32>) -> bool {
@@ -90,11 +138,8 @@ pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs
     }
     let bold = html_view::bold_family();
     let (amber, dark) = (Color32::from_rgb(255, 200, 50), Color32::from_rgb(15, 23, 42));
-    let mut lines: Vec<&str> = body.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let boxed = if lines.len() > 1 { lines.last().and_then(|l| l.split_once(": ")) } else { None };
-    if boxed.is_some() {
-        lines.pop();
-    }
+    let (lines, boxed) = split_body(body);
+    let list = is_list(&lines, boxed.is_some());
     egui::CentralPanel::default()
         .frame(egui::Frame::default().fill(dark))
         .show(ctx, |ui| {
@@ -103,19 +148,24 @@ pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs
             let (w, h, cx) = (rect.width(), rect.height(), rect.center().x);
             let max_w = w * 0.9;
 
-            let band = Rect::from_min_size(rect.min, vec2(w, h * 0.2));
+            // Listede adlara yer kalsın diye başlık ve kutu daha alçaktır.
+            let shrink = if list { 0.65 } else { 1.0 };
+            let band = Rect::from_min_size(rect.min, vec2(w, h * 0.2 * shrink));
             p.rect_filled(band, 0.0, Color32::from_rgb(200, 30, 45));
-            centered(&p, cx, band.top() + h * 0.045, title, h * 0.1, max_w, bold.clone(), Color32::WHITE);
+            centered(&p, cx, band.top() + h * 0.045 * shrink, title, h * 0.1 * shrink, max_w, bold.clone(), Color32::WHITE);
 
             // Satırlar bant ile kutu arasında dikeyde ortalanır.
-            let box_h = h * 0.24;
+            let box_h = h * 0.24 * shrink;
             let bottom = rect.bottom() - h * 0.15;
             let area = bottom - if boxed.is_some() { box_h + h * 0.03 } else { 0.0 } - band.bottom();
             let n = lines.len().max(1) as f32;
             // Satır yüksekliği yazı boyunun yaklaşık 1,2 katıdır; ilk satır diğerlerinin iki katı büyüktür.
             let small = (h * 0.075).min(area * 0.9 / (1.25 * (n + 1.0)));
             let mut y = band.bottom() + (area - 1.25 * small * (n + 1.0)) / 2.0;
-            for (i, line) in lines.iter().enumerate() {
+            if list {
+                draw_list(&p, Rect::from_min_max(band.left_bottom(), pos2(rect.right(), band.bottom() + area)), &lines);
+            }
+            for (i, line) in lines.iter().enumerate().filter(|_| !list) {
                 let (size, font, color) = if i == 0 {
                     (small * 2.0, bold.clone(), Color32::WHITE)
                 } else {
@@ -126,8 +176,8 @@ pub fn show_large(ctx: &egui::Context, title: &str, body: &str, shown: f64, secs
             if let Some((label, value)) = boxed {
                 let r = Rect::from_min_max(pos2(rect.left() + w * 0.08, bottom - box_h), pos2(rect.right() - w * 0.08, bottom));
                 p.rect_filled(r, h * 0.025, amber);
-                let y = centered(&p, cx, r.top() + box_h * 0.1, label, h * 0.045, r.width() * 0.9, FontFamily::Proportional, dark);
-                centered(&p, cx, y, value, h * 0.115, r.width() * 0.92, bold.clone(), dark);
+                let y = centered(&p, cx, r.top() + box_h * 0.1, label, h * 0.045 * shrink, r.width() * 0.9, FontFamily::Proportional, dark);
+                centered(&p, cx, y, value, h * 0.115 * shrink, r.width() * 0.92, bold.clone(), dark);
             }
 
             if shown < 30.0 {
@@ -229,6 +279,63 @@ impl eframe::App for PopupApp {
         // Onay gerektiren bildirim pencereden kapatılamaz.
         if self.data.require_approval && !self.closing && ctx.input(|i| i.viewport().close_requested()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn group_call_is_a_list() {
+        let (lines, boxed) = split_body("6-A sınıfı\nAli Can  ·  125\nAyşe Kaya\nGideceği yer: Müdür odası");
+        assert_eq!(boxed, Some(("Gideceği yer", "Müdür odası")));
+        assert!(is_list(&lines, true));
+        assert_eq!(lines[1..], ["Ali Can  ·  125", "Ayşe Kaya"]);
+        // Tek öğrenci çağrısı ve düz mesaj eskisi gibi görünür.
+        let (lines, boxed) = split_body("Ali Can\n6-A sınıfı  ·  Numara: 125\nGideceği yer: Müdür odası");
+        assert!(!is_list(&lines, boxed.is_some()));
+        let (lines, boxed) = split_body("Tören var\nHerkes bahçeye\ninsin");
+        assert!(boxed.is_none() && !is_list(&lines, false));
+    }
+
+    #[test]
+    fn every_name_has_a_cell() {
+        for n in 1..=40 {
+            let (columns, rows) = list_grid(n);
+            assert!(columns * rows >= n && (columns - 1) * rows < n, "{n}");
+        }
+        assert_eq!((list_grid(8), list_grid(9), list_grid(40)), ((1, 8), (2, 5), (3, 14)));
+    }
+
+    /// Kırk ad da ekrana sığar, birbirinin üstüne binmez.
+    #[test]
+    fn large_list_draws() {
+        let ctx = egui::Context::default();
+        html_view::install_fonts(&ctx);
+        let names: Vec<String> = (1..=40).map(|i| format!("Abdurrahman Karaosmanoğlu  ·  {i}")).collect();
+        let body = format!("10-A sınıfı\n{}\nGideceği yer: Güvenlik (okul girişi)", names.join("\n"));
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1366.0, 768.0));
+        let mut out = egui::FullOutput::default();
+        for _ in 0..2 {
+            out = ctx.run(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+                show_large(ctx, "ÖĞRENCİLER ÇAĞRILIYOR", &body, 40.0, Some(120));
+            });
+        }
+        let texts: Vec<Rect> = out
+            .shapes
+            .iter()
+            .filter_map(|s| match &s.shape {
+                egui::Shape::Text(t) if t.galley.text().contains("Karaosmanoğlu") => Some(t.visual_bounding_rect()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts.len(), 40);
+        for (i, a) in texts.iter().enumerate() {
+            assert!(screen.contains_rect(*a), "{a:?}");
+            assert!(a.height() > 12.0, "{a:?}");
+            assert!(texts[i + 1..].iter().all(|b| !a.shrink(1.0).intersects(*b)), "{i}");
         }
     }
 }

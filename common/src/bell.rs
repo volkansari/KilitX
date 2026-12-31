@@ -147,8 +147,9 @@ static HOOK: OnceLock<Hook> = OnceLock::new();
 static PLAYING: Mutex<()> = Mutex::new(());
 /// Çalan ve sırada bekleyen ziller: aynı zil ikinci kez sıraya girmez.
 static QUEUE: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
-/// Sırada bekleyen en fazla anons: art arda gelen komutlar hoparlörü dakikalarca doldurmasın.
-const MAX_SPEECH: usize = 5;
+/// Sırada bekleyen en fazla anons: art arda gelen komutlar hoparlörü uzun süre doldurmasın. Toplu öğrenci
+/// çağrısında her sınıf ayrı anonstur.
+const MAX_SPEECH: usize = 20;
 /// Çalan ve sırada bekleyen anonslar
 static SPEECH: AtomicUsize = AtomicUsize::new(0);
 /// Her `stop`ta artar; çalan dosya değişince durur.
