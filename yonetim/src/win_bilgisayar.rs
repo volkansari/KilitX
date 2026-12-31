@@ -49,7 +49,8 @@ type Alan = fn(&mut BilgisayarAyari) -> &mut Option<bool>;
 /// [`alanlar`] içinde "Kendiliğinden kapansın" satırının sırası
 const KAPANMA: usize = 4;
 
-/// Açılışta kilitleme ve ziller ([`BilgisayarForm::ziller_ui`]) dışındaki, bilgisayara özel verilebilen ayarlar: etiket, alan ve genel ayardaki değeri.
+/// Açılışta kilitleme ve ziller ([`BilgisayarForm::ziller_ui`]) dışındaki, bilgisayara özel verilebilen ayarlar:
+/// etiket, alan ve genel ayardaki değeri.
 fn alanlar(s: &Settings) -> Vec<(&'static str, Alan, bool)> {
     let kapanma = s.shutdown_after_last_lesson || s.idle_action == IdleAction::Shutdown || s.shutdown_times.iter().any(|t| t.enabled);
     vec![

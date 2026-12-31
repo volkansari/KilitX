@@ -26,7 +26,7 @@
   },
   "\"Genel ayar\" seçiliyken ⚙ Genel sekmesindeki değer geçerlidir. Kapalı bilgisayara ayar, açılıp panele bağlanınca ulaşır; kilitli / kilitsiz açılma bir sonraki açılıştan itibaren uygulanır.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:314"
+      "yonetim/src/win_bilgisayar.rs:315"
     ]
   },
   "\"{ad}\" kaldırıldı.": {
@@ -96,11 +96,11 @@
   },
   "(farklı)": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:124",
-      "yonetim/src/win_bilgisayar.rs:349",
-      "yonetim/src/win_bilgisayar.rs:450",
-      "yonetim/src/win_bilgisayar.rs:482",
-      "yonetim/src/ziller.rs:72"
+      "yonetim/src/win_bilgisayar.rs:125",
+      "yonetim/src/win_bilgisayar.rs:350",
+      "yonetim/src/win_bilgisayar.rs:451",
+      "yonetim/src/win_bilgisayar.rs:483",
+      "yonetim/src/ziller.rs:80"
     ]
   },
   "(grup yok)": {
@@ -111,8 +111,8 @@
   },
   "(grupsuz)": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:350",
-      "yonetim/src/win_bilgisayar.rs:355"
+      "yonetim/src/win_bilgisayar.rs:351",
+      "yonetim/src/win_bilgisayar.rs:356"
     ]
   },
   "(işlem için bilgisayar kartlarına tıklayarak seçin; çift tıklama: uzak masaüstü)": {
@@ -207,7 +207,7 @@
   },
   "Ad, grup ve diğer ayarlar için listeden bir ya da birkaç bilgisayar seçin.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:310"
+      "yonetim/src/win_bilgisayar.rs:311"
     ]
   },
   "Adres": {
@@ -482,7 +482,7 @@
   },
   "Açılışta": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:266"
+      "yonetim/src/win_bilgisayar.rs:267"
     ]
   },
   "Ağda otomatik bulunsun (aynı alt ağ için önerilir)": {
@@ -709,7 +709,7 @@
   },
   "Bilgisayar": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:264",
+      "yonetim/src/win_bilgisayar.rs:265",
       "yonetim/src/win_clientupdate.rs:167",
       "yonetim/src/win_eklenti.rs:577",
       "yonetim/src/win_otomatik.rs:95",
@@ -719,12 +719,12 @@
   },
   "Bilgisayar adı": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:340"
+      "yonetim/src/win_bilgisayar.rs:341"
     ]
   },
   "Bilgisayar açık olmalı.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:377"
+      "yonetim/src/win_bilgisayar.rs:378"
     ]
   },
   "Bilgisayar açıldığında kilitli başlasın": {
@@ -734,7 +734,7 @@
   },
   "Bilgisayar açılınca": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:369"
+      "yonetim/src/win_bilgisayar.rs:370"
     ]
   },
   "Bilgisayar açılınca işletim sistemi şifre sormadan seçilen hesapla oturum açar; ekranı KilitX kilitler. Ayarı bilgisayardaki KilitX servisi uygular.": {
@@ -951,7 +951,7 @@
   "Boş bırakılırsa bilgisayarın kendi adı kullanılır.": {
     "yerler": [
       "yonetim/src/app.rs:705",
-      "yonetim/src/win_bilgisayar.rs:342"
+      "yonetim/src/win_bilgisayar.rs:343"
     ]
   },
   "Boş bırakırsanız ad değişmez.": {
@@ -1257,7 +1257,7 @@
   },
   "Ders bitiminde kilitlensin": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:56"
+      "yonetim/src/win_bilgisayar.rs:57"
     ]
   },
   "Ders bitiş zili": {
@@ -1287,12 +1287,12 @@
   },
   "Ders programında ders yok.": {
     "yerler": [
-      "yonetim/src/ziller.rs:119"
+      "yonetim/src/ziller.rs:127"
     ]
   },
   "Ders sayacı gösterilsin": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:61"
+      "yonetim/src/win_bilgisayar.rs:62"
     ]
   },
   "Ders sayısı:": {
@@ -1771,7 +1771,7 @@
   },
   "Evet": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:93",
+      "yonetim/src/win_bilgisayar.rs:94",
       "yonetim/src/win_bulut.rs:335",
       "yonetim/src/win_bulut.rs:543",
       "yonetim/src/win_control.rs:92"
@@ -1910,9 +1910,9 @@
   },
   "Genel ayar ({deger})": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:122",
-      "yonetim/src/win_bilgisayar.rs:429",
-      "yonetim/src/win_bilgisayar.rs:443"
+      "yonetim/src/win_bilgisayar.rs:123",
+      "yonetim/src/win_bilgisayar.rs:430",
+      "yonetim/src/win_bilgisayar.rs:444"
     ]
   },
   "Genel ders saatleri kullanılıyor": {
@@ -2135,8 +2135,8 @@
   },
   "Grup": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:265",
-      "yonetim/src/win_bilgisayar.rs:346",
+      "yonetim/src/win_bilgisayar.rs:266",
+      "yonetim/src/win_bilgisayar.rs:347",
       "yonetim/src/win_drive.rs:411"
     ]
   },
@@ -2365,7 +2365,7 @@
   },
   "Hayır": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:95"
+      "yonetim/src/win_bilgisayar.rs:96"
     ]
   },
   "Haziran": {
@@ -2419,7 +2419,7 @@
   },
   "Henüz bilgisayar yok. Öğrenci bilgisayarları bağlanınca burada listelenir.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:235"
+      "yonetim/src/win_bilgisayar.rs:236"
     ]
   },
   "Henüz duyuru yok.": {
@@ -2805,7 +2805,7 @@
   },
   "Kendiliğinden kapansın": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:60"
+      "yonetim/src/win_bilgisayar.rs:61"
     ]
   },
   "Keşif servisi başlatılamadı: {hata}": {
@@ -2891,7 +2891,7 @@
   },
   "Kilit ekranında resim / video gösterilsin": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:62"
+      "yonetim/src/win_bilgisayar.rs:63"
     ]
   },
   "Kilit ekranında tam ekran resim / video göster": {
@@ -3063,7 +3063,7 @@
   },
   "Kilitlenince ses durdurulsun": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:59"
+      "yonetim/src/win_bilgisayar.rs:60"
     ]
   },
   "Kilitlenince ses veren programlar durdurulsun (durmazsa kapatılsın)": {
@@ -3078,7 +3078,7 @@
   },
   "Kilitliyken Görev Yöneticisi engellensin": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:58"
+      "yonetim/src/win_bilgisayar.rs:59"
     ]
   },
   "Kilitliyken Görev Yöneticisi engellensin (Windows)": {
@@ -3546,12 +3546,12 @@
   },
   "Melodisi seçilmeyen derste yukarıdaki melodi çalar.": {
     "yerler": [
-      "yonetim/src/ziller.rs:122"
+      "yonetim/src/ziller.rs:130"
     ]
   },
   "Melodiyi sil": {
     "yerler": [
-      "yonetim/src/ziller.rs:207"
+      "yonetim/src/ziller.rs:215"
     ]
   },
   "Mesaj Gönder": {
@@ -3886,13 +3886,13 @@
   },
   "Otomatik oturum": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:267",
-      "yonetim/src/win_bilgisayar.rs:373"
+      "yonetim/src/win_bilgisayar.rs:268",
+      "yonetim/src/win_bilgisayar.rs:374"
     ]
   },
   "Otomatik oturum açılacak hesabı ayarla": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:291"
+      "yonetim/src/win_bilgisayar.rs:292"
     ]
   },
   "Oturumu Kapat": {
@@ -4332,27 +4332,27 @@
   },
   "Seçili bilgisayarlarda eklenti yok. Eklentiler ana ekrandaki 🧩 Eklentiler penceresinden kurulur.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:473"
+      "yonetim/src/win_bilgisayar.rs:474"
     ]
   },
   "Seçili {n} bilgisayarın ayarları": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:312"
+      "yonetim/src/win_bilgisayar.rs:313"
     ]
   },
   "Seçilmedi": {
     "yerler": [
-      "yonetim/src/ziller.rs:136"
+      "yonetim/src/ziller.rs:144"
     ]
   },
   "Seçilmedi ({melodi})": {
     "yerler": [
-      "yonetim/src/ziller.rs:135"
+      "yonetim/src/ziller.rs:143"
     ]
   },
   "Seçimi Kaldır": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:255"
+      "yonetim/src/win_bilgisayar.rs:256"
     ]
   },
   "Seçimi temizle": {
@@ -4738,7 +4738,7 @@
   "Tek tek bilgisayarlar için \"🖥 Bilgisayarlar\" sekmesinden farklı ayarlanabilir.": {
     "yerler": [
       "yonetim/src/win_settings.rs:166",
-      "yonetim/src/ziller.rs:181"
+      "yonetim/src/ziller.rs:189"
     ]
   },
   "Tekrar günlerinden en az birini seçin.": {
@@ -4909,7 +4909,7 @@
   },
   "Tümünü Seç": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:252"
+      "yonetim/src/win_bilgisayar.rs:253"
     ]
   },
   "Tümünü seç": {
@@ -4946,7 +4946,7 @@
   },
   "USB anahtar çıkarılınca kilitlensin": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:57"
+      "yonetim/src/win_bilgisayar.rs:58"
     ]
   },
   "USB anahtarla açılan bilgisayar, USB çıkarılınca tekrar kilitlensin": {
@@ -5209,7 +5209,7 @@
   },
   "Yalnızca bu bilgisayarda çalar": {
     "yerler": [
-      "yonetim/src/ziller.rs:96"
+      "yonetim/src/ziller.rs:104"
     ]
   },
   "Yalnızca dosya gönderilebilir (klasör değil).": {
@@ -5516,7 +5516,7 @@
   },
   "Zil melodisi seçin": {
     "yerler": [
-      "yonetim/src/ziller.rs:184"
+      "yonetim/src/ziller.rs:192"
     ]
   },
   "Zil {n} bilgisayarda çalındı.": {
@@ -5887,7 +5887,7 @@
   },
   "kapalı": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:288",
+      "yonetim/src/win_bilgisayar.rs:289",
       "yonetim/src/win_otomatik.rs:103"
     ]
   },
@@ -6328,7 +6328,7 @@
   },
   "{dosya} eklendi. Zilin melodisi olarak seçip kaydedin.": {
     "yerler": [
-      "yonetim/src/ziller.rs:194"
+      "yonetim/src/ziller.rs:202"
     ]
   },
   "{dosya} imzalı listede yok.": {
@@ -6748,7 +6748,7 @@
   },
   "{n} bilgisayarda": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:497",
+      "yonetim/src/win_bilgisayar.rs:498",
       "yonetim/src/win_eklenti.rs:383",
       "yonetim/src/win_yerel_eklenti.rs:157"
     ]
@@ -6875,7 +6875,7 @@
   },
   "{n}. ders": {
     "yerler": [
-      "yonetim/src/ziller.rs:130"
+      "yonetim/src/ziller.rs:138"
     ]
   },
   "{n}/{toplam}": {
@@ -7022,22 +7022,22 @@
   },
   "Çalmasın": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:79"
+      "yonetim/src/win_bilgisayar.rs:80"
     ]
   },
   "Çalsın": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:77"
+      "yonetim/src/win_bilgisayar.rs:78"
     ]
   },
   "Çalışmasın": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:476"
+      "yonetim/src/win_bilgisayar.rs:477"
     ]
   },
   "Çalışsın": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:476"
+      "yonetim/src/win_bilgisayar.rs:477"
     ]
   },
   "Çalıştırılamadı: {hata}": {
@@ -7116,12 +7116,12 @@
   },
   "Özel ayar": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:268"
+      "yonetim/src/win_bilgisayar.rs:269"
     ]
   },
   "Özel zil seçilmeyen her yerde genel zil çalar.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:459"
+      "yonetim/src/win_bilgisayar.rs:460"
     ]
   },
   "Öğle arası:": {
@@ -7166,8 +7166,8 @@
   },
   "Öğrenci giriş zili dersten kaç dakika önce çalsın:": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:439",
-      "yonetim/src/ziller.rs:171"
+      "yonetim/src/win_bilgisayar.rs:440",
+      "yonetim/src/ziller.rs:179"
     ]
   },
   "Öğrenci kapatabilsin": {
@@ -7216,7 +7216,7 @@
   },
   "Öğretmen giriş zili ders başlarken, ders bitiş zili ders biterken çalar.": {
     "yerler": [
-      "yonetim/src/ziller.rs:174"
+      "yonetim/src/ziller.rs:182"
     ]
   },
   "Öğretmen listesi": {
@@ -7291,14 +7291,14 @@
       "yonetim/src/state.rs:740",
       "yonetim/src/state.rs:741",
       "yonetim/src/state.rs:979",
-      "yonetim/src/win_bilgisayar.rs:281",
+      "yonetim/src/win_bilgisayar.rs:282",
       "yonetim/src/win_terminal.rs:104",
       "yonetim/src/win_uygulama.rs:97"
     ]
   },
   "çevrimiçi": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:281"
+      "yonetim/src/win_bilgisayar.rs:282"
     ]
   },
   "önceki komut sürüyor": {
@@ -7648,7 +7648,7 @@
   },
   "↺ Seçilenlerde genel ayarlara dön": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:405"
+      "yonetim/src/win_bilgisayar.rs:406"
     ]
   },
   "⊞ Başlat": {
@@ -7760,8 +7760,8 @@
   },
   "▶ Dinle": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:434",
-      "yonetim/src/ziller.rs:166"
+      "yonetim/src/win_bilgisayar.rs:435",
+      "yonetim/src/ziller.rs:174"
     ]
   },
   "▶ Oynat": {
@@ -7945,7 +7945,7 @@
   },
   "⚠ Hem otomatik oturum açan hem kilitsiz açılan bilgisayarı, açan herkes şifresiz kullanabilir.": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:399"
+      "yonetim/src/win_bilgisayar.rs:400"
     ]
   },
   "⚠ Kilit ekranı açılamadı, ekran kilitlenmedi. Ekran kartı sürücüsünü kurun. ({hata})": {
@@ -8168,7 +8168,7 @@
   },
   "➕ Melodi yükle (MP3, WAV)…": {
     "yerler": [
-      "yonetim/src/ziller.rs:183"
+      "yonetim/src/ziller.rs:191"
     ]
   },
   "➕ Resim / Video Ekle…": {
@@ -8320,7 +8320,7 @@
   },
   "🎼 Her ders için ayrı melodi": {
     "yerler": [
-      "yonetim/src/ziller.rs:117"
+      "yonetim/src/ziller.rs:125"
     ]
   },
   "🏫 Okul Bilgileri": {
@@ -8790,7 +8790,7 @@
   },
   "🔍 Ad ya da grup ara": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:251"
+      "yonetim/src/win_bilgisayar.rs:252"
     ]
   },
   "🔍 Büyük önizleme": {
@@ -8815,7 +8815,7 @@
   },
   "🔑 Hesabı ayarla…": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:376"
+      "yonetim/src/win_bilgisayar.rs:377"
     ]
   },
   "🔑 Otomatik Giriş…": {
@@ -8884,7 +8884,7 @@
   },
   "🔒 Kilitli": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:85"
+      "yonetim/src/win_bilgisayar.rs:86"
     ]
   },
   "🔒 Paneli şimdi kilitle": {
@@ -8926,7 +8926,7 @@
   },
   "🔓 Kilitsiz": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:87"
+      "yonetim/src/win_bilgisayar.rs:88"
     ]
   },
   "🔓 {bilgisayar} kilidi açıldı": {
@@ -8956,7 +8956,7 @@
   },
   "🔔 Ders zilleri": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:423"
+      "yonetim/src/win_bilgisayar.rs:424"
     ]
   },
   "🔔 Tüm öğrenci bilgisayarlarında şimdi çal": {
@@ -8976,7 +8976,7 @@
   },
   "🔔 Zil çalınca çalışır": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:494",
+      "yonetim/src/win_bilgisayar.rs:495",
       "yonetim/src/win_yerel_eklenti.rs:248"
     ]
   },
@@ -9199,7 +9199,7 @@
   },
   "🧩 Eklentiler": {
     "yerler": [
-      "yonetim/src/win_bilgisayar.rs:464",
+      "yonetim/src/win_bilgisayar.rs:465",
       "istemci/src/pencere.rs:210"
     ]
   },

@@ -58,6 +58,14 @@ pub fn melody_name(s: &Settings, value: &str) -> String {
     i18n::t(ad).to_string()
 }
 
+/// Uzun dosya adı kutuyu ve tabloyu genişletmesin diye en çok `n` karakter.
+fn kisa(metin: &str, n: usize) -> String {
+    if metin.chars().count() <= n {
+        return metin.to_string();
+    }
+    metin.chars().take(n.saturating_sub(1)).chain(['…']).collect()
+}
+
 /// Melodi seçim kutusu. `deger` `None`: seçilenlerde farklı; `Some(None)`: seçilmemiş. `bos`: seçilmemiş
 /// durumun metni (yoksa bu seçenek gösterilmez). Dönen: yeni seçim.
 pub fn melodi_kutusu(
@@ -75,7 +83,7 @@ pub fn melodi_kutusu(
         (_, bos) => bos.unwrap_or_default().to_string(),
     };
     let mut yeni = None;
-    egui::ComboBox::from_id_salt(salt).width(genislik).truncate().selected_text(metin).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(salt).width(genislik).selected_text(kisa(&metin, (genislik / 6.2) as usize)).show_ui(ui, |ui| {
         if let Some(b) = bos {
             if ui.selectable_label(deger == Some(None), b).clicked() {
                 yeni = Some(None);
@@ -235,6 +243,7 @@ mod tests {
         let s = Settings { melodies: vec![m.clone()], ..Default::default() };
         assert_eq!(melody_name(&s, &m.deger()), "🎵 Okul Marşı");
         assert_eq!(melody_name(&s, "dosya:99.mp3"), melody_name(&s, ""));
+        assert_eq!((kisa("Şarkı", 5).as_str(), kisa("Şarkılar", 5).as_str()), ("Şarkı", "Şark…"));
         let _ = fs::remove_dir_all(&dir);
     }
 }
